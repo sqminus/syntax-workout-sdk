@@ -9,7 +9,7 @@ pub struct ValidationError {
 
 pub fn validate(root: &Node) -> Vec<ValidationError> {
     let mut v = Validator { errors: vec![] };
-    v.visit_node(root);
+    v.visit_tree(root);
     v.errors
 }
 
@@ -18,7 +18,7 @@ struct Validator {
 }
 
 impl Visit for Validator {
-    fn visit_node(&mut self, node: &Node) {
+    fn visit_node(&mut self, node: &Node, ancestors: &[&Node]) {
         let kind_payload_ok = matches!(
             (&node.kind, &node.payload),
             (NodeKind::Set, NodePayload::Leaf { .. })
@@ -39,22 +39,22 @@ impl Visit for Validator {
             });
         }
 
-        if let NodePayload::Leaf { measures, .. } = &node.payload {
-            if measures.is_empty() {
-                self.errors.push(ValidationError {
-                    node_id: node.id.0.clone(),
-                    message: "Set node must have at least one measure".into(),
-                });
-            }
+        if let NodePayload::Leaf { measures, .. } = &node.payload
+            && measures.is_empty()
+        {
+            self.errors.push(ValidationError {
+                node_id: node.id.0.clone(),
+                message: "Set node must have at least one measure".into(),
+            });
         }
 
-        if let NodePayload::Block { .. } = &node.payload {
-            if node.children.is_empty() {
-                self.errors.push(ValidationError {
-                    node_id: node.id.0.clone(),
-                    message: "Block node must have at least one child".into(),
-                });
-            }
+        if let NodePayload::Block { .. } = &node.payload
+            && node.children.is_empty()
+        {
+            self.errors.push(ValidationError {
+                node_id: node.id.0.clone(),
+                message: "Block node must have at least one child".into(),
+            });
         }
 
         if let NodePayload::Block { .. } = &node.payload {
@@ -79,7 +79,7 @@ impl Visit for Validator {
             }
         }
 
-        walk_node(self, node);
+        walk_node(self, node, ancestors);
     }
 }
 

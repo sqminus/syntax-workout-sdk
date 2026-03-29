@@ -44,7 +44,7 @@ pub fn count_sets(json: String) -> Result<u32> {
 
     struct SetCounter(u32);
     impl Visit for SetCounter {
-        fn visit_leaf(&mut self, _: &[Measure], _: Option<&Intensity>) {
+        fn visit_leaf(&mut self, _: &[Measure], _: Option<&Intensity>, _: &[&syntax_workout_core::Node]) {
             self.0 += 1;
         }
     }
@@ -53,6 +53,6 @@ pub fn count_sets(json: String) -> Result<u32> {
         .map_err(|e| Error::from_reason(format!("parse error: {e}")))?;
 
     let mut counter = SetCounter(0);
-    counter.visit_node(&workout.root);
+    counter.visit_tree(&workout.root);
     Ok(counter.0)
 }

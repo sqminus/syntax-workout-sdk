@@ -13,6 +13,6 @@ pub use measure::{Measure, WeightUnit, DistanceUnit};
 pub use intensity::Intensity;
 pub use execution_mode::ExecutionMode;
 pub use workout::Workout;
-pub use visit::Visit;
+pub use visit::{Visit, walk_node};
 pub use fold::Fold;
 pub use validate::validate;

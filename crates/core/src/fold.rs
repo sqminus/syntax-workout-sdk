@@ -41,7 +41,7 @@ mod tests {
     use super::*;
     use crate::measure::{Measure, WeightUnit};
     use crate::node::*;
-    use std::collections::HashMap;
+    use std::collections::BTreeMap;
 
     struct KgToLbs;
 
@@ -70,7 +70,7 @@ mod tests {
                 ],
                 intensity: None,
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let mut folder = KgToLbs;

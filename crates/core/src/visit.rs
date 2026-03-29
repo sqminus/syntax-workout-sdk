@@ -36,7 +36,7 @@ mod tests {
     use crate::execution_mode::ExecutionMode;
     use crate::measure::{Measure, WeightUnit};
     use crate::node::*;
-    use std::collections::HashMap;
+    use std::collections::BTreeMap;
 
     struct TreeStats {
         sets: usize,
@@ -62,41 +62,41 @@ mod tests {
         let set_a1 = Node {
             id: NodeId::from_string("sa1"), kind: NodeKind::Set, name: None, children: vec![],
             payload: NodePayload::Leaf { measures: vec![Measure::Weight { value: 30.0, unit: WeightUnit::Kg }, Measure::Reps(10)], intensity: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
         let set_a2 = Node {
             id: NodeId::from_string("sa2"), kind: NodeKind::Set, name: None, children: vec![],
             payload: NodePayload::Leaf { measures: vec![Measure::Weight { value: 30.0, unit: WeightUnit::Kg }, Measure::Reps(10)], intensity: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
         let ex_a = Node {
             id: NodeId::from_string("ea"), kind: NodeKind::Exercise, name: Some("DB Row".into()),
             children: vec![set_a1, set_a2],
             payload: NodePayload::Exercise { measures: vec![], intensity: None, rest_seconds: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
         let set_b1 = Node {
             id: NodeId::from_string("sb1"), kind: NodeKind::Set, name: None, children: vec![],
             payload: NodePayload::Leaf { measures: vec![Measure::Weight { value: 25.0, unit: WeightUnit::Kg }, Measure::Reps(12)], intensity: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
         let ex_b = Node {
             id: NodeId::from_string("eb"), kind: NodeKind::Exercise, name: Some("Lateral Raise".into()),
             children: vec![set_b1],
             payload: NodePayload::Exercise { measures: vec![], intensity: None, rest_seconds: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
         let block = Node {
             id: NodeId::from_string("blk"), kind: NodeKind::Block, name: Some("Superset A".into()),
             children: vec![ex_a, ex_b],
             payload: NodePayload::Block { execution_mode: ExecutionMode::Parallel, rest_seconds: Some(90.0) },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
         Node {
             id: NodeId::from_string("sess"), kind: NodeKind::Session, name: Some("Upper".into()),
             children: vec![block],
             payload: NodePayload::Temporal { rest_seconds: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         }
     }
 

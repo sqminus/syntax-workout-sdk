@@ -89,13 +89,13 @@ mod tests {
     use crate::execution_mode::ExecutionMode;
     use crate::measure::Measure;
     use crate::node::*;
-    use std::collections::HashMap;
+    use std::collections::BTreeMap;
 
     fn leaf(id: &str, measures: Vec<Measure>) -> Node {
         Node {
             id: NodeId::from_string(id), kind: NodeKind::Set, name: None, children: vec![],
             payload: NodePayload::Leaf { measures, intensity: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         }
     }
 
@@ -104,7 +104,7 @@ mod tests {
             id: NodeId::from_string(id), kind: NodeKind::Exercise, name: Some(name.into()),
             children,
             payload: NodePayload::Exercise { measures: vec![], intensity: None, rest_seconds: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         }
     }
 
@@ -113,7 +113,7 @@ mod tests {
             id: NodeId::from_string(id), kind: NodeKind::Block, name: None,
             children,
             payload: NodePayload::Block { execution_mode: mode, rest_seconds: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         }
     }
 
@@ -156,7 +156,7 @@ mod tests {
         let node = Node {
             id: NodeId::from_string("bad"), kind: NodeKind::Set, name: None, children: vec![],
             payload: NodePayload::Block { execution_mode: ExecutionMode::Sequential, rest_seconds: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
         let errors = validate(&node);
         assert!(errors.iter().any(|e| e.message.contains("does not match")));

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::node::Node;
 
@@ -12,8 +12,8 @@ pub struct Workout {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date: Option<String>,
     pub root: Node,
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub metadata: HashMap<String, serde_json::Value>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub metadata: BTreeMap<String, serde_json::Value>,
 }
 
 impl Workout {
@@ -26,7 +26,7 @@ impl Workout {
             sport: None,
             date: None,
             root,
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         }
     }
 }
@@ -51,7 +51,7 @@ mod tests {
                 ],
                 intensity: None,
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let exercise = Node {
@@ -64,7 +64,7 @@ mod tests {
                 intensity: None,
                 rest_seconds: Some(120.0),
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let block = Node {
@@ -76,7 +76,7 @@ mod tests {
                 execution_mode: ExecutionMode::Sequential,
                 rest_seconds: None,
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let session = Node {
@@ -85,7 +85,7 @@ mod tests {
             name: Some("Leg Day".into()),
             children: vec![block],
             payload: NodePayload::Temporal { rest_seconds: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let mut w = Workout::new("w1", session);
@@ -113,7 +113,7 @@ mod tests {
             name: None,
             children: vec![],
             payload: NodePayload::Temporal { rest_seconds: None },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
         let w = Workout::new("test", node);
         assert_eq!(w.version, "1.0.0");

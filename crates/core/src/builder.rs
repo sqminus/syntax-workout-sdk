@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use crate::execution_mode::ExecutionMode;
 use crate::intensity::Intensity;
@@ -20,12 +20,12 @@ pub fn set(measures: Vec<Measure>, intensity: Option<Intensity>) -> Node {
     Node {
         id: NodeId::new(), kind: NodeKind::Set, name: None, children: vec![],
         payload: NodePayload::Leaf { measures, intensity },
-        metadata: HashMap::new(),
+        metadata: BTreeMap::new(),
     }
 }
 
 pub fn exercise(name: &str, f: impl FnOnce(&mut ExerciseBuilder)) -> Node {
-    let mut b = ExerciseBuilder { name: name.to_string(), children: vec![], measures: vec![], intensity: None, rest_seconds: None, metadata: HashMap::new() };
+    let mut b = ExerciseBuilder { name: name.to_string(), children: vec![], measures: vec![], intensity: None, rest_seconds: None, metadata: BTreeMap::new() };
     f(&mut b);
     Node {
         id: NodeId::new(), kind: NodeKind::Exercise, name: Some(b.name), children: b.children,
@@ -40,7 +40,7 @@ pub struct ExerciseBuilder {
     measures: Vec<Measure>,
     intensity: Option<Intensity>,
     rest_seconds: Option<f64>,
-    metadata: HashMap<String, serde_json::Value>,
+    metadata: BTreeMap<String, serde_json::Value>,
 }
 
 impl ExerciseBuilder {
@@ -54,7 +54,7 @@ impl ExerciseBuilder {
 }
 
 pub fn block(mode: ExecutionMode, f: impl FnOnce(&mut BlockBuilder)) -> Node {
-    let mut b = BlockBuilder { name: None, children: vec![], rest_seconds: None, metadata: HashMap::new() };
+    let mut b = BlockBuilder { name: None, children: vec![], rest_seconds: None, metadata: BTreeMap::new() };
     f(&mut b);
     Node {
         id: NodeId::new(), kind: NodeKind::Block, name: b.name, children: b.children,
@@ -67,7 +67,7 @@ pub struct BlockBuilder {
     name: Option<String>,
     children: Vec<Node>,
     rest_seconds: Option<f64>,
-    metadata: HashMap<String, serde_json::Value>,
+    metadata: BTreeMap<String, serde_json::Value>,
 }
 
 impl BlockBuilder {
@@ -80,7 +80,7 @@ impl BlockBuilder {
 }
 
 pub fn session(name: &str, f: impl FnOnce(&mut SessionBuilder)) -> Node {
-    let mut b = SessionBuilder { name: name.to_string(), children: vec![], metadata: HashMap::new() };
+    let mut b = SessionBuilder { name: name.to_string(), children: vec![], metadata: BTreeMap::new() };
     f(&mut b);
     Node {
         id: NodeId::new(), kind: NodeKind::Session, name: Some(b.name), children: b.children,
@@ -92,7 +92,7 @@ pub fn session(name: &str, f: impl FnOnce(&mut SessionBuilder)) -> Node {
 pub struct SessionBuilder {
     name: String,
     children: Vec<Node>,
-    metadata: HashMap<String, serde_json::Value>,
+    metadata: BTreeMap<String, serde_json::Value>,
 }
 
 impl SessionBuilder {
@@ -108,12 +108,12 @@ pub struct WorkoutBuilder {
     sport: Option<String>,
     date: Option<String>,
     root: Option<Node>,
-    metadata: HashMap<String, serde_json::Value>,
+    metadata: BTreeMap<String, serde_json::Value>,
 }
 
 impl WorkoutBuilder {
     pub fn new(id: &str) -> Self {
-        Self { id: id.into(), sport: None, date: None, root: None, metadata: HashMap::new() }
+        Self { id: id.into(), sport: None, date: None, root: None, metadata: BTreeMap::new() }
     }
     pub fn sport(mut self, sport: &str) -> Self { self.sport = Some(sport.into()); self }
     pub fn date(mut self, date: &str) -> Self { self.date = Some(date.into()); self }

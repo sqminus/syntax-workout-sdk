@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use ulid::Ulid;
 
 use crate::execution_mode::ExecutionMode;
@@ -66,7 +66,7 @@ pub enum NodePayload {
     },
     Custom {
         #[serde(flatten)]
-        data: HashMap<String, serde_json::Value>,
+        data: BTreeMap<String, serde_json::Value>,
     },
 }
 
@@ -79,8 +79,8 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     pub payload: NodePayload,
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub metadata: HashMap<String, serde_json::Value>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub metadata: BTreeMap<String, serde_json::Value>,
 }
 
 #[cfg(test)]
@@ -102,7 +102,7 @@ mod tests {
                 ],
                 intensity: Some(Intensity::RPE(8.0)),
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let json = serde_json::to_string_pretty(&node).unwrap();
@@ -124,7 +124,7 @@ mod tests {
                 ],
                 intensity: None,
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let set2 = Node {
@@ -139,7 +139,7 @@ mod tests {
                 ],
                 intensity: None,
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let exercise = Node {
@@ -152,7 +152,7 @@ mod tests {
                 intensity: None,
                 rest_seconds: Some(180.0),
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let json = serde_json::to_string_pretty(&exercise).unwrap();
@@ -173,7 +173,7 @@ mod tests {
                 intensity: Some(Intensity::RPE(8.0)),
                 rest_seconds: None,
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let ex2 = Node {
@@ -186,7 +186,7 @@ mod tests {
                 intensity: Some(Intensity::RPE(7.0)),
                 rest_seconds: None,
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let block = Node {
@@ -198,7 +198,7 @@ mod tests {
                 execution_mode: ExecutionMode::Parallel,
                 rest_seconds: Some(90.0),
             },
-            metadata: HashMap::new(),
+            metadata: BTreeMap::new(),
         };
 
         let json = serde_json::to_string_pretty(&block).unwrap();
@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn metadata_round_trip() {
-        let mut metadata = HashMap::new();
+        let mut metadata = BTreeMap::new();
         metadata.insert("warmup".into(), serde_json::json!(true));
 
         let node = Node {

@@ -1,0 +1,68 @@
+{
+  "id": "ex-dropsets",
+  "version": "1.0.0",
+  "sport": "strength",
+  "date": "2026-03-29",
+  "root": {
+    "id": "sess-1",
+    "kind": { "type": "Session" },
+    "name": "Leg Press Drop Sets",
+    "children": [
+      {
+        "id": "blk-1",
+        "kind": { "type": "Block" },
+        "children": [
+          {
+            "id": "ex-legpress",
+            "kind": { "type": "Exercise" },
+            "name": "Leg Press",
+            "children": [
+              {
+                "id": "s1",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 100.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 8 }
+                  ],
+                  "intensity": { "type": "RPE", "value": 9.0 }
+                }
+              },
+              {
+                "id": "s2",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 80.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 10 }
+                  ],
+                  "intensity": { "type": "RPE", "value": 9.0 }
+                }
+              },
+              {
+                "id": "s3",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 60.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 12 }
+                  ],
+                  "intensity": { "type": "RPE", "value": 10.0 }
+                }
+              }
+            ],
+            "payload": { "type": "Exercise", "rest_seconds": 10.0 }
+          }
+        ],
+        "payload": {
+          "type": "Block",
+          "execution_mode": { "type": "Sequential" }
+        }
+      }
+    ],
+    "payload": { "type": "Temporal" }
+  }
+}

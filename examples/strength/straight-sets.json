@@ -1,0 +1,77 @@
+{
+  "id": "ex-straight-sets",
+  "version": "1.0.0",
+  "sport": "strength",
+  "date": "2026-03-29",
+  "root": {
+    "id": "sess-1",
+    "kind": { "type": "Session" },
+    "name": "Push Day A",
+    "children": [
+      {
+        "id": "blk-1",
+        "kind": { "type": "Block" },
+        "children": [
+          {
+            "id": "ex-bench",
+            "kind": { "type": "Exercise" },
+            "name": "Bench Press",
+            "children": [
+              {
+                "id": "s1",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 80.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 5 }
+                  ],
+                  "intensity": { "type": "RPE", "value": 7.0 }
+                }
+              },
+              {
+                "id": "s2",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 80.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 5 }
+                  ],
+                  "intensity": { "type": "RPE", "value": 8.0 }
+                }
+              },
+              {
+                "id": "s3",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 80.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 4 }
+                  ],
+                  "intensity": { "type": "RPE", "value": 9.0 }
+                }
+              }
+            ],
+            "payload": {
+              "type": "Exercise",
+              "rest_seconds": 180.0
+            }
+          }
+        ],
+        "payload": {
+          "type": "Block",
+          "execution_mode": { "type": "Sequential" }
+        }
+      }
+    ],
+    "payload": {
+      "type": "Temporal"
+    }
+  },
+  "metadata": {
+    "bodyweight": "78kg",
+    "location": "Home Gym"
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "id": "ex-ppl-week",
+  "version": "1.0.0",
+  "sport": "strength",
+  "date": "2026-03-29",
+  "root": {
+    "id": "prog-1",
+    "kind": { "type": "Program" },
+    "name": "PPL Program",
+    "children": [
+      {
+        "id": "week-1",
+        "kind": { "type": "Week" },
+        "name": "Week 1",
+        "children": [
+          {
+            "id": "day-push",
+            "kind": { "type": "Day" },
+            "name": "Monday",
+            "children": [
+              {
+                "id": "sess-push",
+                "kind": { "type": "Session" },
+                "name": "Push Day",
+                "children": [
+                  {
+                    "id": "blk-push",
+                    "kind": { "type": "Block" },
+                    "children": [
+                      {
+                        "id": "ex-bench",
+                        "kind": { "type": "Exercise" },
+                        "name": "Bench Press",
+                        "children": [
+                          {
+                            "id": "s1",
+                            "kind": { "type": "Set" },
+                            "payload": {
+                              "type": "Leaf",
+                              "measures": [
+                                { "type": "Weight", "value": { "value": 80.0, "unit": "Kg" } },
+                                { "type": "Reps", "value": 5 }
+                              ]
+                            }
+                          }
+                        ],
+                        "payload": { "type": "Exercise", "rest_seconds": 180.0 }
+                      }
+                    ],
+                    "payload": {
+                      "type": "Block",
+                      "execution_mode": { "type": "Sequential" }
+                    }
+                  }
+                ],
+                "payload": { "type": "Temporal" }
+              }
+            ],
+            "payload": { "type": "Temporal" }
+          },
+          {
+            "id": "day-pull",
+            "kind": { "type": "Day" },
+            "name": "Wednesday",
+            "children": [
+              {
+                "id": "sess-pull",
+                "kind": { "type": "Session" },
+                "name": "Pull Day",
+                "children": [
+                  {
+                    "id": "blk-pull",
+                    "kind": { "type": "Block" },
+                    "children": [
+                      {
+                        "id": "ex-row",
+                        "kind": { "type": "Exercise" },
+                        "name": "Barbell Row",
+                        "children": [
+                          {
+                            "id": "s2",
+                            "kind": { "type": "Set" },
+                            "payload": {
+                              "type": "Leaf",
+                              "measures": [
+                                { "type": "Weight", "value": { "value": 70.0, "unit": "Kg" } },
+                                { "type": "Reps", "value": 5 }
+                              ]
+                            }
+                          }
+                        ],
+                        "payload": { "type": "Exercise", "rest_seconds": 180.0 }
+                      }
+                    ],
+                    "payload": {
+                      "type": "Block",
+                      "execution_mode": { "type": "Sequential" }
+                    }
+                  }
+                ],
+                "payload": { "type": "Temporal" }
+              }
+            ],
+            "payload": { "type": "Temporal" }
+          },
+          {
+            "id": "day-legs",
+            "kind": { "type": "Day" },
+            "name": "Friday",
+            "children": [
+              {
+                "id": "sess-legs",
+                "kind": { "type": "Session" },
+                "name": "Leg Day",
+                "children": [
+                  {
+                    "id": "blk-legs",
+                    "kind": { "type": "Block" },
+                    "children": [
+                      {
+                        "id": "ex-squat",
+                        "kind": { "type": "Exercise" },
+                        "name": "Squat",
+                        "children": [
+                          {
+                            "id": "s3",
+                            "kind": { "type": "Set" },
+                            "payload": {
+                              "type": "Leaf",
+                              "measures": [
+                                { "type": "Weight", "value": { "value": 100.0, "unit": "Kg" } },
+                                { "type": "Reps", "value": 5 }
+                              ]
+                            }
+                          }
+                        ],
+                        "payload": { "type": "Exercise", "rest_seconds": 180.0 }
+                      }
+                    ],
+                    "payload": {
+                      "type": "Block",
+                      "execution_mode": { "type": "Sequential" }
+                    }
+                  }
+                ],
+                "payload": { "type": "Temporal" }
+              }
+            ],
+            "payload": { "type": "Temporal" }
+          }
+        ],
+        "payload": { "type": "Temporal" }
+      }
+    ],
+    "payload": { "type": "Temporal" }
+  }
+}

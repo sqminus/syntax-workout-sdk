@@ -1,0 +1,88 @@
+{
+  "id": "ex-supersets",
+  "version": "1.0.0",
+  "sport": "strength",
+  "date": "2026-03-29",
+  "root": {
+    "id": "sess-1",
+    "kind": { "type": "Session" },
+    "name": "Upper Hypertrophy",
+    "children": [
+      {
+        "id": "blk-a",
+        "kind": { "type": "Block" },
+        "name": "Superset A",
+        "children": [
+          {
+            "id": "ex-row",
+            "kind": { "type": "Exercise" },
+            "name": "DB Row",
+            "children": [
+              {
+                "id": "s1",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 30.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 10 }
+                  ],
+                  "intensity": { "type": "RPE", "value": 8.0 }
+                }
+              },
+              {
+                "id": "s2",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 30.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 10 }
+                  ]
+                }
+              }
+            ],
+            "payload": { "type": "Exercise" }
+          },
+          {
+            "id": "ex-press",
+            "kind": { "type": "Exercise" },
+            "name": "Incline Press",
+            "children": [
+              {
+                "id": "s3",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 25.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 12 }
+                  ],
+                  "intensity": { "type": "RPE", "value": 7.0 }
+                }
+              },
+              {
+                "id": "s4",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 25.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 12 }
+                  ]
+                }
+              }
+            ],
+            "payload": { "type": "Exercise" }
+          }
+        ],
+        "payload": {
+          "type": "Block",
+          "execution_mode": { "type": "Parallel" },
+          "rest_seconds": 90.0
+        }
+      }
+    ],
+    "payload": { "type": "Temporal" }
+  }
+}

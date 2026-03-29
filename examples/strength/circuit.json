@@ -1,0 +1,81 @@
+{
+  "id": "ex-circuit",
+  "version": "1.0.0",
+  "sport": "strength",
+  "date": "2026-03-29",
+  "root": {
+    "id": "sess-1",
+    "kind": { "type": "Session" },
+    "name": "Full Body Circuit",
+    "children": [
+      {
+        "id": "blk-circuit",
+        "kind": { "type": "Block" },
+        "name": "Main Circuit",
+        "children": [
+          {
+            "id": "ex-squat",
+            "kind": { "type": "Exercise" },
+            "name": "Squat",
+            "children": [
+              {
+                "id": "s1",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Weight", "value": { "value": 60.0, "unit": "Kg" } },
+                    { "type": "Reps", "value": 12 }
+                  ]
+                }
+              }
+            ],
+            "payload": { "type": "Exercise", "rest_seconds": 30.0 }
+          },
+          {
+            "id": "ex-pushup",
+            "kind": { "type": "Exercise" },
+            "name": "Push-up",
+            "children": [
+              {
+                "id": "s2",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Reps", "value": 15 }
+                  ]
+                }
+              }
+            ],
+            "payload": { "type": "Exercise", "rest_seconds": 30.0 }
+          },
+          {
+            "id": "ex-plank",
+            "kind": { "type": "Exercise" },
+            "name": "Plank",
+            "children": [
+              {
+                "id": "s3",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Duration", "value": { "seconds": 45.0 } }
+                  ]
+                }
+              }
+            ],
+            "payload": { "type": "Exercise", "rest_seconds": 30.0 }
+          }
+        ],
+        "payload": {
+          "type": "Block",
+          "execution_mode": { "type": "Circuit", "value": { "rounds": 3 } },
+          "rest_seconds": 60.0
+        }
+      }
+    ],
+    "payload": { "type": "Temporal" }
+  }
+}

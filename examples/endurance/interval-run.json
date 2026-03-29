@@ -1,0 +1,44 @@
+{
+  "id": "ex-interval-run",
+  "version": "1.0.0",
+  "sport": "running",
+  "date": "2026-03-29",
+  "root": {
+    "id": "sess-1",
+    "kind": { "type": "Session" },
+    "name": "800m Repeats",
+    "children": [
+      {
+        "id": "blk-intervals",
+        "kind": { "type": "Block" },
+        "name": "Interval Block",
+        "children": [
+          {
+            "id": "ex-repeat",
+            "kind": { "type": "Exercise" },
+            "name": "800m Repeat",
+            "children": [
+              {
+                "id": "s1",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Distance", "value": { "value": 0.8, "unit": "Kilometers" } },
+                    { "type": "Duration", "value": { "seconds": 210.0 } }
+                  ]
+                }
+              }
+            ],
+            "payload": { "type": "Exercise", "rest_seconds": 120.0 }
+          }
+        ],
+        "payload": {
+          "type": "Block",
+          "execution_mode": { "type": "Circuit", "value": { "rounds": 4 } }
+        }
+      }
+    ],
+    "payload": { "type": "Temporal" }
+  }
+}

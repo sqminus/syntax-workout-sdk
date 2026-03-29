@@ -1,0 +1,19 @@
+{
+  "name": "@syntax-workout/sdk",
+  "version": "0.1.0",
+  "description": "Workout tree algebra SDK — napi-rs binding",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "napi": {
+    "binaryName": "syntax-workout-sdk",
+    "triples": {}
+  },
+  "license": "MIT OR Apache-2.0",
+  "devDependencies": {
+    "@napi-rs/cli": "^3"
+  },
+  "scripts": {
+    "build": "napi build --release --platform",
+    "test": "node --test __tests__/sdk.test.mjs"
+  }
+}

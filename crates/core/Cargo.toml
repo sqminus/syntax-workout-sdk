@@ -10,3 +10,4 @@ description = "Workout tree algebra — recursive Node ADT with block topology"
 serde = { workspace = true }
 serde_json = { workspace = true }
 ulid = { workspace = true }
+ts-rs = { version = "12", features = ["serde-json-impl"] }

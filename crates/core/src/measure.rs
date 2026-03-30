@@ -1,19 +1,23 @@
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../bindings/napi/generated/")]
 pub enum WeightUnit {
     Kg,
     Lbs,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../bindings/napi/generated/")]
 pub enum DistanceUnit {
     Meters,
     Kilometers,
     Miles,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../bindings/napi/generated/")]
 #[serde(tag = "type", content = "value")]
 pub enum Measure {
     Reps(u32),

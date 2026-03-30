@@ -16,3 +16,25 @@ pub use workout::Workout;
 pub use visit::{Visit, walk_node};
 pub use fold::Fold;
 pub use validate::validate;
+
+#[cfg(test)]
+mod ts_export_tests {
+    use ts_rs::TS;
+
+    /// Verify all public types implement TS and produce valid TypeScript declarations.
+    #[test]
+    fn all_public_types_export() {
+        let cfg = ts_rs::Config::default();
+        assert!(!super::Node::decl(&cfg).is_empty());
+        assert!(!super::NodeId::decl(&cfg).is_empty());
+        assert!(!super::NodeKind::decl(&cfg).is_empty());
+        assert!(!super::NodePayload::decl(&cfg).is_empty());
+        assert!(!super::Measure::decl(&cfg).is_empty());
+        assert!(!super::WeightUnit::decl(&cfg).is_empty());
+        assert!(!super::DistanceUnit::decl(&cfg).is_empty());
+        assert!(!super::Intensity::decl(&cfg).is_empty());
+        assert!(!super::ExecutionMode::decl(&cfg).is_empty());
+        assert!(!super::Workout::decl(&cfg).is_empty());
+        assert!(!super::validate::ValidationError::decl(&cfg).is_empty());
+    }
+}

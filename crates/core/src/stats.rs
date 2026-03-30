@@ -198,10 +198,10 @@ pub fn compute_tree_stats(root: &Node) -> TreeStats {
 
 fn extract_weight_kg(measures: &[Measure]) -> Option<f64> {
     measures.iter().find_map(|m| match m {
-        Measure::Weight { value, unit } => {
+        Measure::Weight { amount, unit } => {
             let kg = match unit {
-                WeightUnit::Kg => *value,
-                WeightUnit::Lbs => *value * 0.453592,
+                WeightUnit::Kg => *amount,
+                WeightUnit::Lbs => *amount * 0.453592,
             };
             Some(kg)
         }
@@ -251,7 +251,7 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { value: weight, unit: WeightUnit::Kg },
+                    Measure::Weight { amount: weight, unit: WeightUnit::Kg },
                     Measure::Reps(reps),
                 ],
                 intensity: None,
@@ -306,7 +306,7 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { value: weight, unit: WeightUnit::Kg },
+                    Measure::Weight { amount: weight, unit: WeightUnit::Kg },
                     Measure::Reps(reps),
                 ],
                 intensity: None,
@@ -371,7 +371,7 @@ mod tests {
             payload: NodePayload::Leaf {
                 measures: vec![
                     Measure::Distance {
-                        value: 5.0,
+                        amount: 5.0,
                         unit: crate::measure::DistanceUnit::Kilometers,
                     },
                     Measure::Duration { seconds: 1650.0 },
@@ -514,7 +514,7 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { value: 135.0, unit: WeightUnit::Lbs },
+                    Measure::Weight { amount: 135.0, unit: WeightUnit::Lbs },
                     Measure::Reps(5),
                 ],
                 intensity: None,

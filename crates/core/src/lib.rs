@@ -7,6 +7,7 @@ pub mod visit;
 pub mod fold;
 pub mod validate;
 pub mod builder;
+pub mod stats;
 
 pub use node::{Node, NodeId, NodeKind, NodePayload};
 pub use measure::{Measure, WeightUnit, DistanceUnit};

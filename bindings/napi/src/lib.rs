@@ -56,3 +56,15 @@ pub fn count_sets(json: String) -> Result<u32> {
     counter.visit_tree(&workout.root);
     Ok(counter.0)
 }
+
+/// Compute all stats for a workout tree in a single pass.
+/// Returns a JSON string with total_sets, total_reps, total_volume_kg, and per-exercise stats.
+#[napi]
+pub fn compute_tree_stats(json: String) -> Result<String> {
+    let workout: syntax_workout_core::Workout = serde_json::from_str(&json)
+        .map_err(|e| Error::from_reason(format!("parse error: {e}")))?;
+
+    let stats = syntax_workout_core::stats::compute_tree_stats(&workout.root);
+    serde_json::to_string(&stats)
+        .map_err(|e| Error::from_reason(format!("serialize error: {e}")))
+}

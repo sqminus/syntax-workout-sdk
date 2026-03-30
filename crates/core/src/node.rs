@@ -1,12 +1,14 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use ts_rs::TS;
 use ulid::Ulid;
 
 use crate::execution_mode::ExecutionMode;
 use crate::intensity::Intensity;
 use crate::measure::Measure;
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../bindings/napi/generated/")]
 pub struct NodeId(pub String);
 
 impl NodeId {
@@ -25,7 +27,8 @@ impl Default for NodeId {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../bindings/napi/generated/")]
 #[serde(tag = "type", content = "value")]
 pub enum NodeKind {
     Set,
@@ -39,7 +42,8 @@ pub enum NodeKind {
     Custom(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../bindings/napi/generated/")]
 #[serde(tag = "type")]
 pub enum NodePayload {
     Leaf {
@@ -70,7 +74,8 @@ pub enum NodePayload {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../bindings/napi/generated/")]
 pub struct Node {
     pub id: NodeId,
     pub kind: NodeKind,

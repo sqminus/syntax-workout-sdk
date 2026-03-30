@@ -1,7 +1,11 @@
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use crate::node::{Node, NodeKind, NodePayload};
 use crate::visit::{Visit, walk_node};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../bindings/napi/generated/")]
 pub struct ValidationError {
     pub node_id: String,
     pub message: String,

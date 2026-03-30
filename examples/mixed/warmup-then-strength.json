@@ -71,7 +71,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Weight", "value": { "value": 30.0, "unit": "Kg" } },
+                    { "type": "Weight", "value": { "amount": 30.0, "unit": "Kg" } },
                     { "type": "Reps", "value": 10 }
                   ]
                 }
@@ -90,7 +90,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Weight", "value": { "value": 25.0, "unit": "Kg" } },
+                    { "type": "Weight", "value": { "amount": 25.0, "unit": "Kg" } },
                     { "type": "Reps", "value": 12 }
                   ]
                 }

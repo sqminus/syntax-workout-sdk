@@ -48,8 +48,8 @@ mod tests {
     impl Fold for KgToLbs {
         fn fold_measure(&mut self, measure: Measure) -> Measure {
             match measure {
-                Measure::Weight { value, unit: WeightUnit::Kg } => {
-                    Measure::Weight { value: value * 2.20462, unit: WeightUnit::Lbs }
+                Measure::Weight { amount, unit: WeightUnit::Kg } => {
+                    Measure::Weight { amount: amount * 2.20462, unit: WeightUnit::Lbs }
                 }
                 other => other,
             }
@@ -65,7 +65,7 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { value: 100.0, unit: WeightUnit::Kg },
+                    Measure::Weight { amount: 100.0, unit: WeightUnit::Kg },
                     Measure::Reps(5),
                 ],
                 intensity: None,
@@ -78,8 +78,8 @@ mod tests {
 
         if let NodePayload::Leaf { measures, .. } = &result.payload {
             match &measures[0] {
-                Measure::Weight { value, unit } => {
-                    assert!((value - 220.462).abs() < 0.01);
+                Measure::Weight { amount, unit } => {
+                    assert!((amount - 220.462).abs() < 0.01);
                     assert_eq!(*unit, WeightUnit::Lbs);
                 }
                 _ => panic!("expected Weight"),

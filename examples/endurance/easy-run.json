@@ -23,7 +23,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Distance", "value": { "value": 5.0, "unit": "Kilometers" } },
+                    { "type": "Distance", "value": { "amount": 5.0, "unit": "Kilometers" } },
                     { "type": "Duration", "value": { "seconds": 1650.0 } },
                     { "type": "Pace", "value": { "per": "Kilometers", "seconds": 330.0 } },
                     { "type": "HeartRate", "value": { "bpm": 145 } }

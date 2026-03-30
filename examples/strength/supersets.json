@@ -24,7 +24,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Weight", "value": { "value": 30.0, "unit": "Kg" } },
+                    { "type": "Weight", "value": { "amount": 30.0, "unit": "Kg" } },
                     { "type": "Reps", "value": 10 }
                   ],
                   "intensity": { "type": "RPE", "value": 8.0 }
@@ -36,7 +36,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Weight", "value": { "value": 30.0, "unit": "Kg" } },
+                    { "type": "Weight", "value": { "amount": 30.0, "unit": "Kg" } },
                     { "type": "Reps", "value": 10 }
                   ]
                 }
@@ -55,7 +55,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Weight", "value": { "value": 25.0, "unit": "Kg" } },
+                    { "type": "Weight", "value": { "amount": 25.0, "unit": "Kg" } },
                     { "type": "Reps", "value": 12 }
                   ],
                   "intensity": { "type": "RPE", "value": 7.0 }
@@ -67,7 +67,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Weight", "value": { "value": 25.0, "unit": "Kg" } },
+                    { "type": "Weight", "value": { "amount": 25.0, "unit": "Kg" } },
                     { "type": "Reps", "value": 12 }
                   ]
                 }

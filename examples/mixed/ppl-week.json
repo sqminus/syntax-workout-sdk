@@ -38,7 +38,7 @@
                             "payload": {
                               "type": "Leaf",
                               "measures": [
-                                { "type": "Weight", "value": { "value": 80.0, "unit": "Kg" } },
+                                { "type": "Weight", "value": { "amount": 80.0, "unit": "Kg" } },
                                 { "type": "Reps", "value": 5 }
                               ]
                             }
@@ -83,7 +83,7 @@
                             "payload": {
                               "type": "Leaf",
                               "measures": [
-                                { "type": "Weight", "value": { "value": 70.0, "unit": "Kg" } },
+                                { "type": "Weight", "value": { "amount": 70.0, "unit": "Kg" } },
                                 { "type": "Reps", "value": 5 }
                               ]
                             }
@@ -128,7 +128,7 @@
                             "payload": {
                               "type": "Leaf",
                               "measures": [
-                                { "type": "Weight", "value": { "value": 100.0, "unit": "Kg" } },
+                                { "type": "Weight", "value": { "amount": 100.0, "unit": "Kg" } },
                                 { "type": "Reps", "value": 5 }
                               ]
                             }

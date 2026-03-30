@@ -9,6 +9,14 @@
     "triples": {}
   },
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nicetomeetyu/syntax-workout-sdk.git",
+    "directory": "bindings/napi"
+  },
+  "homepage": "https://github.com/nicetomeetyu/syntax-workout-sdk",
+  "keywords": ["workout", "fitness", "tree", "exercise", "training", "napi", "native"],
+  "files": ["index.js", "index.d.ts", "*.node"],
   "devDependencies": {
     "@napi-rs/cli": "^3"
   },

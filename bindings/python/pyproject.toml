@@ -5,9 +5,24 @@ build-backend = "maturin"
 [project]
 name = "syntax-workout-sdk"
 version = "0.1.0"
-description = "Workout tree algebra SDK"
+description = "Workout tree algebra — represent any physical workout as a recursive tree"
 requires-python = ">=3.9"
 license = { text = "MIT OR Apache-2.0" }
+keywords = ["workout", "fitness", "tree", "exercise", "training"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: Libraries",
+]
+
+[project.urls]
+Homepage = "https://github.com/nicetomeetyu/syntax-workout-sdk"
+Repository = "https://github.com/nicetomeetyu/syntax-workout-sdk"
+Issues = "https://github.com/nicetomeetyu/syntax-workout-sdk/issues"
 
 [tool.maturin]
 features = ["pyo3/extension-module"]

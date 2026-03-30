@@ -4,7 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Workout tree algebra — recursive Node ADT with block topology"
+description = "Workout tree algebra — represent any physical workout as a recursive tree"
+readme = "../../README.md"
+documentation = "https://docs.rs/syntax-workout-core"
+keywords = ["workout", "fitness", "tree", "exercise", "training"]
+categories = ["data-structures", "parser-implementations"]
 
 [dependencies]
 serde = { workspace = true }

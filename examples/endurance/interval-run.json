@@ -24,7 +24,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Distance", "value": { "value": 0.8, "unit": "Kilometers" } },
+                    { "type": "Distance", "value": { "amount": 0.8, "unit": "Kilometers" } },
                     { "type": "Duration", "value": { "seconds": 210.0 } }
                   ]
                 }

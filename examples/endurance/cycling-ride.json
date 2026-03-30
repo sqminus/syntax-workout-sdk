@@ -23,7 +23,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Distance", "value": { "value": 30.0, "unit": "Kilometers" } },
+                    { "type": "Distance", "value": { "amount": 30.0, "unit": "Kilometers" } },
                     { "type": "Duration", "value": { "seconds": 3600.0 } },
                     { "type": "Calories", "value": 450 }
                   ]

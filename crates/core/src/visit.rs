@@ -85,12 +85,12 @@ mod tests {
     fn make_superset_session() -> Node {
         let set_a1 = Node {
             id: NodeId::from_string("sa1"), kind: NodeKind::Set, name: None, children: vec![],
-            payload: NodePayload::Leaf { measures: vec![Measure::Weight { value: 30.0, unit: WeightUnit::Kg }, Measure::Reps(10)], intensity: None },
+            payload: NodePayload::Leaf { measures: vec![Measure::Weight { amount: 30.0, unit: WeightUnit::Kg }, Measure::Reps(10)], intensity: None },
             metadata: BTreeMap::new(),
         };
         let set_a2 = Node {
             id: NodeId::from_string("sa2"), kind: NodeKind::Set, name: None, children: vec![],
-            payload: NodePayload::Leaf { measures: vec![Measure::Weight { value: 30.0, unit: WeightUnit::Kg }, Measure::Reps(10)], intensity: None },
+            payload: NodePayload::Leaf { measures: vec![Measure::Weight { amount: 30.0, unit: WeightUnit::Kg }, Measure::Reps(10)], intensity: None },
             metadata: BTreeMap::new(),
         };
         let ex_a = Node {
@@ -101,7 +101,7 @@ mod tests {
         };
         let set_b1 = Node {
             id: NodeId::from_string("sb1"), kind: NodeKind::Set, name: None, children: vec![],
-            payload: NodePayload::Leaf { measures: vec![Measure::Weight { value: 25.0, unit: WeightUnit::Kg }, Measure::Reps(12)], intensity: None },
+            payload: NodePayload::Leaf { measures: vec![Measure::Weight { amount: 25.0, unit: WeightUnit::Kg }, Measure::Reps(12)], intensity: None },
             metadata: BTreeMap::new(),
         };
         let ex_b = Node {

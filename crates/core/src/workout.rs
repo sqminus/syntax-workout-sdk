@@ -46,7 +46,7 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { value: 60.0, unit: WeightUnit::Kg },
+                    Measure::Weight { amount: 60.0, unit: WeightUnit::Kg },
                     Measure::Reps(10),
                 ],
                 intensity: None,

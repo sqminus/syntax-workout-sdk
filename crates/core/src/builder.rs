@@ -7,8 +7,8 @@ use crate::node::*;
 use crate::workout::Workout;
 
 pub fn reps(n: u32) -> Measure { Measure::Reps(n) }
-pub fn weight(value: f64, unit: crate::measure::WeightUnit) -> Measure { Measure::Weight { value, unit } }
-pub fn distance(value: f64, unit: crate::measure::DistanceUnit) -> Measure { Measure::Distance { value, unit } }
+pub fn weight(amount: f64, unit: crate::measure::WeightUnit) -> Measure { Measure::Weight { amount, unit } }
+pub fn distance(amount: f64, unit: crate::measure::DistanceUnit) -> Measure { Measure::Distance { amount, unit } }
 pub fn duration(seconds: f64) -> Measure { Measure::Duration { seconds } }
 pub fn heart_rate(bpm: u32) -> Measure { Measure::HeartRate { bpm } }
 pub fn calories(n: u32) -> Measure { Measure::Calories(n) }

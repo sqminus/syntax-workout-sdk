@@ -24,7 +24,7 @@
                 "payload": {
                   "type": "Leaf",
                   "measures": [
-                    { "type": "Weight", "value": { "value": 60.0, "unit": "Kg" } },
+                    { "type": "Weight", "value": { "amount": 60.0, "unit": "Kg" } },
                     { "type": "Reps", "value": 12 }
                   ]
                 }

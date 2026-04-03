@@ -3,6 +3,8 @@ pub mod measure;
 pub mod intensity;
 pub mod execution_mode;
 pub mod workout;
+pub mod stream;
+pub mod lap;
 pub mod visit;
 pub mod fold;
 pub mod validate;
@@ -14,6 +16,8 @@ pub use measure::{Measure, WeightUnit, DistanceUnit};
 pub use intensity::Intensity;
 pub use execution_mode::ExecutionMode;
 pub use workout::Workout;
+pub use stream::{Stream, StreamData, StreamMetric, Streams, Position};
+pub use lap::{Lap, LapTrigger};
 pub use visit::{Visit, walk_node};
 pub use fold::Fold;
 pub use validate::validate;
@@ -37,5 +41,13 @@ mod ts_export_tests {
         assert!(!super::ExecutionMode::decl(&cfg).is_empty());
         assert!(!super::Workout::decl(&cfg).is_empty());
         assert!(!super::validate::ValidationError::decl(&cfg).is_empty());
+        // v1.1.0: stream and lap types
+        assert!(!super::Stream::decl(&cfg).is_empty());
+        assert!(!super::StreamData::decl(&cfg).is_empty());
+        assert!(!super::StreamMetric::decl(&cfg).is_empty());
+        assert!(!super::Streams::decl(&cfg).is_empty());
+        assert!(!super::Position::decl(&cfg).is_empty());
+        assert!(!super::Lap::decl(&cfg).is_empty());
+        assert!(!super::LapTrigger::decl(&cfg).is_empty());
     }
 }

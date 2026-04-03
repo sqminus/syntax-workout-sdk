@@ -2,8 +2,10 @@ use std::collections::BTreeMap;
 
 use crate::execution_mode::ExecutionMode;
 use crate::intensity::Intensity;
+use crate::lap::Lap;
 use crate::measure::Measure;
 use crate::node::*;
+use crate::stream::Streams;
 use crate::workout::Workout;
 
 pub fn reps(n: u32) -> Measure { Measure::Reps(n) }
@@ -108,16 +110,20 @@ pub struct WorkoutBuilder {
     sport: Option<String>,
     date: Option<String>,
     root: Option<Node>,
+    streams: Option<Streams>,
+    laps: Vec<Lap>,
     metadata: BTreeMap<String, serde_json::Value>,
 }
 
 impl WorkoutBuilder {
     pub fn new(id: &str) -> Self {
-        Self { id: id.into(), sport: None, date: None, root: None, metadata: BTreeMap::new() }
+        Self { id: id.into(), sport: None, date: None, root: None, streams: None, laps: vec![], metadata: BTreeMap::new() }
     }
     pub fn sport(mut self, sport: &str) -> Self { self.sport = Some(sport.into()); self }
     pub fn date(mut self, date: &str) -> Self { self.date = Some(date.into()); self }
     pub fn root(mut self, node: Node) -> Self { self.root = Some(node); self }
+    pub fn streams(mut self, streams: Streams) -> Self { self.streams = Some(streams); self }
+    pub fn laps(mut self, laps: Vec<Lap>) -> Self { self.laps = laps; self }
     pub fn meta(mut self, key: &str, value: serde_json::Value) -> Self { self.metadata.insert(key.into(), value); self }
     pub fn build(self) -> Workout {
         Workout {
@@ -126,6 +132,8 @@ impl WorkoutBuilder {
             sport: self.sport,
             date: self.date,
             root: self.root.expect("WorkoutBuilder requires a root node"),
+            streams: self.streams,
+            laps: self.laps,
             metadata: self.metadata,
         }
     }
@@ -177,6 +185,25 @@ mod tests {
 
         let errors = crate::validate::validate(&w.root);
         assert!(errors.is_empty(), "errors: {:?}", errors);
+    }
+
+    /// T16: Builder produces valid Workout with streams/laps defaults.
+    #[test]
+    fn builder_defaults_streams_and_laps() {
+        let w = WorkoutBuilder::new("test-defaults")
+            .sport("running")
+            .root(session("Easy Run", |s| {
+                s.block(ExecutionMode::Sequential, |b| {
+                    b.exercise("run", |e| {
+                        e.set(vec![distance(5.0, crate::measure::DistanceUnit::Kilometers)], None);
+                    });
+                });
+            }))
+            .build();
+
+        assert!(w.streams.is_none());
+        assert!(w.laps.is_empty());
+        assert_eq!(w.version, "1.1.0");
     }
 
     #[test]

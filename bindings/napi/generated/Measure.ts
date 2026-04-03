@@ -3,4 +3,4 @@ import type { JsonValue } from "../../../crates/core/bindings/serde_json/JsonVal
 import type { DistanceUnit } from "./DistanceUnit";
 import type { WeightUnit } from "./WeightUnit";
 
-export type Measure = { "type": "Reps", "value": number } | { "type": "Weight", "value": { value: number, unit: WeightUnit, } } | { "type": "Distance", "value": { value: number, unit: DistanceUnit, } } | { "type": "Duration", "value": { seconds: number, } } | { "type": "Pace", "value": { per: DistanceUnit, seconds: number, } } | { "type": "HeartRate", "value": { bpm: number, } } | { "type": "Calories", "value": number } | { "type": "Custom", "value": { name: string, value: JsonValue, } };
+export type Measure = { "type": "Reps", "value": number } | { "type": "Weight", "value": { amount: number, unit: WeightUnit, } } | { "type": "Distance", "value": { amount: number, unit: DistanceUnit, } } | { "type": "Duration", "value": { seconds: number, } } | { "type": "Pace", "value": { per: DistanceUnit, seconds: number, } } | { "type": "HeartRate", "value": { bpm: number, } } | { "type": "Calories", "value": number } | { "type": "Custom", "value": { name: string, value: JsonValue, } };

@@ -1,0 +1,101 @@
+{
+  "id": "ex-easy-run-streams",
+  "version": "1.1.0",
+  "sport": "running",
+  "date": "2026-04-01",
+  "root": {
+    "id": "sess-1",
+    "kind": { "type": "Session" },
+    "name": "Morning Run",
+    "children": [
+      {
+        "id": "blk-1",
+        "kind": { "type": "Block" },
+        "children": [
+          {
+            "id": "ex-run",
+            "kind": { "type": "Exercise" },
+            "name": "Easy Run",
+            "children": [
+              {
+                "id": "s1",
+                "kind": { "type": "Set" },
+                "payload": {
+                  "type": "Leaf",
+                  "measures": [
+                    { "type": "Distance", "value": { "amount": 5.0, "unit": "Kilometers" } },
+                    { "type": "Duration", "value": { "seconds": 1650.0 } },
+                    { "type": "Pace", "value": { "per": "Kilometers", "seconds": 330.0 } },
+                    { "type": "HeartRate", "value": { "bpm": 145 } },
+                    { "type": "Calories", "value": 380 }
+                  ]
+                }
+              }
+            ],
+            "payload": { "type": "Exercise" }
+          }
+        ],
+        "payload": {
+          "type": "Block",
+          "execution_mode": { "type": "Sequential" }
+        }
+      }
+    ],
+    "payload": { "type": "Temporal" }
+  },
+  "streams": {
+    "timestamps": [0, 5, 10, 15, 20, 25],
+    "channels": [
+      {
+        "metric": "HeartRate",
+        "data": { "type": "Scalar", "values": [85, 120, 135, 142, 145, 143] }
+      },
+      {
+        "metric": "Speed",
+        "data": { "type": "Scalar", "values": [0, 2.5, 2.8, 3.0, 3.03, 3.0] }
+      },
+      {
+        "metric": "Cadence",
+        "data": { "type": "Scalar", "values": [0, 165, 170, 172, 174, 172] }
+      },
+      {
+        "metric": "Position",
+        "data": {
+          "type": "Position",
+          "values": [
+            { "lat": 51.5074, "lng": -0.1278, "altitude": 45.0 },
+            { "lat": 51.5075, "lng": -0.1276, "altitude": 45.5 },
+            { "lat": 51.5077, "lng": -0.1273, "altitude": 46.0 },
+            { "lat": 51.5079, "lng": -0.1270, "altitude": 46.5 },
+            { "lat": 51.5081, "lng": -0.1267, "altitude": 47.0 },
+            { "lat": 51.5083, "lng": -0.1264, "altitude": 47.5 }
+          ]
+        }
+      }
+    ]
+  },
+  "laps": [
+    {
+      "start_index": 0,
+      "end_index": 2,
+      "summary": {
+        "distance": 1000,
+        "avg_hr": 113,
+        "duration": 330
+      },
+      "trigger": "Distance",
+      "name": "km 1"
+    },
+    {
+      "start_index": 3,
+      "end_index": 5,
+      "summary": {
+        "distance": 1000,
+        "avg_hr": 143,
+        "duration": 320
+      },
+      "trigger": "Distance",
+      "name": "km 2"
+    }
+  ]
+}

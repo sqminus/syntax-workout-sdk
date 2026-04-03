@@ -2,7 +2,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ts_rs::TS;
 
+use crate::lap::Lap;
 use crate::node::Node;
+use crate::stream::Streams;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../../bindings/napi/generated/")]
@@ -14,12 +16,23 @@ pub struct Workout {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date: Option<String>,
     pub root: Node,
+
+    /// Time-series sensor data (HR, GPS, pace, power, etc.).
+    /// Optional — strength-only workouts have no streams.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub streams: Option<Streams>,
+
+    /// Laps / splits / intervals with summary statistics.
+    /// Can exist with or without streams — summary-only laps are valid.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub laps: Vec<Lap>,
+
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub metadata: BTreeMap<String, serde_json::Value>,
 }
 
 impl Workout {
-    pub const SCHEMA_VERSION: &str = "1.0.0";
+    pub const SCHEMA_VERSION: &str = "1.1.0";
 
     pub fn new(id: impl Into<String>, root: Node) -> Self {
         Self {
@@ -28,6 +41,8 @@ impl Workout {
             sport: None,
             date: None,
             root,
+            streams: None,
+            laps: vec![],
             metadata: BTreeMap::new(),
         }
     }
@@ -102,9 +117,11 @@ mod tests {
         let json = serde_json::to_string_pretty(&w).unwrap();
         let back: Workout = serde_json::from_str(&json).unwrap();
         assert_eq!(back.id, "w1");
-        assert_eq!(back.version, "1.0.0");
+        assert_eq!(back.version, "1.1.0");
         assert_eq!(back.sport, Some("strength".into()));
         assert_eq!(back.root.name, Some("Leg Day".into()));
+        assert!(back.streams.is_none());
+        assert!(back.laps.is_empty());
     }
 
     #[test]
@@ -118,6 +135,66 @@ mod tests {
             metadata: BTreeMap::new(),
         };
         let w = Workout::new("test", node);
+        assert_eq!(w.version, "1.1.0");
+        assert!(w.streams.is_none());
+        assert!(w.laps.is_empty());
+    }
+
+    /// T12: v1.0 JSON without streams/laps fields must still deserialize.
+    #[test]
+    fn v1_json_backwards_compat() {
+        let v1_json = r#"{
+            "id": "old-workout",
+            "version": "1.0.0",
+            "sport": "strength",
+            "date": "2026-01-01",
+            "root": {
+                "id": "sess-1",
+                "kind": { "type": "Session" },
+                "name": "Legacy Workout",
+                "children": [],
+                "payload": { "type": "Temporal" }
+            }
+        }"#;
+        let w: Workout = serde_json::from_str(v1_json).unwrap();
+        assert_eq!(w.id, "old-workout");
         assert_eq!(w.version, "1.0.0");
+        assert!(w.streams.is_none());
+        assert!(w.laps.is_empty());
+    }
+
+    /// T11: Full workout with streams and laps round-trips correctly.
+    #[test]
+    fn workout_with_streams_and_laps_round_trip() {
+        use crate::stream::*;
+        use crate::lap::*;
+
+        let mut w = make_simple_workout();
+        w.streams = Some(Streams {
+            timestamps: vec![0.0, 5.0, 10.0],
+            channels: vec![
+                Stream {
+                    metric: StreamMetric::HeartRate,
+                    data: StreamData::Scalar(vec![85.0, 120.0, 135.0]),
+                },
+            ],
+        });
+
+        let mut summary = BTreeMap::new();
+        summary.insert(summary_keys::AVG_HR.into(), 113.0);
+        w.laps = vec![Lap {
+            start_index: Some(0),
+            end_index: Some(2),
+            summary,
+            trigger: LapTrigger::Auto,
+            name: Some("Full session".into()),
+        }];
+
+        let json = serde_json::to_string_pretty(&w).unwrap();
+        let back: Workout = serde_json::from_str(&json).unwrap();
+        assert!(back.streams.is_some());
+        assert_eq!(back.laps.len(), 1);
+        assert_eq!(back.laps[0].start_index, Some(0));
+        assert_eq!(back.laps[0].name, Some("Full session".into()));
     }
 }

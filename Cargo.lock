@@ -787,6 +787,9 @@ dependencies = [
 [[package]]
 name = "syntax-workout-markdown"
 version = "0.2.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "syntax-workout-napi"

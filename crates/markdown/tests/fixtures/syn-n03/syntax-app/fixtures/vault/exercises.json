@@ -1,0 +1,12 @@
+[
+  {
+    "id": "custom-example-row",
+    "name": "Example Cable Row",
+    "type": "compound",
+    "primaryMuscles": ["back"],
+    "secondaryMuscles": ["biceps"],
+    "equipment": ["cable"],
+    "custom": true,
+    "aliases": ["Example Seated Row"]
+  }
+]

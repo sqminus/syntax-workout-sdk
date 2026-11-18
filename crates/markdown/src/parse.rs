@@ -148,6 +148,18 @@ impl MarkdownDocument {
             .collect()
     }
 
+    /// Blockquote notes, in source order. The text is the raw note, not a
+    /// sanitized oracle field.
+    pub fn notes(&self) -> Vec<String> {
+        self.blocks
+            .iter()
+            .filter_map(|block| match &block.kind {
+                BlockKind::Note { text } => Some(text.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
     pub fn exercises(&self) -> Vec<ExerciseView> {
         let mut exercises = Vec::new();
         for block in &self.blocks {

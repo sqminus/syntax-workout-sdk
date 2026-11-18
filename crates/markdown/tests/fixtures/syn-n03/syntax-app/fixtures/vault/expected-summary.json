@@ -1,0 +1,29 @@
+{
+  "workout": {
+    "date": "2026-06-01",
+    "title": "Sample Strength Session",
+    "metadata": {
+      "bodyweight": "75kg",
+      "location": "Example Gym",
+      "duration": "45min",
+      "source": "syntax",
+      "exampleExtension": "keep-this-value"
+    },
+    "exercises": [
+      {
+        "name": "Bench Press",
+        "sets": [
+          { "weight": 40, "unit": "kg", "reps": 8, "warmup": true },
+          { "weight": 60, "unit": "kg", "reps": 6, "rpe": 8, "note": "steady reps" }
+        ]
+      },
+      {
+        "name": "Plank",
+        "sets": [{ "duration": "45s" }]
+      }
+    ],
+    "notes": ["Synthetic note for compatibility examples."]
+  },
+  "openIsReadOnly": true,
+  "unknownTextMustSurviveExplicitWrites": true
+}

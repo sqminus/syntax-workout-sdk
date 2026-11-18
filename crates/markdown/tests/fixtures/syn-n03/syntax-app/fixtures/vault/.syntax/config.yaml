@@ -1,0 +1,5 @@
+vault_name: "Example Training"
+units: kg
+rest_timer_default: 90
+theme: system
+ai_provider: none

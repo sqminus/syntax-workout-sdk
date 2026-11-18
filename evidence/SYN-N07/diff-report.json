@@ -1,0 +1,801 @@
+{
+  "command": "cargo test -p syntax-workout-markdown --test syn_n07_diff -- --nocapture",
+  "corpus": {
+    "commit": "9fa2982ab090787b535e2ca5cb4bce27832152c5",
+    "manifest": "yuanjiadesu/dasvault brain/projects/syntax/evidence/SYN-N03/manifest.json",
+    "manifest_corpus_commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+    "manifest_sha256": "b15acde69c7612ace4836a042904cfca2fecdfaa8c76335697896999a4fa2b50",
+    "note": "Fixture bytes on syntax-app main match the manifest hashes from dd9a58d.",
+    "ref": "main",
+    "repo": "yuanjiadesu/syntax-app"
+  },
+  "hashed_only": [
+    {
+      "path": "fixtures/README.md",
+      "reason": "Not a .workout.md document. The hash matches the SYN-N03 manifest. The parser was not applied.",
+      "role": "index",
+      "sha256": "fdf8be013c318ba1d69ffa188e9001260a88571bedf72d2ecd460c135aa9d29c",
+      "status": "hashed-only"
+    },
+    {
+      "path": "fixtures/provenance.md",
+      "reason": "Not a .workout.md document. The hash matches the SYN-N03 manifest. The parser was not applied.",
+      "role": "provenance",
+      "sha256": "db98dece7e26822de7563dc299e912d51e9b99ba76fd7f7bcfc31e9d3ac47533",
+      "status": "hashed-only"
+    },
+    {
+      "path": "fixtures/vault/.syntax/config.yaml",
+      "reason": "Not a .workout.md document. The hash matches the SYN-N03 manifest. The parser was not applied.",
+      "role": "vault-context",
+      "sha256": "5330fcbacf074c8d0e3cc3d655b5a367c621693e516cc26c81227226d6fea4d9",
+      "status": "hashed-only"
+    },
+    {
+      "path": "fixtures/vault/exercises.json",
+      "reason": "Not a .workout.md document. The hash matches the SYN-N03 manifest. The parser was not applied.",
+      "role": "custom-exercise-catalog",
+      "sha256": "7812fceb3529ed6b241314e3c767cbd8ca0443e3b61a31bb996bde016a69fc59",
+      "status": "hashed-only"
+    },
+    {
+      "path": "fixtures/vault/expected-summary.json",
+      "reason": "Not a .workout.md document. The hash matches the SYN-N03 manifest. The parser was not applied.",
+      "role": "expected-summary",
+      "sha256": "c81a22e176493c92ad255902940637b67018d07259ce7b2e9112a591f93a0d63",
+      "status": "hashed-only"
+    },
+    {
+      "path": "fixtures/vault/preferences.md",
+      "reason": "Not a .workout.md document. The hash matches the SYN-N03 manifest. The parser was not applied.",
+      "role": "vault-context",
+      "sha256": "7cc572b0946752c15d4691b4f3e5de222b105d2ec80eb3964413c1190d342dc8",
+      "status": "hashed-only"
+    },
+    {
+      "path": "fixtures/vault/programs/sample-push.md",
+      "reason": "Not a .workout.md document. The hash matches the SYN-N03 manifest. The parser was not applied.",
+      "role": "program",
+      "sha256": "71435f2dd4df5e579758f2afe7a60de9828d837a975967524a802affa9246607",
+      "status": "hashed-only"
+    }
+  ],
+  "not_hashed": [
+    {
+      "expected_count": 39,
+      "hashed": false,
+      "path": "Test-vault/workouts/*.workout.md",
+      "reason": "Directory is gitignored. It is absent from the main and dev trees and returned 404 on the contents API. No local copy was available, so the 39 files were neither counted nor hashed.",
+      "status": "unsupported"
+    },
+    {
+      "hashed": false,
+      "path": "old-app UI screens and History runtime",
+      "reason": "No device or web session was run. No screenshot was taken.",
+      "status": "not-hashed"
+    },
+    {
+      "hashed": false,
+      "path": "rest and elapsed timer state",
+      "reason": "The current app keeps this in WorkoutSessionContext, not in a corpus file.",
+      "status": "not-hashed"
+    },
+    {
+      "hashed": false,
+      "path": "AI routes and public /w/:id responses",
+      "reason": "This slice does not migrate them, and they were not called.",
+      "status": "not-hashed"
+    },
+    {
+      "hashed": false,
+      "path": "HealthKit and Strava API responses",
+      "reason": "Stored synthetic metadata was hashed. Live provider responses were not requested.",
+      "status": "not-hashed"
+    }
+  ],
+  "oracle": {
+    "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+    "compared": "parseAndValidate log fields: date, title, metadata, exercises, sets, notes. formatWorkout is used only to show text this prototype must keep.",
+    "ref": "main",
+    "repo": "yuanjiadesu/syntax",
+    "runner": "node --experimental-strip-types on a temp copy whose only edit is rewriting relative specifiers from .js to .ts"
+  },
+  "pins": [
+    {
+      "path": "packages/core/src/parser.ts",
+      "role": "oracle-parser",
+      "sha256": "14fefefc21ff39bf9fcd3ca3b8abbb7f7e4464fa75cc0b224ddcb7aead311e88",
+      "status": "oracle-pin"
+    },
+    {
+      "path": "packages/core/src/format.ts",
+      "role": "oracle-formatter",
+      "sha256": "dc13ef2c4fffde24619d79f5ca822316d585da0ae641f77840686d8b8d03173a",
+      "status": "oracle-pin"
+    },
+    {
+      "path": "packages/core/src/validation.ts",
+      "role": "oracle-validation",
+      "sha256": "6d0fcf9776cc28f13dc25845b1d904342d4bc2847cac44a5150e832dff5dde4b",
+      "status": "oracle-pin"
+    },
+    {
+      "path": "packages/core/src/sanitize.ts",
+      "role": "oracle-sanitize",
+      "sha256": "ed7623302a6d900a62fb75ca859830032daa23f0596a41167e4468d3d8836462",
+      "status": "oracle-pin"
+    },
+    {
+      "path": "packages/core/src/types.ts",
+      "role": "oracle-types",
+      "sha256": "42023048a5298c15463f39a60dcc4e21bc4408753f9186d3adfc88876cfa3e22",
+      "status": "oracle-pin"
+    },
+    {
+      "manifest_sha256": "4055d095d1a28dea307525a48605748c587e47f9aa8254bb1a9ce53eda76a545",
+      "path": "packages/server/src/routes/workouts.ts",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    },
+    {
+      "manifest_sha256": "6162132ff0676fdd73b82ebd74724cffc3c775a15827416cf324424af8bf48ce",
+      "path": "vault-template/.syntax/config.yaml",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    },
+    {
+      "manifest_sha256": "9eb269d33b1c920ceb04e1060e9d8010b1d5c4d9cfeab569bed15a9b3d5b7c5d",
+      "path": "vault-template/preferences.md",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    },
+    {
+      "manifest_sha256": "348354d13500f9113f95876c42470e1b80e58221a8c43096663885ecd8c36e1e",
+      "path": "vault-template/gyms/my-gym.md",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    },
+    {
+      "manifest_sha256": "df04b0fabadaa42519fc53185e3c6b9b76837d959a2077cf02e5c7d63887eca4",
+      "path": "vault-template/programs/push-day-a.md",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    },
+    {
+      "manifest_sha256": "6162132ff0676fdd73b82ebd74724cffc3c775a15827416cf324424af8bf48ce",
+      "path": "packages/server/~/tmp/syntax-test-vault/.syntax/config.yaml",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    },
+    {
+      "manifest_sha256": "1bd1d2bbf75dfc3b380a0da23ae24c4e651f6cb5beb50e272f63d3669d766c8f",
+      "path": "packages/server/~/tmp/syntax-test-vault/preferences.md",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    },
+    {
+      "manifest_sha256": "b0ae3b81cb32d8f10570c381f1cb357d2b6b586b526d296808d687ce029c337b",
+      "path": "packages/server/~/tmp/syntax-test-vault/gyms/home-gym.md",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    },
+    {
+      "manifest_sha256": "348354d13500f9113f95876c42470e1b80e58221a8c43096663885ecd8c36e1e",
+      "path": "packages/server/~/tmp/syntax-test-vault/gyms/my-gym.md",
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
+    }
+  ],
+  "summary": {
+    "test_vault_files": 39,
+    "test_vault_hashed": false,
+    "workout_fail": 0,
+    "workout_pass": 15,
+    "workout_unsupported": 4
+  },
+  "workout_cases": [
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "2026-06-01_090000.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "exampleExtension: keep-this-value",
+        "## Plank"
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/2026-06-01_090000.workout.md",
+      "preserved_lines": [
+        "example_extension: keep-this-value",
+        "### Plank"
+      ],
+      "semantic_problems": [],
+      "sha256": "a4f84b2c1bb8e18295890602ce6ddc82163b28b19b466edf5d8f9147b64cba47",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "2026-06-04_090000.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        ""
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/2026-06-04_090000.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "0eb8bf1f13fa0fd1730f6678d5ce4f5c5685dc4cf61ba1506a9885e1e5bcc682",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "custom-and-duplicate-names.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        "## Bench Press",
+        ""
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/custom-and-duplicate-names.workout.md",
+      "preserved_lines": [
+        "## 1. Bench Press"
+      ],
+      "semantic_problems": [],
+      "sha256": "92da7b93febc8f5912974515eef4f6c53cba705635d55ef86b14913cdf4aa8dd",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "empty.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "# ",
+        "",
+        "source: syntax",
+        "",
+        "---",
+        "*syntax*"
+      ],
+      "oracle_validation": {
+        "errors": [
+          {
+            "field": "date",
+            "message": "Date is required"
+          }
+        ],
+        "valid": false
+      },
+      "path": "fixtures/vault/workouts/empty.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [
+        {
+          "construct": "unknown-line",
+          "line": 12,
+          "message": "line is not a preserved construct and stays read-only: <!-- external-editor: keep-this-line -->"
+        },
+        {
+          "construct": "unknown-line",
+          "line": 13,
+          "message": "line is not a preserved construct and stays read-only: handwritten trailing note"
+        }
+      ],
+      "edit_rejected": true,
+      "editability": "read-only",
+      "file": "external-edit.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "exampleExtension: keep-this-value"
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/external-edit.workout.md",
+      "preserved_lines": [
+        "example_extension: keep-this-value",
+        "<!-- external-editor: keep-this-line -->",
+        "handwritten trailing note",
+        ""
+      ],
+      "semantic_problems": [],
+      "sha256": "f0ce1732caedcc5a8cef487344e972012aa9c3e2ee40138c7ede1cc6d0734c9b",
+      "source_preserved": true,
+      "status": "unsupported"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "imported-healthkit.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "- 20:00"
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/imported-healthkit.workout.md",
+      "preserved_lines": [
+        "- 2km × 20:00"
+      ],
+      "semantic_problems": [],
+      "sha256": "c63cbf9d2ce198342d68fc8032957009b0b3773e3ec6143716542035e0993ffd",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "imported-strava.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "- 25:30"
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/imported-strava.workout.md",
+      "preserved_lines": [
+        "- 5.2km × 25:30"
+      ],
+      "semantic_problems": [],
+      "sha256": "836e5bf6294f0611db30b3bd0909643799de63ce91a9e452070e7199e080b5d4",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "legacy-title-no-date.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        ""
+      ],
+      "oracle_validation": {
+        "errors": [
+          {
+            "field": "date",
+            "message": "Date is required"
+          }
+        ],
+        "valid": false
+      },
+      "path": "fixtures/vault/workouts/legacy-title-no-date.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "48b85fd86437a9fe33dfa1d05dfcf42b84852ce5cb6614efbb64d2d6b974e913",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "legacy-title-prose-date.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax"
+      ],
+      "oracle_validation": {
+        "errors": [
+          {
+            "field": "date",
+            "message": "Date is required"
+          }
+        ],
+        "valid": false
+      },
+      "path": "fixtures/vault/workouts/legacy-title-prose-date.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "a9de2e74a06b862e3b6ea214235ffd5564756929470069681ba5ff96433d141d",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [
+        {
+          "construct": "unclosed-fence",
+          "line": 6,
+          "message": "unclosed fence `streams:heartrate` stays read-only through the end of the file"
+        }
+      ],
+      "edit_rejected": true,
+      "editability": "read-only",
+      "file": "malformed-unclosed-fence.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        "---",
+        "*syntax*"
+      ],
+      "oracle_validation": {
+        "errors": [
+          {
+            "field": "date",
+            "message": "Date is required"
+          },
+          {
+            "field": "exercises[0].sets[0].weight",
+            "message": "Weight 2000 out of range 0–1500"
+          },
+          {
+            "field": "exercises[0].sets[0].rpe",
+            "message": "RPE 12 out of range 1–10"
+          }
+        ],
+        "valid": false
+      },
+      "path": "fixtures/vault/workouts/malformed-unclosed-fence.workout.md",
+      "preserved_lines": [
+        "```streams:heartrate",
+        "0,120;not-a-sample",
+        "> this note sits inside the unclosed fence"
+      ],
+      "semantic_problems": [],
+      "sha256": "431447713272b5a884384c6b17f9d5f80adc5a38b9ffe5680fc2ade76c0e3887",
+      "source_preserved": true,
+      "status": "unsupported"
+    },
+    {
+      "diagnostics": [
+        {
+          "construct": "unparsed-set",
+          "line": 4,
+          "line_text": "not-a-valid-set",
+          "message": "set line is not a preserved construct and stays read-only: not-a-valid-set",
+          "oracle_set": {}
+        },
+        {
+          "construct": "unknown-line",
+          "line": 5,
+          "message": "line is not a preserved construct and stays read-only: bodyweight:"
+        }
+      ],
+      "edit_rejected": true,
+      "editability": "read-only",
+      "file": "malformed.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        "",
+        "- ",
+        "",
+        "---",
+        "*syntax*"
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/malformed.workout.md",
+      "preserved_lines": [
+        "- not-a-valid-set",
+        "bodyweight:"
+      ],
+      "semantic_problems": [],
+      "sha256": "1daac1569cd75068921a1d16e56bb79874b699e68bb32aab731999536b6025ce",
+      "source_preserved": true,
+      "status": "unsupported"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "rpe-warmup-notes.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        ""
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/rpe-warmup-notes.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "67dfa79e4494aaaa3872de81911cbc3bc7d0b12371e43ead35f0fcba05adf28a",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "set-lifecycle-added.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        ""
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/set-lifecycle-added.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "087cb7bd6852c119d44f4cfba9f0d56f5318f862b05fce76d66840ec5989ddd2",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "set-lifecycle-deleted.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        ""
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/set-lifecycle-deleted.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "9ea4647a3e07f7d449596dc99af97ed6ae514207495c91173888dbf9ddb879c7",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "set-lifecycle-edited.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        ""
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/set-lifecycle-edited.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "715586cc41a1a662d92b2aa9b483aa1c818441fd87f386a6b2cc31c07b3ec772",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [
+        {
+          "construct": "fenced-streams",
+          "line": 10,
+          "message": "fenced `streams:heartrate` block is kept verbatim and is not editable"
+        },
+        {
+          "construct": "fenced-streams",
+          "line": 14,
+          "message": "fenced `streams:speed` block is kept verbatim and is not editable"
+        },
+        {
+          "construct": "fenced-streams",
+          "line": 18,
+          "message": "fenced `streams:position` block is kept verbatim and is not editable"
+        },
+        {
+          "construct": "fenced-laps",
+          "line": 22,
+          "message": "fenced laps table is kept verbatim and is not editable"
+        }
+      ],
+      "edit_rejected": true,
+      "editability": "read-only",
+      "file": "streams-and-laps.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "- 10:00",
+        "| --- | --- | --- | --- | --- | --- |",
+        "0,3;5,3.1;10,3.2",
+        "0,0,0,10;5,0.0001,0.0001,11"
+      ],
+      "oracle_laps_not_compared": [
+        {
+          "name": "km 1",
+          "summary": {
+            "avg_hr": 125,
+            "distance": 1000,
+            "duration": 300
+          },
+          "trigger": "Distance"
+        },
+        {
+          "name": "km 2",
+          "summary": {
+            "avg_hr": 135,
+            "distance": 1000,
+            "duration": 300
+          },
+          "trigger": "Manual"
+        }
+      ],
+      "oracle_streams_not_compared": {
+        "channels": [
+          {
+            "data": {
+              "type": "Scalar",
+              "values": [
+                120,
+                130,
+                140
+              ]
+            },
+            "metric": "HeartRate"
+          },
+          {
+            "data": {
+              "type": "Scalar",
+              "values": [
+                3,
+                3.1,
+                3.2
+              ]
+            },
+            "metric": "Speed"
+          },
+          {
+            "data": {
+              "type": "Position",
+              "values": [
+                {
+                  "altitude": 10,
+                  "lat": 0,
+                  "lng": 0
+                },
+                {
+                  "altitude": 11,
+                  "lat": 0.0001,
+                  "lng": 0.0001
+                }
+              ]
+            },
+            "metric": "Position"
+          }
+        ],
+        "timestamps": [
+          0,
+          5,
+          10
+        ]
+      },
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/streams-and-laps.workout.md",
+      "preserved_lines": [
+        "- 2km × 10:00",
+        "0,3.0;5,3.1;10,3.2",
+        "0,0.0000,0.0000,10;5,0.0001,0.0001,11",
+        "|---|------|----------|----------|--------|---------|"
+      ],
+      "semantic_problems": [],
+      "sha256": "855f157457662574ceafdf198373326a7bd218a8a740ea3bd0c63fe3684133e6",
+      "source_preserved": true,
+      "status": "unsupported"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "timed-and-cardio.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax",
+        "- 25:00",
+        "- ",
+        "- \"Pace: 5:30/km\""
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/timed-and-cardio.workout.md",
+      "preserved_lines": [
+        "- 5km × 25:00",
+        "- Distance: 1km",
+        "- Pace: 5:30/km"
+      ],
+      "semantic_problems": [],
+      "sha256": "7be92711696cc0fbf6e28d1141d044d66bce1a9a952c2664547146173e6dac6f",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "units-kg-lbs-bodyweight.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "source: syntax"
+      ],
+      "oracle_validation": {
+        "errors": [],
+        "valid": true
+      },
+      "path": "fixtures/vault/workouts/units-kg-lbs-bodyweight.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "3105c1425eacd34d98e43f5c5de43060871bd7b876d6b9bd964d7f523a86d5b5",
+      "source_preserved": true,
+      "status": "pass"
+    },
+    {
+      "diagnostics": [],
+      "edit_rejected": false,
+      "editability": "editable",
+      "file": "whitespace-only.workout.md",
+      "oracle_format_equals_input": false,
+      "oracle_formatter_inserted_lines": [
+        "# ",
+        "source: syntax",
+        "",
+        "---",
+        "*syntax*"
+      ],
+      "oracle_validation": {
+        "errors": [
+          {
+            "field": "date",
+            "message": "Date is required"
+          }
+        ],
+        "valid": false
+      },
+      "path": "fixtures/vault/workouts/whitespace-only.workout.md",
+      "preserved_lines": [],
+      "semantic_problems": [],
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "source_preserved": true,
+      "status": "pass"
+    }
+  ]
+}

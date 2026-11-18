@@ -8,3 +8,6 @@ publish = false
 description = "Source-preserving Syntax .workout.md parse, format, and AddSet prototype"
 
 [dependencies]
+
+[dev-dependencies]
+serde_json.workspace = true

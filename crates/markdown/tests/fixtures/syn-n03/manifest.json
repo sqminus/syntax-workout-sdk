@@ -1,0 +1,550 @@
+{
+  "algorithm": "sha256",
+  "syntax_app": {
+    "repo": "yuanjiadesu/syntax-app",
+    "base": "351a20ca1cca96298a02f880a4f0eb07b893180a",
+    "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+    "branch": "cursor/syn-n03-synthetic-fixtures-68f3"
+  },
+  "oracle": {
+    "repo": "yuanjiadesu/syntax",
+    "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+    "plan_commit": "9d25420c26f2a764014cdd6122e7a4687d48dfc0",
+    "plan_path": "docs/plans/2026-10-17-native-rewrite-validation.md"
+  },
+  "files": [
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/README.md",
+      "algorithm": "sha256",
+      "sha256": "fdf8be013c318ba1d69ffa188e9001260a88571bedf72d2ecd460c135aa9d29c",
+      "bytes": 2103,
+      "role": "index",
+      "edges": [],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/provenance.md",
+      "algorithm": "sha256",
+      "sha256": "db98dece7e26822de7563dc299e912d51e9b99ba76fd7f7bcfc31e9d3ac47533",
+      "bytes": 2166,
+      "role": "provenance",
+      "edges": [],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/.syntax/config.yaml",
+      "algorithm": "sha256",
+      "sha256": "5330fcbacf074c8d0e3cc3d655b5a367c621693e516cc26c81227226d6fea4d9",
+      "bytes": 96,
+      "role": "vault-context",
+      "edges": [],
+      "bytes_changed_in_this_commit": false
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/exercises.json",
+      "algorithm": "sha256",
+      "sha256": "7812fceb3529ed6b241314e3c767cbd8ca0443e3b61a31bb996bde016a69fc59",
+      "bytes": 255,
+      "role": "custom-exercise-catalog",
+      "edges": [
+        "custom-exercise-name"
+      ],
+      "bytes_changed_in_this_commit": false
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/expected-summary.json",
+      "algorithm": "sha256",
+      "sha256": "c81a22e176493c92ad255902940637b67018d07259ce7b2e9112a591f93a0d63",
+      "bytes": 743,
+      "role": "expected-summary",
+      "edges": [],
+      "bytes_changed_in_this_commit": false
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/preferences.md",
+      "algorithm": "sha256",
+      "sha256": "7cc572b0946752c15d4691b4f3e5de222b105d2ec80eb3964413c1190d342dc8",
+      "bytes": 62,
+      "role": "vault-context",
+      "edges": [],
+      "bytes_changed_in_this_commit": false
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/programs/sample-push.md",
+      "algorithm": "sha256",
+      "sha256": "71435f2dd4df5e579758f2afe7a60de9828d837a975967524a802affa9246607",
+      "bytes": 128,
+      "role": "program",
+      "edges": [],
+      "bytes_changed_in_this_commit": false
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/2026-06-01_090000.workout.md",
+      "algorithm": "sha256",
+      "sha256": "a4f84b2c1bb8e18295890602ce6ddc82163b28b19b466edf5d8f9147b64cba47",
+      "bytes": 289,
+      "role": "existing-workout",
+      "edges": [
+        "dated-title",
+        "kg",
+        "bodyweight-metadata",
+        "warmup",
+        "rpe",
+        "set-note",
+        "timed",
+        "unknown-metadata"
+      ],
+      "bytes_changed_in_this_commit": false
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/malformed.workout.md",
+      "algorithm": "sha256",
+      "sha256": "1daac1569cd75068921a1d16e56bb79874b699e68bb32aab731999536b6025ce",
+      "bytes": 78,
+      "role": "existing-workout",
+      "edges": [
+        "malformed-set",
+        "empty-metadata-value"
+      ],
+      "bytes_changed_in_this_commit": false
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/legacy-title-no-date.workout.md",
+      "algorithm": "sha256",
+      "sha256": "48b85fd86437a9fe33dfa1d05dfcf42b84852ce5cb6614efbb64d2d6b974e913",
+      "bytes": 58,
+      "role": "synthetic-workout",
+      "edges": [
+        "legacy-title"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/legacy-title-prose-date.workout.md",
+      "algorithm": "sha256",
+      "sha256": "a9de2e74a06b862e3b6ea214235ffd5564756929470069681ba5ff96433d141d",
+      "bytes": 83,
+      "role": "synthetic-workout",
+      "edges": [
+        "legacy-title"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/2026-06-04_090000.workout.md",
+      "algorithm": "sha256",
+      "sha256": "0eb8bf1f13fa0fd1730f6678d5ce4f5c5685dc4cf61ba1506a9885e1e5bcc682",
+      "bytes": 77,
+      "role": "synthetic-workout",
+      "edges": [
+        "filename-date"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/units-kg-lbs-bodyweight.workout.md",
+      "algorithm": "sha256",
+      "sha256": "3105c1425eacd34d98e43f5c5de43060871bd7b876d6b9bd964d7f523a86d5b5",
+      "bytes": 140,
+      "role": "synthetic-workout",
+      "edges": [
+        "kg",
+        "lbs",
+        "bodyweight-set"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/rpe-warmup-notes.workout.md",
+      "algorithm": "sha256",
+      "sha256": "67dfa79e4494aaaa3872de81911cbc3bc7d0b12371e43ead35f0fcba05adf28a",
+      "bytes": 176,
+      "role": "synthetic-workout",
+      "edges": [
+        "rpe",
+        "warmup",
+        "notes"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/timed-and-cardio.workout.md",
+      "algorithm": "sha256",
+      "sha256": "7be92711696cc0fbf6e28d1141d044d66bce1a9a952c2664547146173e6dac6f",
+      "bytes": 182,
+      "role": "synthetic-workout",
+      "edges": [
+        "timed",
+        "cardio"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/custom-and-duplicate-names.workout.md",
+      "algorithm": "sha256",
+      "sha256": "92da7b93febc8f5912974515eef4f6c53cba705635d55ef86b14913cdf4aa8dd",
+      "bytes": 133,
+      "role": "synthetic-workout",
+      "edges": [
+        "custom-exercise-name",
+        "duplicate-exercise-name"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/imported-strava.workout.md",
+      "algorithm": "sha256",
+      "sha256": "836e5bf6294f0611db30b3bd0909643799de63ce91a9e452070e7199e080b5d4",
+      "bytes": 206,
+      "role": "synthetic-workout",
+      "edges": [
+        "import-source"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/imported-healthkit.workout.md",
+      "algorithm": "sha256",
+      "sha256": "c63cbf9d2ce198342d68fc8032957009b0b3773e3ec6143716542035e0993ffd",
+      "bytes": 247,
+      "role": "synthetic-workout",
+      "edges": [
+        "import-source",
+        "stored-healthkit"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/streams-and-laps.workout.md",
+      "algorithm": "sha256",
+      "sha256": "855f157457662574ceafdf198373326a7bd218a8a740ea3bd0c63fe3684133e6",
+      "bytes": 460,
+      "role": "synthetic-workout",
+      "edges": [
+        "streams",
+        "laps"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/empty.workout.md",
+      "algorithm": "sha256",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "role": "synthetic-workout",
+      "edges": [
+        "empty"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/whitespace-only.workout.md",
+      "algorithm": "sha256",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "bytes": 1,
+      "role": "synthetic-workout",
+      "edges": [
+        "empty"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/malformed-unclosed-fence.workout.md",
+      "algorithm": "sha256",
+      "sha256": "431447713272b5a884384c6b17f9d5f80adc5a38b9ffe5680fc2ade76c0e3887",
+      "bytes": 133,
+      "role": "synthetic-workout",
+      "edges": [
+        "malformed"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/external-edit.workout.md",
+      "algorithm": "sha256",
+      "sha256": "f0ce1732caedcc5a8cef487344e972012aa9c3e2ee40138c7ede1cc6d0734c9b",
+      "bytes": 222,
+      "role": "synthetic-workout",
+      "edges": [
+        "external-edit"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/set-lifecycle-added.workout.md",
+      "algorithm": "sha256",
+      "sha256": "087cb7bd6852c119d44f4cfba9f0d56f5318f862b05fce76d66840ec5989ddd2",
+      "bytes": 65,
+      "role": "synthetic-workout",
+      "edges": [
+        "set-lifecycle"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/set-lifecycle-edited.workout.md",
+      "algorithm": "sha256",
+      "sha256": "715586cc41a1a662d92b2aa9b483aa1c818441fd87f386a6b2cc31c07b3ec772",
+      "bytes": 74,
+      "role": "synthetic-workout",
+      "edges": [
+        "set-lifecycle"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax-app",
+      "commit": "dd9a58d1b284f3374343d4993955440812174ae4",
+      "path": "fixtures/vault/workouts/set-lifecycle-deleted.workout.md",
+      "algorithm": "sha256",
+      "sha256": "9ea4647a3e07f7d449596dc99af97ed6ae514207495c91173888dbf9ddb879c7",
+      "bytes": 68,
+      "role": "synthetic-workout",
+      "edges": [
+        "set-lifecycle"
+      ],
+      "bytes_changed_in_this_commit": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/core/src/parser.ts",
+      "algorithm": "sha256",
+      "sha256": "14fefefc21ff39bf9fcd3ca3b8abbb7f7e4464fa75cc0b224ddcb7aead311e88",
+      "git_blob": "7f97555c7f70afb6b6f46d4a46669e546def78e7",
+      "bytes": 14838,
+      "role": "oracle-parser",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/core/src/format.ts",
+      "algorithm": "sha256",
+      "sha256": "dc13ef2c4fffde24619d79f5ca822316d585da0ae641f77840686d8b8d03173a",
+      "git_blob": "d300fed6eef491879e88b18725846fe81c140bc7",
+      "bytes": 6793,
+      "role": "oracle-formatter",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/core/src/validation.ts",
+      "algorithm": "sha256",
+      "sha256": "6d0fcf9776cc28f13dc25845b1d904342d4bc2847cac44a5150e832dff5dde4b",
+      "git_blob": "36baf2c19c6b3d1a492fd52646c3a8fa0588c35c",
+      "bytes": 2320,
+      "role": "oracle-validation",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/core/src/sanitize.ts",
+      "algorithm": "sha256",
+      "sha256": "ed7623302a6d900a62fb75ca859830032daa23f0596a41167e4468d3d8836462",
+      "git_blob": "372c23188e80a84d102ce24ef9ef7c565aeeb620",
+      "bytes": 503,
+      "role": "oracle-sanitize",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/core/src/types.ts",
+      "algorithm": "sha256",
+      "sha256": "42023048a5298c15463f39a60dcc4e21bc4408753f9186d3adfc88876cfa3e22",
+      "git_blob": "4922c7c835303046718259b41d5b2763b8b7e61f",
+      "bytes": 2738,
+      "role": "oracle-types",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/server/src/routes/workouts.ts",
+      "algorithm": "sha256",
+      "sha256": "4055d095d1a28dea307525a48605748c587e47f9aa8254bb1a9ce53eda76a545",
+      "git_blob": "599cfba067c10ee51ecb0ee79413a8481c2bf1d7",
+      "bytes": 3887,
+      "role": "oracle-server-route",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "vault-template/.syntax/config.yaml",
+      "algorithm": "sha256",
+      "sha256": "6162132ff0676fdd73b82ebd74724cffc3c775a15827416cf324424af8bf48ce",
+      "git_blob": "81a4cb1d4838a71402dadb5ab8bb91ec45f9b92b",
+      "bytes": 89,
+      "role": "public-template",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "vault-template/preferences.md",
+      "algorithm": "sha256",
+      "sha256": "9eb269d33b1c920ceb04e1060e9d8010b1d5c4d9cfeab569bed15a9b3d5b7c5d",
+      "git_blob": "4385da9348e6cc71ba8de1b99ca207a3fd2b017d",
+      "bytes": 50,
+      "role": "public-template",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "vault-template/gyms/my-gym.md",
+      "algorithm": "sha256",
+      "sha256": "348354d13500f9113f95876c42470e1b80e58221a8c43096663885ecd8c36e1e",
+      "git_blob": "729d778f0d93a17e9f32c39d35267f375ab4528e",
+      "bytes": 113,
+      "role": "public-template",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "vault-template/programs/push-day-a.md",
+      "algorithm": "sha256",
+      "sha256": "df04b0fabadaa42519fc53185e3c6b9b76837d959a2077cf02e5c7d63887eca4",
+      "git_blob": "c45c9f713dbf76aa5dcb15c771ad88f174c3dbf6",
+      "bytes": 174,
+      "role": "public-template",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/server/~/tmp/syntax-test-vault/.syntax/config.yaml",
+      "algorithm": "sha256",
+      "sha256": "6162132ff0676fdd73b82ebd74724cffc3c775a15827416cf324424af8bf48ce",
+      "git_blob": "81a4cb1d4838a71402dadb5ab8bb91ec45f9b92b",
+      "bytes": 89,
+      "role": "public-server-fixture",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/server/~/tmp/syntax-test-vault/preferences.md",
+      "algorithm": "sha256",
+      "sha256": "1bd1d2bbf75dfc3b380a0da23ae24c4e651f6cb5beb50e272f63d3669d766c8f",
+      "git_blob": "f0e301ab8606eb0b662c8d8f576137a02f6c218d",
+      "bytes": 49,
+      "role": "public-server-fixture",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/server/~/tmp/syntax-test-vault/gyms/home-gym.md",
+      "algorithm": "sha256",
+      "sha256": "b0ae3b81cb32d8f10570c381f1cb357d2b6b586b526d296808d687ce029c337b",
+      "git_blob": "be10d3ceecc12e677ddc4ebe0980f70b95849c23",
+      "bytes": 82,
+      "role": "public-server-fixture",
+      "edges": [],
+      "read_only": true
+    },
+    {
+      "repo": "yuanjiadesu/syntax",
+      "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
+      "path": "packages/server/~/tmp/syntax-test-vault/gyms/my-gym.md",
+      "algorithm": "sha256",
+      "sha256": "348354d13500f9113f95876c42470e1b80e58221a8c43096663885ecd8c36e1e",
+      "git_blob": "729d778f0d93a17e9f32c39d35267f375ab4528e",
+      "bytes": 113,
+      "role": "public-server-fixture",
+      "edges": [],
+      "read_only": true
+    }
+  ],
+  "not_hashed": [
+    {
+      "path": "Test-vault/workouts/*.workout.md",
+      "expected_count": 39,
+      "reason": "Directory is gitignored. It is absent from the main and dev trees and returned 404 on the contents API. No local copy was available, so the 39 files were neither counted nor hashed."
+    },
+    {
+      "path": "old-app UI screens and History runtime",
+      "reason": "No device or web session was run. No screenshot was taken."
+    },
+    {
+      "path": "rest and elapsed timer state",
+      "reason": "The current app keeps this in WorkoutSessionContext, not in a corpus file."
+    },
+    {
+      "path": "AI routes and public /w/:id responses",
+      "reason": "This slice does not migrate them, and they were not called."
+    },
+    {
+      "path": "HealthKit and Strava API responses",
+      "reason": "Stored synthetic metadata was hashed. Live provider responses were not requested."
+    }
+  ]
+}

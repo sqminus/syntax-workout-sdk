@@ -1,0 +1,10 @@
+[package]
+name = "syntax-workout-markdown"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Source-preserving Syntax .workout.md parse, format, and AddSet prototype"
+
+[dependencies]

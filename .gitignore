@@ -2,6 +2,7 @@
 node_modules/
 *.node
 __pycache__/
+.venv/
 *.pyc
 *.pyo
 .pytest_cache/

@@ -16,7 +16,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # macOS runners expose Python 3.14. PyO3 0.23 rejects anything newer than 3.13,
+      # and `cargo test --workspace` builds the Python binding.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: cargo test --workspace
+        env:
+          PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python
 
   napi:
     name: Node.js build + test
@@ -51,8 +58,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install maturin pytest
-      - run: maturin develop
+      # maturin 1.16 refuses `maturin develop` outside a virtualenv.
+      - run: python -m venv .venv
         working-directory: bindings/python
-      - run: pytest tests/
+      - run: .venv/bin/pip install maturin pytest
+        working-directory: bindings/python
+      - run: .venv/bin/maturin develop
+        working-directory: bindings/python
+      - run: .venv/bin/pytest tests/
         working-directory: bindings/python

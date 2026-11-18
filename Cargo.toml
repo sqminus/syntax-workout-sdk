@@ -5,6 +5,7 @@ members = [
     "crates/markdown",
     "bindings/napi",
     "bindings/python",
+    "bindings/swift",
 ]
 
 [workspace.package]

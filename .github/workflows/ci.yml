@@ -15,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
       # macOS runners expose Python 3.14. PyO3 0.23 rejects anything newer than 3.13,
       # and `cargo test --workspace` builds the Python binding.
@@ -34,6 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
         with:
@@ -54,6 +58,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v5
         with:
@@ -67,3 +73,19 @@ jobs:
         working-directory: bindings/python
       - run: .venv/bin/pytest tests/
         working-directory: bindings/python
+
+  swift:
+    name: Swift bindings
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/opt/swift-6.3.3-RELEASE-ubuntu24.04
+          key: swift-6.3.3-ubuntu24.04-${{ hashFiles('bindings/swift/toolchain.toml') }}
+      - run: bash bindings/swift/scripts/install-swift.sh
+      - run: bash bindings/swift/scripts/check.sh

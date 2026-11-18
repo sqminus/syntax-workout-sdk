@@ -1,0 +1,31 @@
+[package]
+name = "syntax-workout-uniffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Narrow value-type UniFFI boundary for the Syntax Markdown prototype"
+
+[lib]
+name = "syntax_workout_uniffi"
+crate-type = ["lib", "cdylib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "boundary-report"
+path = "src/bin/boundary_report.rs"
+
+[features]
+default = []
+cli = ["uniffi/cli", "uniffi/cargo-metadata"]
+
+[dependencies]
+serde_json = { workspace = true }
+syntax-workout-markdown = { path = "../../crates/markdown" }
+thiserror = "1"
+uniffi = { version = "=0.32.2", default-features = false }

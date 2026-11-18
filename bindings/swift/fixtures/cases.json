@@ -1,0 +1,170 @@
+[
+  {
+    "name": "parse_push_day",
+    "op": "parse",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md"
+  },
+  {
+    "name": "parse_duplicate_name",
+    "op": "parse",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/duplicate-name.workout.md"
+  },
+  {
+    "name": "parse_streams",
+    "op": "parse",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/run-with-streams.workout.md"
+  },
+  {
+    "name": "parse_drop_set",
+    "op": "parse",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/drop-set.workout.md"
+  },
+  {
+    "name": "parse_empty",
+    "op": "parse",
+    "markdown": ""
+  },
+  {
+    "name": "add_set_annotated",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 1,
+    "set": {
+      "weight": 100,
+      "unit": "kg",
+      "reps": 3,
+      "rpe": 9,
+      "warmup": true,
+      "note": "last set"
+    }
+  },
+  {
+    "name": "add_set_second_duplicate_name",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/duplicate-name.workout.md",
+    "exercise_index": 1,
+    "set": {
+      "weight": 100,
+      "unit": "lbs",
+      "reps": 3
+    }
+  },
+  {
+    "name": "add_set_bodyweight",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 2,
+    "set": {
+      "bodyweight": true,
+      "reps": 8
+    }
+  },
+  {
+    "name": "add_set_distance",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 4,
+    "set": {
+      "distance": "3km"
+    }
+  },
+  {
+    "name": "add_set_unsupported_streams",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/run-with-streams.workout.md",
+    "exercise_index": 0,
+    "set": {
+      "weight": 80,
+      "unit": "kg",
+      "reps": 5
+    }
+  },
+  {
+    "name": "add_set_unsupported_drop",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/drop-set.workout.md",
+    "exercise_index": 0,
+    "set": {
+      "weight": 80,
+      "unit": "kg",
+      "reps": 5
+    }
+  },
+  {
+    "name": "add_set_unknown_exercise",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 9,
+    "set": {
+      "weight": 80,
+      "unit": "kg",
+      "reps": 5
+    }
+  },
+  {
+    "name": "add_set_duration_reads_as_meters",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 3,
+    "set": {
+      "duration": "60m"
+    }
+  },
+  {
+    "name": "add_set_weight_without_unit",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 0,
+    "set": {
+      "weight": 80,
+      "reps": 5
+    }
+  },
+  {
+    "name": "add_set_note_with_quote",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 0,
+    "set": {
+      "weight": 80,
+      "unit": "kg",
+      "reps": 5,
+      "note": "say \"hi\""
+    }
+  },
+  {
+    "name": "start_workout_not_in_prototype",
+    "op": "start_workout",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "title": "Push Day A",
+    "date": "2026-02-19"
+  },
+  {
+    "name": "edit_set_not_in_prototype",
+    "op": "edit_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 0,
+    "set_index": 0,
+    "set": {
+      "weight": 80,
+      "unit": "kg",
+      "reps": 5
+    }
+  },
+  {
+    "name": "delete_set_not_in_prototype",
+    "op": "delete_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 0,
+    "set_index": 1
+  },
+  {
+    "name": "finish_workout_not_in_prototype",
+    "op": "finish_workout",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md"
+  },
+  {
+    "name": "panic_stays_inside_boundary",
+    "op": "probe_panic"
+  }
+]

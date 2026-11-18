@@ -1,0 +1,554 @@
+//! Canonical JSONL report shared with the Swift comparison executable.
+//!
+//! Each case is one JSON object. Keys are emitted in the order below. Strings
+//! use serde_json's escaping. Finite floats are the 16 lowercase hex digits of
+//! their IEEE-754 bits, so Swift can format `Double.bitPattern` the same way
+//! without a decimal-rendering mismatch.
+//!
+//! Success:
+//! `case`, `status` ("ok"), `editability` ("editable"|"read_only"),
+//! `formatted`, `diagnostics`, `heading`, `metadata`, `exercises`,
+//! `candidate_markdown` (null for parse).
+//!
+//! Error:
+//! `case`, `status` ("error"), `kind`
+//! ("unsupported_syntax"|"validation"|"internal_failure"), `code` (null when
+//! the kind has none), `message`, `diagnostics`.
+//!
+//! A diagnostic is `line`, `construct`, `message`. A heading is `date`,
+//! `title`. Metadata is `key`, `value`. An exercise is `index`, `level`,
+//! `raw_heading`, `name`, `sets`. A set is `index`, `raw`, `warmup`, `note`,
+//! `rpe`, `body`. Load body is `kind` "load", `weight`, `unit`
+//! ("kg"|"lbs"|"bodyweight"), `unit_explicit`, `reps`. Other bodies use
+//! `kind` "timed"|"distance"|"cardio"|"labeled" and their string fields
+//! (`duration`, `distance`, `label`, `value`). `label` is
+//! "distance"|"pace"|"target"|"time"|"duration".
+
+use std::fs;
+use std::path::Path;
+
+use serde_json::Value;
+
+use crate::{
+    ApplyResult, BoundaryError, DocumentView, ExerciseRecord, MassUnitSpec, SetBodyView,
+    SetLabelView, SetRecord, SetSpec, SetUnitView, WorkoutCommand, apply_command, f64_bits,
+    parse_document, probe_panic_is_internal,
+};
+
+pub fn comparison_report(repo_root: &Path) -> Result<String, String> {
+    let cases_path = repo_root.join("bindings/swift/fixtures/cases.json");
+    let text = fs::read_to_string(&cases_path)
+        .map_err(|err| format!("read {}: {err}", cases_path.display()))?;
+    let cases: Vec<Value> = serde_json::from_str(&text)
+        .map_err(|err| format!("parse {}: {err}", cases_path.display()))?;
+    let mut lines = Vec::with_capacity(cases.len());
+    for case in &cases {
+        let name = case
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "case is missing name".to_string())?;
+        lines.push(render_case(repo_root, name, case).map_err(|err| format!("{name}: {err}"))?);
+    }
+    let mut report = lines.join("\n");
+    report.push('\n');
+    Ok(report)
+}
+
+fn render_case(repo_root: &Path, name: &str, case: &Value) -> Result<String, String> {
+    let op = case
+        .get("op")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "case is missing op".to_string())?;
+    if op == "probe_panic" {
+        return Ok(match probe_panic_is_internal() {
+            Ok(()) => error_line(
+                name,
+                &BoundaryError::InternalFailure {
+                    message: "probe returned Ok".into(),
+                },
+            ),
+            Err(error) => error_line(name, &error),
+        });
+    }
+    let markdown = case_markdown(repo_root, case)?;
+    let result = match op {
+        "parse" => parse_document(markdown).map(|view| Outcome::Parsed(view)),
+        "add_set" => apply_command(
+            markdown,
+            WorkoutCommand::AddSet {
+                exercise_index: required_u32(case, "exercise_index")?,
+                draft: set_from_json(case.get("set").ok_or("add_set needs set")?)?,
+            },
+        )
+        .map(Outcome::Applied),
+        "start_workout" => apply_command(
+            markdown,
+            WorkoutCommand::StartWorkout {
+                title: optional_string(case.get("title"))?,
+                date: optional_string(case.get("date"))?,
+            },
+        )
+        .map(Outcome::Applied),
+        "edit_set" => apply_command(
+            markdown,
+            WorkoutCommand::EditSet {
+                exercise_index: required_u32(case, "exercise_index")?,
+                set_index: required_u32(case, "set_index")?,
+                draft: set_from_json(case.get("set").ok_or("edit_set needs set")?)?,
+            },
+        )
+        .map(Outcome::Applied),
+        "delete_set" => apply_command(
+            markdown,
+            WorkoutCommand::DeleteSet {
+                exercise_index: required_u32(case, "exercise_index")?,
+                set_index: required_u32(case, "set_index")?,
+            },
+        )
+        .map(Outcome::Applied),
+        "finish_workout" => {
+            apply_command(markdown, WorkoutCommand::FinishWorkout).map(Outcome::Applied)
+        }
+        other => return Err(format!("unknown op {other}")),
+    };
+    Ok(match result {
+        Ok(Outcome::Parsed(view)) => success_line(name, &view, None),
+        Ok(Outcome::Applied(applied)) => {
+            success_line(name, &applied.view, Some(applied.candidate_markdown))
+        }
+        Err(error) => error_line(name, &error),
+    })
+}
+
+enum Outcome {
+    Parsed(DocumentView),
+    Applied(ApplyResult),
+}
+
+fn case_markdown(repo_root: &Path, case: &Value) -> Result<String, String> {
+    if let Some(inline) = case.get("markdown").and_then(Value::as_str) {
+        return Ok(inline.to_string());
+    }
+    let Some(relative) = case.get("markdown_file").and_then(Value::as_str) else {
+        return Err("case needs markdown or markdown_file".into());
+    };
+    let path = repo_root.join(relative);
+    fs::read_to_string(&path).map_err(|err| format!("read {}: {err}", path.display()))
+}
+
+fn set_from_json(value: &Value) -> Result<SetSpec, String> {
+    let Some(obj) = value.as_object() else {
+        return Err("set must be an object".into());
+    };
+    let unit = match obj.get("unit").filter(|value| !value.is_null()) {
+        None => None,
+        Some(Value::String(unit)) if unit == "kg" => Some(MassUnitSpec::Kg),
+        Some(Value::String(unit)) if unit == "lbs" => Some(MassUnitSpec::Lbs),
+        Some(other) => return Err(format!("unknown unit {other}")),
+    };
+    Ok(SetSpec {
+        weight: optional_f64(obj.get("weight"))?,
+        unit,
+        bodyweight: obj
+            .get("bodyweight")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        reps: optional_u32(obj.get("reps"))?,
+        rpe: optional_f64(obj.get("rpe"))?,
+        warmup: obj.get("warmup").and_then(Value::as_bool).unwrap_or(false),
+        note: optional_string(obj.get("note"))?,
+        duration: optional_string(obj.get("duration"))?,
+        distance: optional_string(obj.get("distance"))?,
+    })
+}
+
+fn required_u32(case: &Value, key: &str) -> Result<u32, String> {
+    case.get(key)
+        .and_then(Value::as_u64)
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or_else(|| format!("{key} must be a u32"))
+}
+
+fn optional_string(value: Option<&Value>) -> Result<Option<String>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text.clone())),
+        Some(_) => Err("expected string".into()),
+    }
+}
+
+fn optional_f64(value: Option<&Value>) -> Result<Option<f64>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Number(number)) => number
+            .as_f64()
+            .map(Some)
+            .ok_or_else(|| "number does not fit in f64".into()),
+        Some(_) => Err("expected number".into()),
+    }
+}
+
+fn optional_u32(value: Option<&Value>) -> Result<Option<u32>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Number(number)) => {
+            let Some(value) = number.as_u64() else {
+                return Err("expected u32".into());
+            };
+            u32::try_from(value)
+                .map(Some)
+                .map_err(|_| "expected u32".into())
+        }
+        Some(_) => Err("expected u32".into()),
+    }
+}
+
+fn success_line(name: &str, view: &DocumentView, candidate: Option<String>) -> String {
+    let mut out = String::from("{");
+    push_key(&mut out, "case");
+    push_string(&mut out, name);
+    push_key(&mut out, "status");
+    push_string(&mut out, "ok");
+    push_key(&mut out, "editability");
+    push_string(
+        &mut out,
+        match view.editability {
+            crate::EditabilityView::Editable => "editable",
+            crate::EditabilityView::ReadOnly => "read_only",
+        },
+    );
+    push_key(&mut out, "formatted");
+    push_string(&mut out, &view.formatted);
+    push_key(&mut out, "diagnostics");
+    push_diagnostics(&mut out, &view.diagnostics);
+    push_key(&mut out, "heading");
+    match &view.heading {
+        None => out.push_str("null"),
+        Some(heading) => {
+            out.push('{');
+            push_key(&mut out, "date");
+            push_opt_string(&mut out, heading.date.as_deref());
+            push_key(&mut out, "title");
+            push_string(&mut out, &heading.title);
+            out.push('}');
+        }
+    }
+    push_key(&mut out, "metadata");
+    out.push('[');
+    for (index, entry) in view.metadata.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        push_key(&mut out, "key");
+        push_string(&mut out, &entry.key);
+        push_key(&mut out, "value");
+        push_string(&mut out, &entry.value);
+        out.push('}');
+    }
+    out.push(']');
+    push_key(&mut out, "exercises");
+    push_exercises(&mut out, &view.exercises);
+    push_key(&mut out, "candidate_markdown");
+    push_opt_string(&mut out, candidate.as_deref());
+    out.push('}');
+    out
+}
+
+fn error_line(name: &str, error: &BoundaryError) -> String {
+    let empty = &[][..];
+    let (kind, code, message, diagnostics) = match error {
+        BoundaryError::UnsupportedSyntax { diagnostics } => (
+            "unsupported_syntax",
+            None,
+            String::new(),
+            diagnostics.as_slice(),
+        ),
+        BoundaryError::Validation { code, message } => {
+            ("validation", Some(code.as_str()), message.clone(), empty)
+        }
+        BoundaryError::InternalFailure { message } => {
+            ("internal_failure", None, message.clone(), empty)
+        }
+    };
+    let mut out = String::from("{");
+    push_key(&mut out, "case");
+    push_string(&mut out, name);
+    push_key(&mut out, "status");
+    push_string(&mut out, "error");
+    push_key(&mut out, "kind");
+    push_string(&mut out, kind);
+    push_key(&mut out, "code");
+    push_opt_string(&mut out, code);
+    push_key(&mut out, "message");
+    push_string(&mut out, &message);
+    push_key(&mut out, "diagnostics");
+    push_diagnostics(&mut out, diagnostics);
+    out.push('}');
+    out
+}
+
+fn push_diagnostics(out: &mut String, diagnostics: &[crate::DiagnosticRecord]) {
+    out.push('[');
+    for (index, diagnostic) in diagnostics.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        push_key(out, "line");
+        out.push_str(&diagnostic.line.to_string());
+        push_key(out, "construct");
+        push_string(out, &diagnostic.construct);
+        push_key(out, "message");
+        push_string(out, &diagnostic.message);
+        out.push('}');
+    }
+    out.push(']');
+}
+
+fn push_exercises(out: &mut String, exercises: &[ExerciseRecord]) {
+    out.push('[');
+    for (index, exercise) in exercises.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        push_key(out, "index");
+        out.push_str(&exercise.index.to_string());
+        push_key(out, "level");
+        out.push_str(&exercise.level.to_string());
+        push_key(out, "raw_heading");
+        push_string(out, &exercise.raw_heading);
+        push_key(out, "name");
+        push_string(out, &exercise.name);
+        push_key(out, "sets");
+        push_sets(out, &exercise.sets);
+        out.push('}');
+    }
+    out.push(']');
+}
+
+fn push_sets(out: &mut String, sets: &[SetRecord]) {
+    out.push('[');
+    for (index, set) in sets.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        push_key(out, "index");
+        out.push_str(&set.index.to_string());
+        push_key(out, "raw");
+        push_string(out, &set.raw);
+        push_key(out, "warmup");
+        out.push_str(if set.warmup { "true" } else { "false" });
+        push_key(out, "note");
+        push_opt_string(out, set.note.as_deref());
+        push_key(out, "rpe");
+        push_opt_bits(out, set.rpe);
+        push_key(out, "body");
+        push_body(out, &set.body);
+        out.push('}');
+    }
+    out.push(']');
+}
+
+fn push_body(out: &mut String, body: &SetBodyView) {
+    out.push('{');
+    match body {
+        SetBodyView::Load {
+            weight,
+            unit,
+            unit_explicit,
+            reps,
+        } => {
+            push_key(out, "kind");
+            push_string(out, "load");
+            push_key(out, "weight");
+            push_opt_bits(out, *weight);
+            push_key(out, "unit");
+            push_string(
+                out,
+                match unit {
+                    SetUnitView::Kg => "kg",
+                    SetUnitView::Lbs => "lbs",
+                    SetUnitView::Bodyweight => "bodyweight",
+                },
+            );
+            push_key(out, "unit_explicit");
+            out.push_str(if *unit_explicit { "true" } else { "false" });
+            push_key(out, "reps");
+            out.push_str(&reps.to_string());
+        }
+        SetBodyView::Timed { duration } => {
+            push_key(out, "kind");
+            push_string(out, "timed");
+            push_key(out, "duration");
+            push_string(out, duration);
+        }
+        SetBodyView::Distance { distance } => {
+            push_key(out, "kind");
+            push_string(out, "distance");
+            push_key(out, "distance");
+            push_string(out, distance);
+        }
+        SetBodyView::Cardio { distance, duration } => {
+            push_key(out, "kind");
+            push_string(out, "cardio");
+            push_key(out, "distance");
+            push_string(out, distance);
+            push_key(out, "duration");
+            push_string(out, duration);
+        }
+        SetBodyView::Labeled { label, value } => {
+            push_key(out, "kind");
+            push_string(out, "labeled");
+            push_key(out, "label");
+            push_string(
+                out,
+                match label {
+                    SetLabelView::Distance => "distance",
+                    SetLabelView::Pace => "pace",
+                    SetLabelView::Target => "target",
+                    SetLabelView::Time => "time",
+                    SetLabelView::Duration => "duration",
+                },
+            );
+            push_key(out, "value");
+            push_string(out, value);
+        }
+    }
+    out.push('}');
+}
+
+fn push_key(out: &mut String, key: &str) {
+    if !out.ends_with('{') {
+        out.push(',');
+    }
+    out.push('"');
+    out.push_str(key);
+    out.push_str("\":");
+}
+
+fn push_string(out: &mut String, value: &str) {
+    out.push_str(&json_string(value));
+}
+
+fn push_opt_string(out: &mut String, value: Option<&str>) {
+    match value {
+        Some(value) => push_string(out, value),
+        None => out.push_str("null"),
+    }
+}
+
+fn push_opt_bits(out: &mut String, value: Option<f64>) {
+    match value {
+        Some(value) => push_string(out, &f64_bits(value)),
+        None => out.push_str("null"),
+    }
+}
+
+pub(crate) fn json_string(value: &str) -> String {
+    let encoded = serde_json::to_string(value).expect("string encoding");
+    encoded
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn repo_root() -> std::path::PathBuf {
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    }
+
+    fn cases(report: &str) -> Vec<Value> {
+        report
+            .lines()
+            .map(|line| serde_json::from_str(line).expect(line))
+            .collect()
+    }
+
+    fn case<'a>(parsed: &'a [Value], name: &str) -> &'a Value {
+        parsed
+            .iter()
+            .find(|value| value["case"] == name)
+            .unwrap_or_else(|| panic!("missing {name}"))
+    }
+
+    #[test]
+    fn report_covers_shared_output_and_the_three_errors() {
+        let report = comparison_report(&repo_root()).unwrap();
+        let parsed = cases(&report);
+        assert!(parsed.len() >= 12);
+
+        let push = case(&parsed, "parse_push_day");
+        assert_eq!(push["status"], "ok");
+        assert_eq!(push["editability"], "editable");
+        assert_eq!(push["candidate_markdown"], Value::Null);
+        assert_eq!(push["heading"]["title"], "Push Day A");
+        assert_eq!(push["exercises"][0]["name"], "Bench Press");
+        assert_eq!(push["exercises"][1]["sets"][1]["body"]["unit"], "lbs");
+        assert_eq!(
+            push["exercises"][1]["sets"][1]["body"]["weight"],
+            json!(f64_bits(185.0))
+        );
+        assert_eq!(
+            push["exercises"][2]["sets"][0]["body"]["unit"],
+            "bodyweight"
+        );
+        assert_eq!(
+            push["formatted"].as_str().unwrap().contains("Bench Press"),
+            true
+        );
+
+        let added = case(&parsed, "add_set_annotated");
+        let formatted = added["formatted"].as_str().unwrap();
+        let candidate = added["candidate_markdown"].as_str().unwrap();
+        assert_eq!(formatted, candidate);
+        assert!(formatted.contains("- 100kg × 3 @RPE9 *warmup* \"last set\"\n"));
+        let original = fs::read_to_string(
+            repo_root().join("crates/markdown/tests/fixtures/syn-n05/push-day.workout.md"),
+        )
+        .unwrap();
+        assert_eq!(
+            formatted.replacen("- 100kg × 3 @RPE9 *warmup* \"last set\"\n", "", 1),
+            original
+        );
+
+        let streams = case(&parsed, "add_set_unsupported_streams");
+        assert_eq!(streams["kind"], "unsupported_syntax");
+        assert_eq!(streams["code"], Value::Null);
+        let constructs: Vec<_> = streams["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|diagnostic| diagnostic["construct"].as_str().unwrap())
+            .collect();
+        assert!(constructs.contains(&"fenced-streams"));
+        assert!(constructs.contains(&"fenced-laps"));
+
+        let unknown = case(&parsed, "add_set_unknown_exercise");
+        assert_eq!(unknown["kind"], "validation");
+        assert_eq!(unknown["code"], "unknown_exercise");
+
+        let invalid = case(&parsed, "add_set_duration_reads_as_meters");
+        assert_eq!(invalid["kind"], "validation");
+        assert_eq!(invalid["code"], "invalid_set");
+
+        for name in [
+            "start_workout_not_in_prototype",
+            "edit_set_not_in_prototype",
+            "delete_set_not_in_prototype",
+            "finish_workout_not_in_prototype",
+        ] {
+            let command = case(&parsed, name);
+            assert_eq!(command["kind"], "validation");
+            assert_eq!(command["code"], "command_not_in_prototype");
+        }
+
+        let panic_case = case(&parsed, "panic_stays_inside_boundary");
+        assert_eq!(panic_case["kind"], "internal_failure");
+        assert_eq!(panic_case["message"], "panic: boundary-probe");
+        assert_eq!(panic_case["code"], Value::Null);
+    }
+}

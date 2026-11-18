@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Regenerate the Swift bindings with the pinned toolchain and diff the
+# Rust and Swift comparison reports.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+SWIFT_DIR=$(cd "$HERE/.." && pwd)
+ROOT=$(cd "$SWIFT_DIR/../.." && pwd)
+PIN="$SWIFT_DIR/toolchain.toml"
+
+pin() {
+  grep -E "^$1 = " "$PIN" | head -1 | sed -E 's/^[^=]*= *"([^"]*)".*/\1/'
+}
+
+rust_pin=$(pin rust)
+uniffi_pin=$(pin uniffi)
+swift_pin=$(pin swift)
+swift_root="$HOME/.local/opt/$(pin swift_root)"
+if [[ -x "$swift_root/usr/bin/swift" ]]; then
+  export PATH="$swift_root/usr/bin:$PATH"
+fi
+
+cd "$ROOT"
+
+rustc --version
+swift --version | head -1
+rustc --version | grep -q " $rust_pin "
+swift --version | grep -q "Swift version $swift_pin"
+grep -q "version = \"=$uniffi_pin\"" "$SWIFT_DIR/Cargo.toml"
+grep -q "channel = \"$rust_pin\"" "$ROOT/rust-toolchain.toml"
+
+cargo test -p syntax-workout-uniffi
+cargo build -p syntax-workout-uniffi
+cargo build -p syntax-workout-uniffi --features cli --bin uniffi-bindgen
+
+lib="$ROOT/target/debug/libsyntax_workout_uniffi.so"
+[[ -f "$lib" ]]
+generated=$(mktemp -d)
+cargo run -q -p syntax-workout-uniffi --features cli --bin uniffi-bindgen -- \
+  generate --library "$lib" --language swift --out-dir "$generated" --no-format
+diff -ru "$SWIFT_DIR/generated" "$generated"
+rm -rf "$generated"
+
+report=$(mktemp -d)
+cargo run -q -p syntax-workout-uniffi --bin boundary-report -- "$ROOT" \
+  > "$report/rust.jsonl" 2> "$report/rust.err"
+if [[ -s "$report/rust.err" ]]; then
+  echo "Rust report wrote to stderr; a panic left the boundary" >&2
+  cat "$report/rust.err" >&2
+  exit 1
+fi
+
+(
+  cd "$SWIFT_DIR"
+  swift build --disable-sandbox \
+    -Xlinker -L -Xlinker "$ROOT/target/debug" \
+    -Xlinker -lsyntax_workout_uniffi
+)
+bin=$(find "$SWIFT_DIR/.build" -type f -name boundary-compare -perm -111 | head -1)
+[[ -n "$bin" ]]
+LD_LIBRARY_PATH="$ROOT/target/debug${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  "$bin" "$ROOT" > "$report/swift.jsonl" 2> "$report/swift.err"
+if [[ -s "$report/swift.err" ]]; then
+  echo "Swift report wrote to stderr; a panic left the boundary" >&2
+  cat "$report/swift.err" >&2
+  exit 1
+fi
+diff -u "$report/rust.jsonl" "$report/swift.jsonl"
+
+echo
+echo "toolchain: rust $rust_pin, uniffi $uniffi_pin, swift $swift_pin ($swift_root)"
+echo "bindings regenerated with: uniffi-bindgen generate --library libsyntax_workout_uniffi.so --language swift --no-format"
+echo "comparison: byte-for-byte match, $(wc -l < "$report/rust.jsonl") cases"
+python3 - "$report/rust.jsonl" <<'PY'
+import json
+import sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    item = json.loads(line)
+    if item["status"] == "ok":
+        print(f"ok   {item['case']:40} {item['editability']}")
+    else:
+        code = item["code"] if item["code"] is not None else "-"
+        print(f"err  {item['case']:40} {item['kind']:22} {code}")
+PY
+echo
+echo "full report:"
+cat "$report/rust.jsonl"
+rm -rf "$report"

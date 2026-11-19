@@ -22,8 +22,8 @@ mod report;
 pub use report::comparison_report;
 
 use syntax_workout_markdown::{
-    AddSet, EditError, Editability, ExerciseRef, MarkdownDocument, MassUnit, SetBody, SetDraft,
-    SetLabel, SetUnit, Unpreserved,
+    AddSet, CardioLoad, EditError, Editability, ExerciseRef, MarkdownDocument, MassUnit, SetBody,
+    SetDraft, SetLabel, SetUnit, Unpreserved,
 };
 
 uniffi::setup_scaffolding!("syntax_workout_uniffi");
@@ -56,6 +56,13 @@ pub enum SetLabelView {
     Duration,
 }
 
+/// Mass on a distance × time set. Absent when the line has no `@<number>kg|lbs`.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct CardioLoadView {
+    pub weight: f64,
+    pub unit: MassUnitSpec,
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum SetBodyView {
     Load {
@@ -73,6 +80,7 @@ pub enum SetBodyView {
     Cardio {
         distance: String,
         duration: String,
+        load: Option<CardioLoadView>,
     },
     Labeled {
         label: SetLabelView,
@@ -387,7 +395,21 @@ fn body_view(body: SetBody) -> SetBodyView {
         },
         SetBody::Timed { duration } => SetBodyView::Timed { duration },
         SetBody::Distance { distance } => SetBodyView::Distance { distance },
-        SetBody::Cardio { distance, duration } => SetBodyView::Cardio { distance, duration },
+        SetBody::Cardio {
+            distance,
+            duration,
+            load,
+        } => SetBodyView::Cardio {
+            distance,
+            duration,
+            load: load.map(|CardioLoad { weight, unit }| CardioLoadView {
+                weight,
+                unit: match unit {
+                    MassUnit::Kg => MassUnitSpec::Kg,
+                    MassUnit::Lbs => MassUnitSpec::Lbs,
+                },
+            }),
+        },
         SetBody::Labeled { label, value } => SetBodyView::Labeled {
             label: match label {
                 SetLabel::Distance => SetLabelView::Distance,

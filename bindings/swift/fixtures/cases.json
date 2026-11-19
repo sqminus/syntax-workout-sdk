@@ -69,6 +69,23 @@
     }
   },
   {
+    "name": "parse_hybrid_half_sim",
+    "op": "parse",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n29/hybrid-half-sim.workout.md"
+  },
+  {
+    "name": "add_set_loaded_distance",
+    "op": "add_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n29/hybrid-half-sim.workout.md",
+    "exercise_index": 2,
+    "set": {
+      "distance": "75m",
+      "duration": "3:10",
+      "weight": 160,
+      "unit": "kg"
+    }
+  },
+  {
     "name": "add_set_unsupported_streams",
     "op": "add_set",
     "markdown_file": "crates/markdown/tests/fixtures/syn-n05/run-with-streams.workout.md",

@@ -1,4 +1,4 @@
-use crate::model::{ParsedSet, SetBody, SetLabel, SetUnit};
+use crate::model::{CardioLoad, MassUnit, ParsedSet, SetBody, SetLabel, SetUnit};
 
 pub(crate) fn parse_set_body(input: &str) -> Option<ParsedSet> {
     let mut line = input.to_string();
@@ -132,14 +132,52 @@ fn parse_labeled(line: &str) -> Option<SetBody> {
 fn parse_cardio(line: &str) -> Option<SetBody> {
     let (left, right) = split_times(line)?;
     let distance = canonical_distance(left)?;
-    let duration = right.trim();
-    if !is_duration_token(duration) {
-        return None;
-    }
+    let (duration, rest) = split_duration_prefix(right.trim())?;
+    let rest = rest.trim();
+    let load = if rest.is_empty() {
+        None
+    } else {
+        Some(parse_cardio_load(rest)?)
+    };
     Some(SetBody::Cardio {
         distance,
         duration: duration.to_string(),
+        load,
     })
+}
+
+/// `@<number>kg|lbs` is a load only when it is the entire remainder of a
+/// distance × time line. Anything else, including a missing unit, fails the
+/// whole line so the text stays read-only.
+fn parse_cardio_load(rest: &str) -> Option<CardioLoad> {
+    let rest = rest.strip_prefix('@')?.trim_start();
+    let (weight, after) = split_leading_number(rest)?;
+    if !weight.is_finite() || weight < 0.0 {
+        return None;
+    }
+    let unit = match after.trim() {
+        unit if unit.eq_ignore_ascii_case("kg") => MassUnit::Kg,
+        unit if unit.eq_ignore_ascii_case("lbs") => MassUnit::Lbs,
+        _ => return None,
+    };
+    Some(CardioLoad { weight, unit })
+}
+
+fn split_duration_prefix(token: &str) -> Option<(&str, &str)> {
+    let mut best = 0usize;
+    for (offset, ch) in token.char_indices() {
+        if ch.is_whitespace() {
+            break;
+        }
+        let end = offset + ch.len_utf8();
+        if is_duration_token(&token[..end]) {
+            best = end;
+        }
+    }
+    if best == 0 {
+        return None;
+    }
+    Some((&token[..best], &token[best..]))
 }
 
 fn parse_load(line: &str) -> Option<SetBody> {
@@ -341,7 +379,11 @@ mod tests {
             other => panic!("30m is meters, got {other:?}"),
         }
         match parse_set_body("5km × 25:00").unwrap().body {
-            SetBody::Cardio { distance, duration } => {
+            SetBody::Cardio {
+                distance,
+                duration,
+                load: None,
+            } => {
                 assert_eq!(distance, "5km");
                 assert_eq!(duration, "25:00");
             }
@@ -370,8 +412,116 @@ mod tests {
             r#"80kg × 5 "open"#,
             "80kg × 5 @RPE8 extra",
             "*warmup* *warmup*",
+            "152kg × 50m",
+            "@152kg 50m × 2:40",
+            "50m @152kg × 2:40",
+            "50m × 2:40 @152",
+            "50m × 2:40 @152kg extra",
+            "50m × 2:40 @152kg @48kg",
+            "80kg × 5 @152kg",
+            "50m × 2:40 @-1kg",
         ] {
             assert!(parse_set_body(line).is_none(), "{line} should not parse");
+        }
+    }
+
+    #[test]
+    fn parses_load_only_after_distance_and_time() {
+        let sled = parse_set_body("50m × 2:40 @152kg").unwrap();
+        assert!(sled.note.is_none());
+        assert_eq!(sled.rpe, None);
+        assert!(!sled.warmup);
+        match sled.body {
+            SetBody::Cardio {
+                distance,
+                duration,
+                load: Some(load),
+            } => {
+                assert_eq!(distance, "50m");
+                assert_eq!(duration, "2:40");
+                assert_eq!(load.weight, 152.0);
+                assert_eq!(load.unit, MassUnit::Kg);
+            }
+            other => panic!("{other:?}"),
+        }
+
+        let carry = parse_set_body(r#"200m × 1:55 @48kg "2×24kg""#).unwrap();
+        assert_eq!(carry.note.as_deref(), Some("2×24kg"));
+        match carry.body {
+            SetBody::Cardio {
+                distance,
+                duration,
+                load: Some(load),
+            } => {
+                assert_eq!(distance, "200m");
+                assert_eq!(duration, "1:55");
+                assert_eq!(load.weight, 48.0);
+                assert_eq!(load.unit, MassUnit::Kg);
+            }
+            other => panic!("{other:?}"),
+        }
+
+        let lbs = parse_set_body("25m × 0:45 @300lbs").unwrap();
+        match lbs.body {
+            SetBody::Cardio {
+                load: Some(load), ..
+            } => {
+                assert_eq!(load.weight, 300.0);
+                assert_eq!(load.unit, MassUnit::Lbs);
+            }
+            other => panic!("{other:?}"),
+        }
+        match parse_set_body("25m × 0:45 @300LBS").unwrap().body {
+            SetBody::Cardio {
+                load: Some(load), ..
+            } => assert_eq!(load.unit, MassUnit::Lbs),
+            other => panic!("{other:?}"),
+        }
+
+        let marked = parse_set_body(r#"*warmup* 50m × 2:40 @RPE 8 @152kg "opener""#).unwrap();
+        assert!(marked.warmup);
+        assert_eq!(marked.rpe, Some(8.0));
+        assert_eq!(marked.note.as_deref(), Some("opener"));
+        match marked.body {
+            SetBody::Cardio {
+                distance,
+                duration,
+                load: Some(load),
+            } => {
+                assert_eq!(distance, "50m");
+                assert_eq!(duration, "2:40");
+                assert_eq!(load.weight, 152.0);
+                assert_eq!(load.unit, MassUnit::Kg);
+            }
+            other => panic!("{other:?}"),
+        }
+
+        let rpe_only = parse_set_body("50m × 2:40 @RPE8").unwrap();
+        assert_eq!(rpe_only.rpe, Some(8.0));
+        assert!(matches!(rpe_only.body, SetBody::Cardio { load: None, .. }));
+
+        let spaced = parse_set_body("50 m × 2:40 @ 152 kg").unwrap();
+        match spaced.body {
+            SetBody::Cardio {
+                distance,
+                load: Some(load),
+                ..
+            } => {
+                assert_eq!(distance, "50m");
+                assert_eq!(load.weight, 152.0);
+                assert_eq!(load.unit, MassUnit::Kg);
+            }
+            other => panic!("{other:?}"),
+        }
+
+        match parse_set_body("6kg × 100").unwrap().body {
+            SetBody::Load {
+                weight: Some(weight),
+                unit: SetUnit::Kg,
+                unit_explicit: true,
+                reps: 100,
+            } => assert_eq!(weight, 6.0),
+            other => panic!("wall balls stay a loaded rep set, got {other:?}"),
         }
     }
 

@@ -323,13 +323,27 @@ func body(_ out: inout String, _ value: SetBodyView) {
         string(&out, "distance")
         key(&out, "distance")
         string(&out, distance)
-    case let .cardio(distance, duration):
+    case let .cardio(distance, duration, load):
         key(&out, "kind")
         string(&out, "cardio")
         key(&out, "distance")
         string(&out, distance)
         key(&out, "duration")
         string(&out, duration)
+        key(&out, "load")
+        if let load {
+            out += "{"
+            key(&out, "weight")
+            string(&out, f64Bits(load.weight))
+            key(&out, "unit")
+            switch load.unit {
+            case .kg: string(&out, "kg")
+            case .lbs: string(&out, "lbs")
+            }
+            out += "}"
+        } else {
+            out += "null"
+        }
     case let .labeled(label, value):
         key(&out, "kind")
         string(&out, "labeled")

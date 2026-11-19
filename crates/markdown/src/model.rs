@@ -45,7 +45,7 @@ pub static UNPRESERVED: &[UnpreservedNote] = &[
     },
     UnpreservedNote {
         id: "unparsed-set",
-        reason: "A set line is preserved only when the whole line matches a supported form. Drop sets, rest-pause, rep ranges, @RIR, percent-of-max, checkboxes, bare Nmin / NhNm, and trailing junk stay read-only.",
+        reason: "A set line is preserved only when the whole line matches a supported form. A distance × time set may end with one @<number>kg or @<number>lbs. Drop sets, rest-pause, rep ranges, @RIR, percent-of-max, checkboxes, bare Nmin / NhNm, weight × distance, and trailing junk stay read-only.",
     },
     UnpreservedNote {
         id: "unattached-list",
@@ -130,6 +130,14 @@ pub enum SetUnit {
     Bodyweight,
 }
 
+/// Mass on a distance × time set. The unit is always written, so this is
+/// never an implicit kilogram.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CardioLoad {
+    pub weight: f64,
+    pub unit: MassUnit,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SetLabel {
     Distance,
@@ -154,9 +162,12 @@ pub enum SetBody {
     Distance {
         distance: String,
     },
+    /// Distance × time. `load` is set only when `@<number>kg` or `@<number>lbs`
+    /// is the rest of the line after that pair.
     Cardio {
         distance: String,
         duration: String,
+        load: Option<CardioLoad>,
     },
     Labeled {
         label: SetLabel,

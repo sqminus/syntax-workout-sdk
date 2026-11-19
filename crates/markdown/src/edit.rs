@@ -63,6 +63,22 @@ impl SetDraft {
         }
     }
 
+    /// Distance × time with one trailing `@<weight><unit>`.
+    pub fn loaded_cardio(
+        distance: impl Into<String>,
+        duration: impl Into<String>,
+        unit: MassUnit,
+        weight: f64,
+    ) -> Self {
+        Self {
+            weight: Some(weight),
+            unit: Some(unit),
+            distance: Some(distance.into()),
+            duration: Some(duration.into()),
+            ..Self::empty()
+        }
+    }
+
     pub fn rpe(mut self, rpe: f64) -> Self {
         self.rpe = Some(rpe);
         self
@@ -219,33 +235,37 @@ fn format_set(draft: &SetDraft) -> Result<String, EditError> {
         return Err(invalid("rpe must be a non-negative finite number"));
     }
 
-    let has_load = draft.bodyweight || draft.weight.is_some();
     let has_reps = draft.reps.is_some();
     let duration = draft.duration.as_deref().filter(|value| !value.is_empty());
     let distance = draft.distance.as_deref().filter(|value| !value.is_empty());
-    if has_load && !has_reps {
-        return Err(invalid("a loaded set requires reps"));
-    }
-    if has_reps && !has_load {
-        return Err(invalid("reps without a load are not written by AddSet"));
-    }
-    if has_load && (duration.is_some() || distance.is_some()) {
-        return Err(invalid(
-            "AddSet does not combine a loaded set with distance or duration",
-        ));
+    let loaded_distance = draft.weight.is_some()
+        && !draft.bodyweight
+        && !has_reps
+        && distance.is_some()
+        && duration.is_some();
+    if !loaded_distance {
+        let has_load = draft.bodyweight || draft.weight.is_some();
+        if has_load && !has_reps {
+            if draft.weight.is_some() && (distance.is_some() || duration.is_some()) {
+                return Err(invalid(
+                    "a loaded distance set needs both a distance and a duration",
+                ));
+            }
+            return Err(invalid("a loaded set requires reps"));
+        }
+        if has_reps && !has_load {
+            return Err(invalid("reps without a load are not written by AddSet"));
+        }
+        if has_load && (duration.is_some() || distance.is_some()) {
+            return Err(invalid(
+                "AddSet does not combine a loaded set with distance or duration",
+            ));
+        }
     }
 
     let mut parts = Vec::new();
     if draft.bodyweight {
         parts.push("BW".to_string());
-        parts.push("×".to_string());
-        parts.push(draft.reps.unwrap().to_string());
-    } else if let (Some(weight), Some(unit)) = (draft.weight, draft.unit) {
-        let unit = match unit {
-            MassUnit::Kg => "kg",
-            MassUnit::Lbs => "lbs",
-        };
-        parts.push(format!("{}{unit}", format_num(weight)));
         parts.push("×".to_string());
         parts.push(draft.reps.unwrap().to_string());
     } else if let (Some(distance), Some(duration)) = (distance, duration) {
@@ -254,7 +274,26 @@ fn format_set(draft: &SetDraft) -> Result<String, EditError> {
         if !is_duration_token(duration) {
             return Err(invalid("duration is not a supported token"));
         }
-        parts.push(format!("{distance} × {duration}"));
+        if let (Some(weight), Some(unit)) = (draft.weight, draft.unit) {
+            let unit = match unit {
+                MassUnit::Kg => "kg",
+                MassUnit::Lbs => "lbs",
+            };
+            parts.push(format!(
+                "{distance} × {duration} @{}{unit}",
+                format_num(weight)
+            ));
+        } else {
+            parts.push(format!("{distance} × {duration}"));
+        }
+    } else if let (Some(weight), Some(unit)) = (draft.weight, draft.unit) {
+        let unit = match unit {
+            MassUnit::Kg => "kg",
+            MassUnit::Lbs => "lbs",
+        };
+        parts.push(format!("{}{unit}", format_num(weight)));
+        parts.push("×".to_string());
+        parts.push(draft.reps.unwrap().to_string());
     } else if let Some(distance) = distance {
         let distance = canonical_distance(distance)
             .ok_or_else(|| invalid("distance must be a number plus km, mi, or m"))?;
@@ -331,9 +370,17 @@ fn body_matches(parsed: &ParsedSet, draft: &SetDraft) -> bool {
         SetBody::Cardio {
             distance: parsed_distance,
             duration: parsed_duration,
+            load,
         } => {
             distance.as_deref() == Some(parsed_distance.as_str())
                 && duration == Some(parsed_duration.as_str())
+                && match (draft.weight, draft.unit, load) {
+                    (None, None, None) => true,
+                    (Some(weight), Some(unit), Some(load)) => {
+                        load.weight == weight && load.unit == unit
+                    }
+                    _ => false,
+                }
         }
         SetBody::Labeled { .. } => false,
     }
@@ -359,5 +406,60 @@ mod tests {
     fn writes_annotations_without_changing_their_meaning() {
         let line = format_set(&SetDraft::kg(100.0, 3).rpe(9.5).warmup().note("last set")).unwrap();
         assert_eq!(line, r#"100kg × 3 @RPE9.5 *warmup* "last set""#);
+    }
+
+    #[test]
+    fn writes_loaded_distance_without_changing_the_unloaded_form() {
+        assert_eq!(
+            format_set(&SetDraft::cardio("50m", "2:40")).unwrap(),
+            "50m × 2:40"
+        );
+        assert_eq!(
+            format_set(&SetDraft::loaded_cardio("50m", "2:40", MassUnit::Kg, 152.0)).unwrap(),
+            "50m × 2:40 @152kg"
+        );
+        assert_eq!(
+            format_set(
+                &SetDraft::loaded_cardio("25m", "0:45", MassUnit::Lbs, 300.0)
+                    .rpe(9.0)
+                    .warmup()
+                    .note("first push")
+            )
+            .unwrap(),
+            r#"25m × 0:45 @300lbs @RPE9 *warmup* "first push""#
+        );
+
+        let mut reps_and_distance = SetDraft::kg(80.0, 5);
+        reps_and_distance.distance = Some("50m".into());
+        match format_set(&reps_and_distance).unwrap_err() {
+            EditError::InvalidSet { reason } => {
+                assert_eq!(
+                    reason,
+                    "AddSet does not combine a loaded set with distance or duration"
+                );
+            }
+            other => panic!("{other:?}"),
+        }
+
+        let mut weight_only = SetDraft::kg(80.0, 5);
+        weight_only.reps = None;
+        match format_set(&weight_only).unwrap_err() {
+            EditError::InvalidSet { reason } => {
+                assert_eq!(reason, "a loaded set requires reps");
+            }
+            other => panic!("{other:?}"),
+        }
+
+        let mut half = SetDraft::loaded_cardio("50m", "2:40", MassUnit::Kg, 152.0);
+        half.duration = None;
+        match format_set(&half).unwrap_err() {
+            EditError::InvalidSet { reason } => {
+                assert_eq!(
+                    reason,
+                    "a loaded distance set needs both a distance and a duration"
+                );
+            }
+            other => panic!("{other:?}"),
+        }
     }
 }

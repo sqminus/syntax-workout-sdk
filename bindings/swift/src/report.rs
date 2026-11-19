@@ -21,7 +21,8 @@
 //! `rpe`, `body`. Load body is `kind` "load", `weight`, `unit`
 //! ("kg"|"lbs"|"bodyweight"), `unit_explicit`, `reps`. Other bodies use
 //! `kind` "timed"|"distance"|"cardio"|"labeled" and their string fields
-//! (`duration`, `distance`, `label`, `value`). `label` is
+//! (`duration`, `distance`, `label`, `value`). Cardio also has `load`: null,
+//! or an object `weight` (f64 bits) and `unit` ("kg"|"lbs"). `label` is
 //! "distance"|"pace"|"target"|"time"|"duration".
 
 use std::fs;
@@ -391,13 +392,35 @@ fn push_body(out: &mut String, body: &SetBodyView) {
             push_key(out, "distance");
             push_string(out, distance);
         }
-        SetBodyView::Cardio { distance, duration } => {
+        SetBodyView::Cardio {
+            distance,
+            duration,
+            load,
+        } => {
             push_key(out, "kind");
             push_string(out, "cardio");
             push_key(out, "distance");
             push_string(out, distance);
             push_key(out, "duration");
             push_string(out, duration);
+            push_key(out, "load");
+            match load {
+                Some(load) => {
+                    out.push('{');
+                    push_key(out, "weight");
+                    push_string(out, &f64_bits(load.weight));
+                    push_key(out, "unit");
+                    push_string(
+                        out,
+                        match load.unit {
+                            MassUnitSpec::Kg => "kg",
+                            MassUnitSpec::Lbs => "lbs",
+                        },
+                    );
+                    out.push('}');
+                }
+                None => out.push_str("null"),
+            }
         }
         SetBodyView::Labeled { label, value } => {
             push_key(out, "kind");
@@ -550,5 +573,56 @@ mod tests {
         assert_eq!(panic_case["kind"], "internal_failure");
         assert_eq!(panic_case["message"], "panic: boundary-probe");
         assert_eq!(panic_case["code"], Value::Null);
+
+        let hybrid = case(&parsed, "parse_hybrid_half_sim");
+        assert_eq!(hybrid["status"], "ok");
+        assert_eq!(hybrid["editability"], "editable");
+        assert_eq!(hybrid["metadata"][0]["key"], "type");
+        assert_eq!(hybrid["metadata"][0]["value"], "hybrid");
+        let runs: Vec<_> = hybrid["exercises"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|exercise| exercise["name"] == "Run")
+            .collect();
+        assert_eq!(runs.len(), 3);
+        assert_eq!(runs[0]["sets"][0]["body"]["load"], Value::Null);
+        assert_eq!(runs[1]["sets"][0]["body"]["distance"], "400m");
+        assert_eq!(runs[2]["sets"].as_array().unwrap().len(), 1);
+        let sled = &hybrid["exercises"][2];
+        assert_eq!(sled["name"], "Sled Push");
+        assert_eq!(sled["sets"][0]["body"]["kind"], "cardio");
+        assert_eq!(sled["sets"][0]["body"]["distance"], "50m");
+        assert_eq!(sled["sets"][0]["body"]["duration"], "2:40");
+        assert_eq!(sled["sets"][0]["body"]["load"]["unit"], "kg");
+        assert_eq!(
+            sled["sets"][0]["body"]["load"]["weight"],
+            json!(f64_bits(152.0))
+        );
+        assert_eq!(hybrid["exercises"][4]["sets"][0]["note"], "2×24kg");
+        assert_eq!(hybrid["exercises"][6]["name"], "Wall Balls");
+        assert_eq!(hybrid["exercises"][6]["sets"][0]["body"]["kind"], "load");
+        assert_eq!(hybrid["exercises"][6]["sets"][0]["body"]["reps"], 100);
+
+        let added = case(&parsed, "add_set_loaded_distance");
+        let formatted = added["formatted"].as_str().unwrap();
+        let candidate = added["candidate_markdown"].as_str().unwrap();
+        assert_eq!(formatted, candidate);
+        let inserted = "- 75m × 3:10 @160kg\n";
+        assert_eq!(
+            formatted.replacen(inserted, "", 1),
+            hybrid["formatted"].as_str().unwrap()
+        );
+        assert_eq!(added["exercises"][2]["sets"][2]["body"]["distance"], "75m");
+        assert_eq!(added["exercises"][2]["sets"][2]["body"]["duration"], "3:10");
+        assert_eq!(
+            added["exercises"][2]["sets"][2]["body"]["load"]["unit"],
+            "kg"
+        );
+        assert_eq!(
+            added["exercises"][2]["sets"][2]["body"]["load"]["weight"],
+            json!(f64_bits(160.0))
+        );
+        assert_eq!(added["exercises"][2]["sets"][0]["raw"], "50m × 2:40 @152kg");
     }
 }

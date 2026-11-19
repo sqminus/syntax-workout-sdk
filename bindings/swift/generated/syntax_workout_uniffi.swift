@@ -635,6 +635,63 @@ public func FfiConverterTypeApplyResult_lower(_ value: ApplyResult) -> RustBuffe
 }
 
 
+/**
+ * Mass on a distance × time set. Absent when the line has no `@<number>kg|lbs`.
+ */
+public struct CardioLoadView: Equatable, Hashable {
+    public var weight: Double
+    public var unit: MassUnitSpec
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(weight: Double, unit: MassUnitSpec) {
+        self.weight = weight
+        self.unit = unit
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CardioLoadView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCardioLoadView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CardioLoadView {
+        return
+            try CardioLoadView(
+                weight: FfiConverterDouble.read(from: &buf), 
+                unit: FfiConverterTypeMassUnitSpec.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CardioLoadView, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.weight, into: &buf)
+        FfiConverterTypeMassUnitSpec.write(value.unit, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardioLoadView_lift(_ buf: RustBuffer) throws -> CardioLoadView {
+    return try FfiConverterTypeCardioLoadView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardioLoadView_lower(_ value: CardioLoadView) -> RustBuffer {
+    return FfiConverterTypeCardioLoadView.lower(value)
+}
+
+
 public struct DiagnosticRecord: Equatable, Hashable {
     public var line: UInt32
     public var construct: String
@@ -1330,7 +1387,7 @@ public enum SetBodyView: Equatable, Hashable {
     )
     case distance(distance: String
     )
-    case cardio(distance: String, duration: String
+    case cardio(distance: String, duration: String, load: CardioLoadView?
     )
     case labeled(label: SetLabelView, value: String
     )
@@ -1364,7 +1421,7 @@ public struct FfiConverterTypeSetBodyView: FfiConverterRustBuffer {
         case 3: return .distance(distance: try FfiConverterString.read(from: &buf)
         )
         
-        case 4: return .cardio(distance: try FfiConverterString.read(from: &buf), duration: try FfiConverterString.read(from: &buf)
+        case 4: return .cardio(distance: try FfiConverterString.read(from: &buf), duration: try FfiConverterString.read(from: &buf), load: try FfiConverterOptionTypeCardioLoadView.read(from: &buf)
         )
         
         case 5: return .labeled(label: try FfiConverterTypeSetLabelView.read(from: &buf), value: try FfiConverterString.read(from: &buf)
@@ -1396,10 +1453,11 @@ public struct FfiConverterTypeSetBodyView: FfiConverterRustBuffer {
             FfiConverterString.write(distance, into: &buf)
             
         
-        case let .cardio(distance,duration):
+        case let .cardio(distance,duration,load):
             writeInt(&buf, Int32(4))
             FfiConverterString.write(distance, into: &buf)
             FfiConverterString.write(duration, into: &buf)
+            FfiConverterOptionTypeCardioLoadView.write(load, into: &buf)
             
         
         case let .labeled(label,value):
@@ -1758,6 +1816,30 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeCardioLoadView: FfiConverterRustBuffer {
+    typealias SwiftType = CardioLoadView?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeCardioLoadView.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeCardioLoadView.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }

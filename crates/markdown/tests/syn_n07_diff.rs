@@ -577,7 +577,12 @@ fn project_set(parsed: &ParsedSet) -> Value {
         SetBody::Distance { distance } => {
             set.insert("distance".into(), json!(distance));
         }
-        SetBody::Cardio { distance, duration } => {
+        SetBody::Cardio {
+            distance, duration, ..
+        } => {
+            // The 1.0.5 oracle drops @load on distance × time. Projecting it
+            // would disagree with parseAndValidate. evidence/SYN-N29/compat.md
+            // records that gap; this differential stays on the shared fields.
             set.insert("distance".into(), json!(distance));
             set.insert("duration".into(), json!(duration));
         }

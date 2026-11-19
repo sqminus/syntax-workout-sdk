@@ -6,9 +6,10 @@
 //!
 //! [`MarkdownDocument::format`] returns the current source. Parsing a file
 //! and formatting it without an edit is byte-identical. [`AddSet`] inserts
-//! one canonical set line. A document that contains a construct listed in
-//! [`UNPRESERVED`] is read-only: the command is rejected and the text stays
-//! byte-identical.
+//! one canonical set line. A distance × time set may include one trailing
+//! `@<number>kg` or `@<number>lbs`. A document that contains a construct
+//! listed in [`UNPRESERVED`] is read-only: the command is rejected and the
+//! text stays byte-identical.
 //!
 //! The human-readable list is `evidence/SYN-N05/unpreserved-constructs.md`.
 
@@ -19,8 +20,8 @@ mod parse;
 
 pub use edit::{AddSet, EditError, SetDraft};
 pub use model::{
-    Diagnostic, Editability, ExerciseRef, ExerciseView, Heading, MarkdownDocument, MassUnit,
-    MetaEntry, ParsedSet, SetBody, SetLabel, SetUnit, SetView, UNPRESERVED, Unpreserved,
+    CardioLoad, Diagnostic, Editability, ExerciseRef, ExerciseView, Heading, MarkdownDocument,
+    MassUnit, MetaEntry, ParsedSet, SetBody, SetLabel, SetUnit, SetView, UNPRESERVED, Unpreserved,
     UnpreservedNote,
 };
 

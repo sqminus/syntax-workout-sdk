@@ -95,7 +95,11 @@ fn parse_and_format_push_day_are_byte_identical() {
         other => panic!("{other:?}"),
     }
     match &exercises[4].sets[0].parsed.body {
-        SetBody::Cardio { distance, duration } => {
+        SetBody::Cardio {
+            distance,
+            duration,
+            load: None,
+        } => {
             assert_eq!(distance, "5km");
             assert_eq!(duration, "25:00");
         }

@@ -39,3 +39,34 @@ sha256 `da8272a5fddccd65b1529ed0e52e04526e2eadd4237d58d6220efeb973c6cd19`
 UniFFI 生成的 module map 链接 Darwin。Linux 对照程序用同一份生成的头文件另建 clang module，不改生成结果。
 
 对照报告是 JSONL。Rust 直接调用边界函数，Swift 调用生成的绑定，两边各自把 `Double` / `f64` 打成 16 位小写十六进制的 IEEE-754 位型。报告必须逐字节相同，并且两边的 stderr 都是空的。
+
+## iOS XCFramework
+
+CI job `ios-xcframework` 在 `macos-latest` 上用 Rust 1.100.0 编 release 静态库，合成 `SyntaxWorkoutFFI.xcframework`，再把 zip、生成的 Swift 和 `SHA256SUMS` 作为 artifact `SyntaxWorkoutFFI-xcframework` 上传，保留 90 天。pull request 和 push `master` 都会跑。切片是 `ios-arm64`（`aarch64-apple-ios`）和 `ios-arm64-simulator`（`aarch64-apple-ios-sim`）。`rust-toolchain.toml` 的 `targets` 列出这两个三元组。
+
+本地复现需要 macOS、Xcode（iPhoneOS 与 iPhoneSimulator SDK）。在仓库根目录：
+
+```sh
+bash bindings/swift/scripts/build-xcframework.sh
+```
+
+脚本先在宿主上编 debug 动态库，再执行与 `check.sh` 相同的生成命令：`uniffi-bindgen generate --library target/debug/libsyntax_workout_uniffi.dylib --language swift --no-format`。生成的 Swift、头文件和 module map 必须与 `bindings/swift/generated/` 逐字节相同，`diff` 不同则脚本失败。随后用 `cargo rustc --release --lib --crate-type staticlib` 编两个 iOS 静态库，`xcodebuild -create-xcframework` 把静态库和头文件（`module.modulemap` 来自生成的 module map）打成 framework。
+
+产物目录是 `target/xcframework/`：
+
+| 文件 | 内容 |
+| --- | --- |
+| `SyntaxWorkoutFFI.xcframework.zip` | `SyntaxWorkoutFFI.xcframework`（`ios-arm64` 与 `ios-arm64-simulator`）以及 `syntax_workout_uniffi.swift` |
+| `syntax_workout_uniffi.swift` | 与 zip 内同一份生成结果，并与 `bindings/swift/generated/syntax_workout_uniffi.swift` 逐字节相同 |
+| `SHA256SUMS` | 第一行 `source_commit: <sha>`，后面两行是 zip 和 Swift 文件的 SHA-256 |
+
+从一次成功的 CI run 取出 artifact（在 SDK 仓库的 clone 里执行，`<run-id>` 是 `gh run list` 打印的数字）：
+
+```sh
+gh run list --workflow ci.yml --branch master --status success --limit 5
+gh run download <run-id> --name SyntaxWorkoutFFI-xcframework
+unzip SyntaxWorkoutFFI.xcframework.zip
+grep -E '^[0-9a-f]{64}  ' SHA256SUMS | shasum -a 256 -c -
+```
+
+`source_commit:` 记录编出这份产物的 git commit。工作区有未提交改动时，本地脚本会在 SHA 后加上 `-dirty`；CI 上工作区不干净则脚本直接失败。

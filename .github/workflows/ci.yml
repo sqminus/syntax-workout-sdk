@@ -92,3 +92,25 @@ jobs:
           key: swift-6.3.3-ubuntu24.04-${{ hashFiles('bindings/swift/toolchain.toml') }}
       - run: bash bindings/swift/scripts/install-swift.sh
       - run: bash bindings/swift/scripts/check.sh
+
+  # macOS runner builds the UniFFI XCFramework and uploads it for syntax-app.
+  ios-xcframework:
+    name: iOS XCFramework
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+      - run: bash bindings/swift/scripts/build-xcframework.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SyntaxWorkoutFFI-xcframework
+          path: |
+            target/xcframework/SyntaxWorkoutFFI.xcframework.zip
+            target/xcframework/syntax_workout_uniffi.swift
+            target/xcframework/SHA256SUMS
+          retention-days: 90
+          if-no-files-found: error

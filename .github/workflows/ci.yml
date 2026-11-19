@@ -3,15 +3,80 @@ name: CI
 on:
   push:
     branches: [master]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'openspec/**'
+      - 'LICENSE*'
+      # cargo test and the Swift binding check read Markdown under
+      # crates/markdown/tests/fixtures. Those paths stay on CI.
+      - '!crates/markdown/tests/fixtures/**/*.md'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'openspec/**'
+      - 'LICENSE*'
+      - '!crates/markdown/tests/fixtures/**/*.md'
+  workflow_dispatch:
+
+# Pull requests share one group per ref, so a newer push cancels the older run.
+# Push and workflow_dispatch use github.run_id, so each run is alone in its
+# group. A later master push does not cancel the in-progress run or replace a
+# pending one. Those runs publish the XCFramework and Swift binding artifacts.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  bindings-changed:
+    name: Binding path filter
+    runs-on: ubuntu-latest
+    outputs:
+      bindings: ${{ steps.diff.outputs.bindings }}
+      os: ${{ steps.diff.outputs.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          bindings=false
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+              echo "pull_request event is missing base or head sha" >&2
+              exit 1
+            fi
+            git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null || git fetch --no-tags origin "$BASE_SHA"
+            git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null || git fetch --no-tags origin "$HEAD_SHA"
+            if git diff --name-only "${BASE_SHA}...${HEAD_SHA}" | grep -Eq '^bindings/'; then
+              bindings=true
+            fi
+          fi
+          echo "bindings=${bindings}" >> "$GITHUB_OUTPUT"
+          # Job-level if is evaluated before strategy.matrix, so matrix.os
+          # cannot select one leg. Publish the OS list instead.
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$bindings" = "true" ]; then
+            echo 'os=["ubuntu-latest","macos-latest"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'os=["ubuntu-latest"]' >> "$GITHUB_OUTPUT"
+          fi
+
   rust:
     name: Rust tests
+    needs: bindings-changed
+    # Ubuntu is always in the list. macOS is included on push,
+    # workflow_dispatch, and a pull request that changes bindings/**.
+    if: needs.bindings-changed.outputs.os != ''
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -32,10 +97,12 @@ jobs:
 
   napi:
     name: Node.js build + test
+    needs: bindings-changed
+    if: needs.bindings-changed.outputs.os != ''
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -54,10 +121,12 @@ jobs:
 
   python:
     name: Python build + test
+    needs: bindings-changed
+    if: needs.bindings-changed.outputs.os != ''
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -96,6 +165,8 @@ jobs:
   # macOS runner builds the UniFFI XCFramework and uploads it for syntax-app.
   ios-xcframework:
     name: iOS XCFramework
+    needs: bindings-changed
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.bindings-changed.outputs.bindings == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

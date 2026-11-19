@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- CI job `ios-xcframework` builds `SyntaxWorkoutFFI.xcframework` (ios-arm64 and ios-arm64-simulator) with `bindings/swift/scripts/build-xcframework.sh` and uploads the zip, generated Swift, and `SHA256SUMS` as the `SyntaxWorkoutFFI-xcframework` artifact (90 days).
+
 ## 0.1.0
 
 Initial release.

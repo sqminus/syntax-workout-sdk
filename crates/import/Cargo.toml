@@ -18,3 +18,6 @@ serde_json.workspace = true
 # import_id, batch_id, and markdown sha256 (plan §5 and §6).
 sha2 = "0.10"
 syntax-workout-markdown = { path = "../markdown" }
+
+[dev-dependencies]
+serde_json.workspace = true

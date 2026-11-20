@@ -387,7 +387,10 @@ pub struct NormWorkout {
     pub occurrence: u32,
     pub layout: Layout,
     pub raw_started_at: String,
+    /// `YYYY-MM-DD HH:MM:SS` from the export's wall clock, with seconds `00` for Hevy.
+    pub local_wall: String,
     pub started_at: String,
+    pub ended_at: Option<String>,
     pub utc: String,
     pub timezone: String,
     pub tz_warning: Option<TzWarning>,

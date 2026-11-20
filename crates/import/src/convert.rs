@@ -102,7 +102,7 @@ pub(crate) fn prepare(bytes: &[u8], opts: &ImportOptions) -> Result<Outcome, Imp
     let detected = identify(&table)?;
     let (weight_unit, distance_unit) = units_for(detected.layout, opts)?;
     let zone = time::require_timezone(&opts.timezone)?;
-    let cols = columns(detected.layout);
+    let cols = columns(&detected.header);
     let mut faults = Vec::new();
     let mut src_rows = Vec::new();
     for record in table.records.iter().skip(1) {
@@ -124,7 +124,7 @@ pub(crate) fn prepare(bytes: &[u8], opts: &ImportOptions) -> Result<Outcome, Imp
     let mut assisted = Vec::new();
     let mut workouts = Vec::new();
     for group in groups {
-        let resolved = time::resolve(&group.key.date, &zone)?;
+        let resolved = time::resolve(&group.local_wall, &zone)?;
         if let Some(warning) = &resolved.warning {
             warnings.push(match warning {
                 TzWarning::RepeatedHour { offset } => ImportWarning::RepeatedHour {
@@ -159,6 +159,35 @@ pub(crate) fn prepare(bytes: &[u8], opts: &ImportOptions) -> Result<Outcome, Imp
         for row in &group.rows {
             remember_assisted(&mut assisted, &row.exercise);
         }
+        let end_resolved = if group.end_local.is_empty() {
+            None
+        } else {
+            let end_resolved = time::resolve(&group.end_local, &zone)?;
+            let start_instant: jiff::Timestamp =
+                resolved
+                    .started_at
+                    .parse()
+                    .map_err(|err| ImportError::Inconsistent {
+                        message: format!("started_at is not an instant: {err}"),
+                    })?;
+            let end_instant: jiff::Timestamp =
+                end_resolved
+                    .started_at
+                    .parse()
+                    .map_err(|err| ImportError::Inconsistent {
+                        message: format!("ended_at is not an instant: {err}"),
+                    })?;
+            if end_instant < start_instant {
+                return Err(ImportError::InvalidFields {
+                    faults: vec![FieldFault {
+                        line: group.rows[0].line,
+                        column: "end_time".into(),
+                        reason: "end_time is before start_time".into(),
+                    }],
+                });
+            }
+            Some(end_resolved)
+        };
         let built = render_workout(
             &group,
             detected.layout,
@@ -166,6 +195,7 @@ pub(crate) fn prepare(bytes: &[u8], opts: &ImportOptions) -> Result<Outcome, Imp
             distance_unit,
             &opts.timezone,
             &resolved,
+            end_resolved.as_ref(),
         )?;
         let digest = sha256_hex(built.markdown.as_bytes());
         let norm = assemble(
@@ -187,7 +217,7 @@ pub(crate) fn prepare(bytes: &[u8], opts: &ImportOptions) -> Result<Outcome, Imp
         });
     }
     let source_sha256 = sha256_hex(bytes);
-    let batch_id = format!("strong-{}", &source_sha256[..12]);
+    let batch_id = format!("{}-{}", source_name(detected.layout), &source_sha256[..12]);
     Ok(Outcome {
         detected,
         warnings,
@@ -232,10 +262,7 @@ fn match_header(header: &[String], delimiter: u8) -> Result<Layout, ImportError>
         });
     }
     if let Some(layout) = hevy_layout(header, delimiter) {
-        return Err(ImportError::UnsupportedLayout {
-            layout: layout.as_str(),
-            reason: "Hevy mapping is SYN-N40b and is not implemented in this slice",
-        });
+        return Ok(layout);
     }
     let delimiter_char = delimiter as char;
     Err(ImportError::UnknownLayout {
@@ -298,56 +325,74 @@ fn units_for(layout: Layout, opts: &ImportOptions) -> Result<(WeightUnit, DistUn
             }
             Ok((WeightUnit::Kg, DistUnit::M))
         }
-        Layout::Hevy { .. } => Err(ImportError::UnsupportedLayout {
-            layout: layout.as_str(),
-            reason: "Hevy mapping is SYN-N40b and is not implemented in this slice",
-        }),
+        Layout::Hevy { weight, distance } => {
+            if opts.weight_unit.is_some() {
+                return Err(ImportError::WeightUnitUnexpected { layout });
+            }
+            if opts.distance_unit.is_some() {
+                return Err(ImportError::DistanceUnitUnexpected { layout });
+            }
+            Ok((weight, distance))
+        }
     }
 }
 
 struct Cols {
     date: usize,
-    duration: usize,
+    workout_duration: Option<usize>,
     exercise: usize,
     set_order: usize,
+    set_type: Option<usize>,
     weight: usize,
     reps: usize,
     distance: usize,
     seconds: usize,
     rpe: usize,
     workout_number: Option<usize>,
+    end_time: Option<usize>,
+    superset: Option<usize>,
     names: Vec<String>,
 }
 
-fn columns(layout: Layout) -> Cols {
-    let names: Vec<String> = match layout {
-        Layout::StrongB => STRONG_B,
-        Layout::StrongC => STRONG_C,
-        Layout::StrongD => STRONG_D,
-        Layout::Hevy { .. } => &[],
-    }
-    .iter()
-    .map(|name| (*name).to_string())
-    .collect();
+fn columns(header: &[String]) -> Cols {
+    let names = header.to_vec();
     let index = |name: &str| names.iter().position(|candidate| candidate == name);
     Cols {
-        date: index("Date").unwrap_or(0),
-        duration: index("Duration")
-            .or_else(|| index("Duration (sec)"))
+        date: index("Date").or_else(|| index("start_time")).unwrap_or(0),
+        workout_duration: index("Duration").or_else(|| index("Duration (sec)")),
+        exercise: index("Exercise Name")
+            .or_else(|| index("exercise_title"))
             .unwrap_or(0),
-        exercise: index("Exercise Name").unwrap_or(0),
-        set_order: index("Set Order").unwrap_or(0),
+        set_order: index("Set Order")
+            .or_else(|| index("set_index"))
+            .unwrap_or(0),
+        set_type: index("set_type"),
         weight: index("Weight")
             .or_else(|| index("Weight (kg)"))
+            .or_else(|| index("weight_kg"))
+            .or_else(|| index("weight_lbs"))
             .unwrap_or(0),
-        reps: index("Reps").unwrap_or(0),
+        reps: index("Reps").or_else(|| index("reps")).unwrap_or(0),
         distance: index("Distance")
             .or_else(|| index("Distance (meters)"))
+            .or_else(|| index("distance_km"))
+            .or_else(|| index("distance_miles"))
             .unwrap_or(0),
-        seconds: index("Seconds").unwrap_or(0),
-        rpe: index("RPE").unwrap_or(0),
+        seconds: index("Seconds")
+            .or_else(|| index("duration_seconds"))
+            .unwrap_or(0),
+        rpe: index("RPE").or_else(|| index("rpe")).unwrap_or(0),
         workout_number: index("Workout #"),
+        end_time: index("end_time"),
+        superset: index("superset_id"),
         names,
+    }
+}
+
+fn source_name(layout: Layout) -> &'static str {
+    match layout {
+        Layout::Hevy { .. } => "hevy",
+        _ => "strong",
     }
 }
 
@@ -368,6 +413,10 @@ struct SrcRow {
     order: OrderKind,
     set_order: String,
     nums: Nums,
+    /// `YYYY-MM-DD HH:MM:SS`, with `:00` seconds for Hevy.
+    local_wall: String,
+    end_local: String,
+    hevy_index: Option<u32>,
 }
 
 struct Nums {
@@ -399,36 +448,113 @@ fn validate_row(record: &Record, cols: &Cols, layout: Layout) -> Result<SrcRow, 
         column: column.to_string(),
         reason,
     };
-    if time::parse_wall(raw(cols.date)).is_none() {
+    let hevy = matches!(layout, Layout::Hevy { .. });
+    let local_wall = if hevy {
+        match time::parse_hevy_wall(raw(cols.date)) {
+            Some(civil) => Some(time::canonical_wall(civil)),
+            None => {
+                faults.push(fault(
+                    "start_time",
+                    format!(
+                        "expected an English date like 9 Sep 2025, 06:46, found {}",
+                        raw(cols.date)
+                    ),
+                ));
+                None
+            }
+        }
+    } else if time::parse_wall(raw(cols.date)).is_none() {
         faults.push(fault(
             "Date",
             format!("expected YYYY-MM-DD HH:MM:SS, found {}", raw(cols.date)),
         ));
-    }
-    let order = match classify_order(raw(cols.set_order)) {
-        Ok(order) => Some(order),
-        Err(()) => {
-            faults.push(fault(
-                "Set Order",
-                format!(
-                    "expected a positive integer or W, D, F, Rest Timer, Note, found {}",
-                    raw(cols.set_order)
-                ),
-            ));
-            None
-        }
+        None
+    } else {
+        Some(raw(cols.date).to_string())
     };
-    let duration_raw = raw(cols.duration);
-    if !duration_raw.is_empty() {
-        let ok = match layout {
-            Layout::StrongC => whole_u64(duration_raw).is_some(),
-            _ => parse_human_duration(duration_raw).is_some(),
+    let end_local = if let Some(index) = cols.end_time {
+        match time::parse_hevy_wall(raw(index)) {
+            Some(civil) => Some(time::canonical_wall(civil)),
+            None => {
+                faults.push(fault(
+                    "end_time",
+                    format!(
+                        "expected an English date like 9 Sep 2025, 06:46, found {}",
+                        raw(index)
+                    ),
+                ));
+                None
+            }
+        }
+    } else {
+        Some(String::new())
+    };
+    let (order, hevy_index) = if hevy {
+        let index = match parse_u32_token(raw(cols.set_order)) {
+            Some(index) => Some(index),
+            None => {
+                faults.push(fault(
+                    "set_index",
+                    format!(
+                        "expected a non-negative integer, found {}",
+                        raw(cols.set_order)
+                    ),
+                ));
+                None
+            }
         };
-        if !ok {
+        let kind = cols.set_type.and_then(|slot| match raw(slot) {
+            "normal" => Some(OrderKind::Working(index.unwrap_or(0))),
+            "warmup" => Some(OrderKind::Warmup),
+            "failure" => Some(OrderKind::Failure),
+            "dropset" => Some(OrderKind::Drop),
+            other => {
+                faults.push(fault(
+                    "set_type",
+                    format!("expected normal, warmup, failure, or dropset, found {other}"),
+                ));
+                None
+            }
+        });
+        (kind, index)
+    } else {
+        let order = match classify_order(raw(cols.set_order)) {
+            Ok(order) => Some(order),
+            Err(()) => {
+                faults.push(fault(
+                    "Set Order",
+                    format!(
+                        "expected a positive integer or W, D, F, Rest Timer, Note, found {}",
+                        raw(cols.set_order)
+                    ),
+                ));
+                None
+            }
+        };
+        (order, None)
+    };
+    if let Some(index) = cols.superset {
+        let value = raw(index);
+        if !value.is_empty() && parse_u32_token(value).is_none() {
             faults.push(fault(
-                &cols.names[cols.duration],
-                format!("unrecognized duration {duration_raw}"),
+                "superset_id",
+                format!("expected an empty cell or a non-negative integer, found {value}"),
             ));
+        }
+    }
+    if let Some(index) = cols.workout_duration {
+        let duration_raw = raw(index);
+        if !duration_raw.is_empty() {
+            let ok = match layout {
+                Layout::StrongC => whole_u64(duration_raw).is_some(),
+                _ => parse_human_duration(duration_raw).is_some(),
+            };
+            if !ok {
+                faults.push(fault(
+                    &cols.names[index],
+                    format!("unrecognized duration {duration_raw}"),
+                ));
+            }
         }
     }
     if let Some(index) = cols.workout_number {
@@ -453,8 +579,18 @@ fn validate_row(record: &Record, cols: &Cols, layout: Layout) -> Result<SrcRow, 
         record.line,
         &mut faults,
     );
-    let seconds = optional_number(raw(cols.seconds), "Seconds", record.line, &mut faults);
-    let rpe = optional_number(raw(cols.rpe), "RPE", record.line, &mut faults);
+    let seconds = optional_number(
+        raw(cols.seconds),
+        &cols.names[cols.seconds],
+        record.line,
+        &mut faults,
+    );
+    let rpe = optional_number(
+        raw(cols.rpe),
+        &cols.names[cols.rpe],
+        record.line,
+        &mut faults,
+    );
     if !faults.is_empty() {
         return Err(faults);
     }
@@ -473,7 +609,17 @@ fn validate_row(record: &Record, cols: &Cols, layout: Layout) -> Result<SrcRow, 
             seconds_raw: raw(cols.seconds).to_string(),
             rpe,
         },
+        local_wall: local_wall.expect("date fault would have returned"),
+        end_local: end_local.expect("end time fault would have returned"),
+        hevy_index,
     })
+}
+
+fn parse_u32_token(raw: &str) -> Option<u32> {
+    if raw.is_empty() || !raw.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    raw.parse().ok()
 }
 
 fn named_cells(names: &[String], cells: &[LexCell]) -> Vec<RawCell> {
@@ -669,17 +815,32 @@ struct Group {
     rows: Vec<SrcRow>,
     notes_differ: bool,
     duration_differs: bool,
+    local_wall: String,
+    end_local: String,
 }
 
 fn group_workouts(rows: &[SrcRow], cols: &Cols) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     for row in rows {
+        let name = if cols.end_time.is_some() {
+            cell(&row.cells, "title").to_string()
+        } else {
+            cell(&row.cells, "Workout Name").to_string()
+        };
+        let number = if cols.end_time.is_some() {
+            Some(cell(&row.cells, "end_time").to_string())
+        } else {
+            cols.workout_number
+                .map(|_| cell(&row.cells, "Workout #").to_string())
+        };
         let key = WorkoutKey {
-            date: cell(&row.cells, "Date").to_string(),
-            name: cell(&row.cells, "Workout Name").to_string(),
-            number: cols
-                .workout_number
-                .map(|_| cell(&row.cells, "Workout #").to_string()),
+            date: if cols.end_time.is_some() {
+                cell(&row.cells, "start_time").to_string()
+            } else {
+                cell(&row.cells, "Date").to_string()
+            },
+            name,
+            number,
         };
         let same = groups.last().is_some_and(|group| group.key == key);
         if same {
@@ -691,6 +852,8 @@ fn group_workouts(rows: &[SrcRow], cols: &Cols) -> Vec<Group> {
                 rows: vec![clone_row(row)],
                 notes_differ: false,
                 duration_differs: false,
+                local_wall: row.local_wall.clone(),
+                end_local: row.end_local.clone(),
             });
         }
     }
@@ -705,10 +868,15 @@ fn group_workouts(rows: &[SrcRow], cols: &Cols) -> Vec<Group> {
             .or_insert(0);
         *count += 1;
         group.occurrence = *count;
+        let notes_column = if group.rows[0].hevy_index.is_some() {
+            "description"
+        } else {
+            "Workout Notes"
+        };
         let notes: HashSet<&str> = group
             .rows
             .iter()
-            .map(|row| cell(&row.cells, "Workout Notes"))
+            .map(|row| cell(&row.cells, notes_column))
             .collect();
         group.notes_differ = notes.len() > 1;
         let durations: HashSet<&str> = group
@@ -742,6 +910,9 @@ fn clone_row(row: &SrcRow) -> SrcRow {
             seconds_raw: row.nums.seconds_raw.clone(),
             rpe: row.nums.rpe,
         },
+        local_wall: row.local_wall.clone(),
+        end_local: row.end_local.clone(),
+        hevy_index: row.hevy_index,
     }
 }
 
@@ -771,15 +942,21 @@ fn render_workout(
     distance_unit: DistUnit,
     timezone: &str,
     resolved: &ResolvedTime,
+    end_resolved: Option<&ResolvedTime>,
 ) -> Result<Rendered, ImportError> {
-    let blocks = split_blocks(&group.rows);
+    let hevy = matches!(layout, Layout::Hevy { .. });
+    let blocks = split_blocks(&group.rows, hevy);
     let mut hybrid_strength = false;
     let mut hybrid_distance = false;
     let mut exercises = Vec::new();
     let mut body = String::new();
     for (exercise_index, block) in blocks.iter().enumerate() {
         let heading = sanitize_heading(&block[0].exercise);
-        let (note_lines, per_set) = exercise_notes(block);
+        let (note_lines, per_set) = if hevy {
+            (hevy_exercise_note(block), false)
+        } else {
+            exercise_notes(block)
+        };
         if exercise_index > 0 {
             body.push('\n');
         }
@@ -836,15 +1013,17 @@ fn render_workout(
                 md_partial: partial,
                 exercise_index,
                 set_index: this_set,
+                superset_id: superset_id(&row.cells),
                 cells: row.cells.clone(),
             });
         }
         exercises.push(ManifestExercise { rows });
     }
+    let notes_column = if hevy { "description" } else { "Workout Notes" };
     let workout_notes_raw = group
         .rows
         .first()
-        .map(|row| cell(&row.cells, "Workout Notes"))
+        .map(|row| cell(&row.cells, notes_column))
         .unwrap_or("");
     let note_lines = note_lines(workout_notes_raw);
     let duration_raw = group
@@ -857,25 +1036,58 @@ fn render_workout(
                 .map(|cell| cell.raw.as_str())
         })
         .unwrap_or("");
-    let duration_md = match layout {
-        Layout::StrongC => whole_u64(duration_raw).map(format_span),
-        _ => parse_human_duration(duration_raw).map(format_span),
+    let duration_md = if let Some(end_resolved) = end_resolved {
+        let start: jiff::Timestamp =
+            resolved
+                .started_at
+                .parse()
+                .map_err(|err| ImportError::Inconsistent {
+                    message: format!("started_at is not an instant: {err}"),
+                })?;
+        let end: jiff::Timestamp =
+            end_resolved
+                .started_at
+                .parse()
+                .map_err(|err| ImportError::Inconsistent {
+                    message: format!("ended_at is not an instant: {err}"),
+                })?;
+        let seconds = end.as_second() - start.as_second();
+        if seconds < 0 {
+            return Err(ImportError::Inconsistent {
+                message: "end_time is before start_time".into(),
+            });
+        }
+        Some(format_span(seconds as u64))
+    } else {
+        match layout {
+            Layout::StrongC => whole_u64(duration_raw).map(format_span),
+            _ => parse_human_duration(duration_raw).map(format_span),
+        }
     };
     let title = sanitize_heading(&group.key.name);
+    let title_date = &group.local_wall[..10];
     let mut markdown = String::new();
     if title.is_empty() {
-        markdown.push_str(&format!("# {}\n", &group.key.date[..10]));
+        markdown.push_str(&format!("# {title_date}\n"));
     } else {
-        markdown.push_str(&format!("# {} {title}\n", &group.key.date[..10]));
+        markdown.push_str(&format!("# {title_date} {title}\n"));
     }
     markdown.push('\n');
     markdown.push_str(&format!("started_at: {}\n", resolved.started_at));
     markdown.push_str(&format!("timezone: {timezone}\n"));
+    if let Some(end_resolved) = end_resolved {
+        markdown.push_str(&format!("ended_at: {}\n", end_resolved.started_at));
+    }
     if let Some(duration) = &duration_md {
         markdown.push_str(&format!("duration: {duration}\n"));
     }
-    markdown.push_str("source: strong\n");
-    let id = import_id(&group.key.date, &group.key.name, group.occurrence);
+    markdown.push_str(&format!("source: {}\n", source_name(layout)));
+    let id = import_id(
+        source_name(layout),
+        &group.key.date,
+        &group.key.name,
+        group.occurrence,
+    );
     markdown.push_str(&format!("import_id: {id}\n"));
     markdown.push_str("status: finished\n");
     if hybrid_strength && hybrid_distance {
@@ -897,24 +1109,43 @@ fn render_workout(
     })
 }
 
-fn split_blocks(rows: &[SrcRow]) -> Vec<Vec<SrcRow>> {
+fn hevy_exercise_note(block: &[SrcRow]) -> Vec<String> {
+    let mut lines = Vec::new();
+    let text = block
+        .iter()
+        .map(|row| cell(&row.cells, "exercise_notes"))
+        .find(|text| !text.is_empty())
+        .unwrap_or("");
+    push_note_lines(&mut lines, text);
+    lines
+}
+
+fn split_blocks(rows: &[SrcRow], hevy: bool) -> Vec<Vec<SrcRow>> {
     let mut blocks: Vec<Vec<SrcRow>> = Vec::new();
     let mut current: Vec<SrcRow> = Vec::new();
     let mut current_name: Option<String> = None;
     let mut last_number: Option<u32> = None;
     for row in rows {
         let name_changed = current_name.as_ref() != Some(&row.exercise);
-        let restarted = matches!(row.order, OrderKind::Working(1))
-            && last_number.is_some_and(|number| number >= 1)
-            && !name_changed;
-        let warmup_after =
-            matches!(row.order, OrderKind::Warmup) && last_number.is_some() && !name_changed;
-        if current_name.is_some() && (name_changed || restarted || warmup_after) {
+        let split = if hevy {
+            let index = row.hevy_index.unwrap_or(0);
+            name_changed || last_number.is_some_and(|previous| index <= previous)
+        } else {
+            let restarted = matches!(row.order, OrderKind::Working(1))
+                && last_number.is_some_and(|number| number >= 1)
+                && !name_changed;
+            let warmup_after =
+                matches!(row.order, OrderKind::Warmup) && last_number.is_some() && !name_changed;
+            name_changed || restarted || warmup_after
+        };
+        if current_name.is_some() && split {
             blocks.push(std::mem::take(&mut current));
             last_number = None;
         }
         current_name = Some(row.exercise.clone());
-        if let OrderKind::Working(number) = row.order {
+        if hevy {
+            last_number = row.hevy_index;
+        } else if let OrderKind::Working(number) = row.order {
             last_number = Some(number);
         }
         current.push(clone_row(row));
@@ -1190,7 +1421,9 @@ pub(crate) fn assemble(
     let source = require("source")?;
     let import_id_md = require("import_id")?;
     let status = require("status")?;
-    if source != "strong" {
+    let hevy = matches!(layout, Layout::Hevy { .. });
+    let expected_source = source_name(layout);
+    if source != expected_source {
         return Err(ImportError::Inconsistent {
             message: format!("source is {source}"),
         });
@@ -1201,6 +1434,17 @@ pub(crate) fn assemble(
         });
     }
     let duration_md = meta.get("duration").cloned();
+    let ended_at = meta.get("ended_at").cloned();
+    if hevy && ended_at.is_none() {
+        return Err(ImportError::Inconsistent {
+            message: "missing metadata ended_at".into(),
+        });
+    }
+    if !hevy && ended_at.is_some() {
+        return Err(ImportError::Inconsistent {
+            message: "unexpected metadata ended_at".into(),
+        });
+    }
     let hybrid = match meta.get("type").map(String::as_str) {
         None => false,
         Some("hybrid") => true,
@@ -1213,7 +1457,14 @@ pub(crate) fn assemble(
     for key in meta.keys() {
         if !matches!(
             key.as_str(),
-            "started_at" | "timezone" | "duration" | "source" | "import_id" | "status" | "type"
+            "started_at"
+                | "ended_at"
+                | "timezone"
+                | "duration"
+                | "source"
+                | "import_id"
+                | "status"
+                | "type"
         ) {
             return Err(ImportError::Inconsistent {
                 message: format!("unexpected metadata {key}"),
@@ -1233,8 +1484,16 @@ pub(crate) fn assemble(
         .ok_or_else(|| ImportError::Inconsistent {
             message: "workout has no rows".into(),
         })?;
-    let raw_started_at = cell(first_cells, "Date").to_string();
-    let workout_name = cell(first_cells, "Workout Name").to_string();
+    let raw_started_at = if hevy {
+        cell(first_cells, "start_time").to_string()
+    } else {
+        cell(first_cells, "Date").to_string()
+    };
+    let workout_name = if hevy {
+        cell(first_cells, "title").to_string()
+    } else {
+        cell(first_cells, "Workout Name").to_string()
+    };
     let workout_number = first_cells
         .iter()
         .find(|cell| cell.column == "Workout #")
@@ -1244,10 +1503,23 @@ pub(crate) fn assemble(
         .find(|cell| cell.column == "Duration" || cell.column == "Duration (sec)")
         .map(|cell| cell.raw.clone())
         .unwrap_or_default();
-    let workout_notes_raw = cell(first_cells, "Workout Notes").to_string();
-    if title_date != raw_started_at[..10] {
+    let workout_notes_raw = if hevy {
+        cell(first_cells, "description").to_string()
+    } else {
+        cell(first_cells, "Workout Notes").to_string()
+    };
+    let local_wall = if hevy {
+        time::canonical_wall(time::parse_hevy_wall(&raw_started_at).ok_or_else(|| {
+            ImportError::Inconsistent {
+                message: format!("start_time {raw_started_at} is not a Hevy date"),
+            }
+        })?)
+    } else {
+        raw_started_at.clone()
+    };
+    if title_date != local_wall[..10] {
         return Err(ImportError::Inconsistent {
-            message: format!("title date {title_date} does not match {raw_started_at}"),
+            message: format!("title date {title_date} does not match {local_wall}"),
         });
     }
     if heading.title != sanitize_heading(&workout_name) {
@@ -1256,7 +1528,7 @@ pub(crate) fn assemble(
         });
     }
     let zone = time::require_timezone(&timezone)?;
-    let resolved = time::resolve(&raw_started_at, &zone)?;
+    let resolved = time::resolve(&local_wall, &zone)?;
     if resolved.started_at != started_at {
         return Err(ImportError::Inconsistent {
             message: format!(
@@ -1270,16 +1542,51 @@ pub(crate) fn assemble(
             message: "timezone warning does not match the resolved instant".into(),
         });
     }
-    let expected_id = import_id(&raw_started_at, &workout_name, occurrence);
+    let expected_id = import_id(expected_source, &raw_started_at, &workout_name, occurrence);
     if import_id_md != expected_id {
         return Err(ImportError::Inconsistent {
             message: format!("import_id {import_id_md} does not match {expected_id}"),
         });
     }
-    let expected_duration = match layout {
-        Layout::StrongC => whole_u64(&raw_duration).map(format_span),
-        Layout::StrongB | Layout::StrongD => parse_human_duration(&raw_duration).map(format_span),
-        Layout::Hevy { .. } => None,
+    let expected_duration = if hevy {
+        let end_raw = cell(first_cells, "end_time");
+        let end_local = time::canonical_wall(time::parse_hevy_wall(end_raw).ok_or_else(|| {
+            ImportError::Inconsistent {
+                message: format!("end_time {end_raw} is not a Hevy date"),
+            }
+        })?);
+        let end_resolved = time::resolve(&end_local, &zone)?;
+        if ended_at.as_deref() != Some(end_resolved.started_at.as_str()) {
+            return Err(ImportError::Inconsistent {
+                message: "ended_at does not match end_time".into(),
+            });
+        }
+        let start_instant: jiff::Timestamp =
+            resolved
+                .started_at
+                .parse()
+                .map_err(|err| ImportError::Inconsistent {
+                    message: format!("started_at is not an instant: {err}"),
+                })?;
+        let end_instant: jiff::Timestamp =
+            end_resolved
+                .started_at
+                .parse()
+                .map_err(|err| ImportError::Inconsistent {
+                    message: format!("ended_at is not an instant: {err}"),
+                })?;
+        let seconds = end_instant.as_second() - start_instant.as_second();
+        if seconds < 0 {
+            return Err(ImportError::Inconsistent {
+                message: "end_time is before start_time".into(),
+            });
+        }
+        Some(format_span(seconds as u64))
+    } else {
+        match layout {
+            Layout::StrongC => whole_u64(&raw_duration).map(format_span),
+            _ => parse_human_duration(&raw_duration).map(format_span),
+        }
     };
     if duration_md != expected_duration {
         return Err(ImportError::Inconsistent {
@@ -1305,10 +1612,15 @@ pub(crate) fn assemble(
     let mut saw_strength = false;
     let mut saw_distance = false;
     for (index, (spec, parsed_exercise)) in exercises.iter().zip(parsed.iter()).enumerate() {
+        let name_column = if hevy {
+            "exercise_title"
+        } else {
+            "Exercise Name"
+        };
         let name_original = spec
             .rows
             .first()
-            .map(|row| cell(&row.cells, "Exercise Name").to_string())
+            .map(|row| cell(&row.cells, name_column).to_string())
             .unwrap_or_default();
         if parsed_exercise.raw_heading != sanitize_heading(&name_original) {
             return Err(ImportError::Inconsistent {
@@ -1413,7 +1725,9 @@ pub(crate) fn assemble(
         occurrence,
         layout,
         raw_started_at,
+        local_wall,
         started_at,
+        ended_at,
         utc: resolved.utc,
         timezone,
         tz_warning,
@@ -1483,6 +1797,15 @@ fn blockquotes(source: &str) -> Result<(Vec<String>, Vec<Vec<String>>), ImportEr
     Ok((workout, exercises))
 }
 
+fn superset_id(cells: &[RawCell]) -> Option<u32> {
+    let raw = cell(cells, "superset_id");
+    if raw.is_empty() {
+        None
+    } else {
+        raw.parse().ok()
+    }
+}
+
 pub(crate) fn manifest_exercises(workout: &NormWorkout) -> Vec<ManifestExercise> {
     workout
         .exercises
@@ -1550,6 +1873,7 @@ pub(crate) fn manifest_exercises(workout: &NormWorkout) -> Vec<ManifestExercise>
                         md_partial,
                         exercise_index,
                         set_index: assigned,
+                        superset_id: superset_id(&cells),
                         cells,
                     }
                 })

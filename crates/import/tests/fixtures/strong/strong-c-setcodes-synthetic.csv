@@ -1,0 +1,59 @@
+"Workout #";"Date";"Workout Name";"Duration (sec)";"Exercise Name";"Set Order";"Weight (kg)";"Reps";"RPE";"Distance (meters)";"Seconds";"Notes";"Workout Notes"
+"1";"2024-01-08 06:45:00";"Morning Strength";"3000";"Back Squat (Barbell)";"1";"80.0";"5";"8";"";"";"";""
+"1";"2024-01-08 06:45:00";"Morning Strength";"3000";"Back Squat (Barbell)";"2";"100.0";"3";"8.5";"";"";"";""
+"1";"2024-01-08 06:45:00";"Morning Strength";"3000";"Back Squat (Barbell)";"3";"61.23492";"2";"";"";"";"";""
+"2";"2024-02-14 12:10:00";"Conditioning";"1500";"Rowing Machine";"1";"";"";"";"0.0";"45.0";"";""
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"W";"30.0";"8";"";"";"";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"W";"40.0";"5";"";"";"";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"Rest Timer";"";"";"";"";"90.0";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"1";"70.0";"5";"";"";"";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"Rest Timer";"";"";"";"";"75.0";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"2";"85.0";"4";"";"";"";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"D";"55.0";"8";"";"";"";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"D";"55.0";"6";"";"";"";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Bench Press (Barbell)";"F";"90.0";"2";"9.5";"";"";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Hanging Knee Raise";"Note";"";"";"";"";"";"Übung: pause at the bottom";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"3";"2024-04-03 18:20:11";"Evening Session";"4200";"Hanging Knee Raise";"1";"0.0";"12";"";"";"";"";"Brace before each rep.
+
+Clip: https://example.com/lifting/form-check
+Keep a steady tempo.	Breathe."
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Goblet Squat";"1";"16";"10";"";"";"";"";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Goblet Squat";"2";"16";"10";"";"";"";"";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Goblet Squat";"1";"18";"8";"";"";"";"";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Romanian Deadlift (Barbell)";"1";"50.0";"8";"";"";"";"";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Romanian Deadlift (Barbell)";"2";"50.0";"8";"";"";"";"";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Romanian Deadlift (Barbell)";"W";"20.0";"5";"";"";"";"";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Leg Press";"1";"";"";"";"";"";"";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Leg Press";"2";"120.0";"10";"";"";"";"";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Face Pull (Cable)";"Note";"";"";"";"";"";"keep a long neck";""
+"4";"2024-05-20 09:00:00";"Practice Blocks";"1800";"Face Pull (Cable)";"1";"10.0";"15";"";"";"";"";""

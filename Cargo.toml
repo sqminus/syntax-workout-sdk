@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/core",
     "crates/markdown",
+    "crates/import",
     "bindings/napi",
     "bindings/python",
     "bindings/swift",

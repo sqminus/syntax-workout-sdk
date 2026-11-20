@@ -1,0 +1,1996 @@
+{
+  "importer_version": "0.2.0",
+  "source": "strong",
+  "layout": "strong-c",
+  "delimiter": ";",
+  "bom": false,
+  "options": {
+    "timezone": "Europe/London",
+    "weight_unit": null,
+    "distance_unit": null,
+    "keep_source_copy": true
+  },
+  "source_sha256": "9404d034ce5f693e359f115ab0d59ca6a871f262b488bb9608de0f01c8795259",
+  "batch_id": "strong-9404d034ce5f",
+  "warnings": [],
+  "sidecar_only_rows": 3,
+  "md_partial_rows": 0,
+  "workouts": [
+    {
+      "import_id": "strong-b774104c120312ba",
+      "occurrence": 1,
+      "md_path": "workouts/2024-01-08_064500.workout.md",
+      "md_sha256": "503ca146ba2a8f4e1bec62cff37b294f15807c95cd224b379ff7a4272eaef8e3",
+      "tz_warning": null,
+      "exercises": [
+        {
+          "rows": [
+            {
+              "line": 2,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-01-08 06:45:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Morning Strength",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "3000",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Back Squat (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "80.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "5",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "8",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 3,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "2",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 1,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-01-08 06:45:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Morning Strength",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "3000",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Back Squat (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "2",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "100.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "8.5",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 4,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "3",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 2,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-01-08 06:45:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Morning Strength",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "3000",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Back Squat (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "61.23492",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "2",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "import_id": "strong-d6ce3dc42476aec3",
+      "occurrence": 1,
+      "md_path": "workouts/2024-02-14_121000.workout.md",
+      "md_sha256": "2452c52f92d507e27ff838ef2c3659db74868b13427c45f85dacc77d501e36d2",
+      "tz_warning": null,
+      "exercises": [
+        {
+          "rows": [
+            {
+              "line": 5,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "2",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-02-14 12:10:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Conditioning",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1500",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Rowing Machine",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "0.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "45.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "import_id": "strong-bdf3010cc1d76c2e",
+      "occurrence": 1,
+      "md_path": "workouts/2024-04-03_182011.workout.md",
+      "md_sha256": "1d1754fd9e2aa34919c438baa0927afcea2cf21d833714407bb49687a93f3655",
+      "tz_warning": null,
+      "exercises": [
+        {
+          "rows": [
+            {
+              "line": 6,
+              "role": "set",
+              "set_kind": "warmup",
+              "set_order": "W",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "W",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "30.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "8",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 10,
+              "role": "set",
+              "set_kind": "warmup",
+              "set_order": "W",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 1,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "W",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "40.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "5",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 14,
+              "role": "rest_timer",
+              "set_kind": null,
+              "set_order": "Rest Timer",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": null,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "Rest Timer",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "90.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 18,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 2,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "70.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "5",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 22,
+              "role": "rest_timer",
+              "set_kind": null,
+              "set_order": "Rest Timer",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": null,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "Rest Timer",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "75.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 26,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "2",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 3,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "2",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "85.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 30,
+              "role": "set",
+              "set_kind": "drop",
+              "set_order": "D",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 4,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "D",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "55.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "8",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 34,
+              "role": "set",
+              "set_kind": "drop",
+              "set_order": "D",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 5,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "D",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "55.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "6",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 38,
+              "role": "set",
+              "set_kind": "failure",
+              "set_order": "F",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 6,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Bench Press (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "F",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "90.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "2",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "9.5",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "line": 42,
+              "role": "exercise_note",
+              "set_kind": null,
+              "set_order": "Note",
+              "md_partial": false,
+              "exercise_index": 1,
+              "set_index": null,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Hanging Knee Raise",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "Note",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "Übung: pause at the bottom",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 46,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 1,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "3",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-04-03 18:20:11",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Evening Session",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "4200",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Hanging Knee Raise",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "0.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "12",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "Brace before each rep.\r\n\r\nClip: https://example.com/lifting/form-check\r\nKeep a steady tempo.\tBreathe.",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "import_id": "strong-8f662a647bbdcade",
+      "occurrence": 1,
+      "md_path": "workouts/2024-05-20_090000.workout.md",
+      "md_sha256": "7861c6f6c4fef6fa09588ce89a97ac2464931d3c359ce3147e72c9571b039986",
+      "tz_warning": null,
+      "exercises": [
+        {
+          "rows": [
+            {
+              "line": 50,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Goblet Squat",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "16",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "10",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 51,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "2",
+              "md_partial": false,
+              "exercise_index": 0,
+              "set_index": 1,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Goblet Squat",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "2",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "16",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "10",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "line": 52,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 1,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Goblet Squat",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "18",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "8",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "line": 53,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 2,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Romanian Deadlift (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "50.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "8",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 54,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "2",
+              "md_partial": false,
+              "exercise_index": 2,
+              "set_index": 1,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Romanian Deadlift (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "2",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "50.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "8",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "line": 55,
+              "role": "set",
+              "set_kind": "warmup",
+              "set_order": "W",
+              "md_partial": false,
+              "exercise_index": 3,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Romanian Deadlift (Barbell)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "W",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "20.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "5",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "line": 56,
+              "role": "empty_set",
+              "set_kind": null,
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 4,
+              "set_index": null,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Leg Press",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 57,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "2",
+              "md_partial": false,
+              "exercise_index": 4,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Leg Press",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "2",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "120.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "10",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "line": 58,
+              "role": "exercise_note",
+              "set_kind": null,
+              "set_order": "Note",
+              "md_partial": false,
+              "exercise_index": 5,
+              "set_index": null,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Face Pull (Cable)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "Note",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "keep a long neck",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            },
+            {
+              "line": 59,
+              "role": "set",
+              "set_kind": "working",
+              "set_order": "1",
+              "md_partial": false,
+              "exercise_index": 5,
+              "set_index": 0,
+              "cells": [
+                {
+                  "column": "Workout #",
+                  "raw": "4",
+                  "quoted": true
+                },
+                {
+                  "column": "Date",
+                  "raw": "2024-05-20 09:00:00",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Name",
+                  "raw": "Practice Blocks",
+                  "quoted": true
+                },
+                {
+                  "column": "Duration (sec)",
+                  "raw": "1800",
+                  "quoted": true
+                },
+                {
+                  "column": "Exercise Name",
+                  "raw": "Face Pull (Cable)",
+                  "quoted": true
+                },
+                {
+                  "column": "Set Order",
+                  "raw": "1",
+                  "quoted": true
+                },
+                {
+                  "column": "Weight (kg)",
+                  "raw": "10.0",
+                  "quoted": true
+                },
+                {
+                  "column": "Reps",
+                  "raw": "15",
+                  "quoted": true
+                },
+                {
+                  "column": "RPE",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Distance (meters)",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Seconds",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Notes",
+                  "raw": "",
+                  "quoted": true
+                },
+                {
+                  "column": "Workout Notes",
+                  "raw": "",
+                  "quoted": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

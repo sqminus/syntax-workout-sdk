@@ -31,7 +31,9 @@ concurrency:
 jobs:
   bindings-changed:
     name: Binding path filter
-    runs-on: ubuntu-latest
+    # git and grep -E run on BSD and GNU. MAC_RUNNER_LABELS moves this
+    # job; an unset variable keeps ubuntu-latest.
+    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || 'ubuntu-latest' }}
     outputs:
       bindings: ${{ steps.diff.outputs.bindings }}
       os: ${{ steps.diff.outputs.os }}
@@ -73,7 +75,10 @@ jobs:
     # Ubuntu is always in the list. macOS is included on push,
     # workflow_dispatch, and a pull request that changes bindings/**.
     if: needs.bindings-changed.outputs.os != ''
-    runs-on: ${{ matrix.os }}
+    # matrix.os stays the hosted label, so the check name is unchanged.
+    # The same steps already run on the macos-latest leg. MAC_RUNNER_LABELS
+    # overrides that hosted label when set.
+    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || matrix.os }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
@@ -99,7 +104,10 @@ jobs:
     name: Node.js build + test
     needs: bindings-changed
     if: needs.bindings-changed.outputs.os != ''
-    runs-on: ${{ matrix.os }}
+    # matrix.os stays the hosted label, so the check name is unchanged.
+    # The same steps already run on the macos-latest leg. MAC_RUNNER_LABELS
+    # overrides that hosted label when set.
+    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || matrix.os }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
@@ -123,7 +131,10 @@ jobs:
     name: Python build + test
     needs: bindings-changed
     if: needs.bindings-changed.outputs.os != ''
-    runs-on: ${{ matrix.os }}
+    # matrix.os stays the hosted label, so the check name is unchanged.
+    # The same steps already run on the macos-latest leg. MAC_RUNNER_LABELS
+    # overrides that hosted label when set.
+    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || matrix.os }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
@@ -148,7 +159,9 @@ jobs:
 
   swift:
     name: Swift bindings
-    runs-on: ubuntu-24.04
+    # Ubuntu toolchain: apt-get, sha256sum, and libsyntax_workout_uniffi.so.
+    # LINUX_RUNNER_LABELS moves this job; an unset variable keeps ubuntu-24.04.
+    runs-on: ${{ vars.LINUX_RUNNER_LABELS && fromJSON(vars.LINUX_RUNNER_LABELS) || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -167,7 +180,9 @@ jobs:
     name: iOS XCFramework
     needs: bindings-changed
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.bindings-changed.outputs.bindings == 'true'
-    runs-on: macos-latest
+    # build-xcframework.sh needs Darwin and uses shasum. MAC_RUNNER_LABELS
+    # moves this job; an unset variable keeps macos-latest.
+    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

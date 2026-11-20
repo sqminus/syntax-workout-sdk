@@ -2,9 +2,9 @@
 
 原型在 `syntax-workout-markdown`（`publish = false`）。它不依赖 `syntax-workout-core`，也不把 `.workout.md` 转成 SDK 的 `Workout` / `Node`。转换还没有被证明无损，所以两条模型保持分开。
 
-`MarkdownDocument::format` 返回当前原文。未编辑时与输入字节相同。`AddSet` 只在目标练习的最后一组后面插入一行规范写法。其余字节不动。文件末尾如果没有换行，插入前会先补一个换行，让新组单独成行。
+`MarkdownDocument::format` 返回当前原文。未编辑时与输入字节相同。`AddSet` 只在目标练习的最后一组后面插入一行规范写法。其余字节不动。文件末尾如果没有换行，插入前会先补一个换行，让新组单独成行。`StartWorkout`、`EditSet`、`DeleteSet`、`FinishWorkout` 同样只改目标行，或只插入新行。语义见 `evidence/SYN-N37/commands.md`。
 
-含有下面任一「文件内」构造的文档是只读：`AddSet` 被拒绝，`format` 仍与原文相同。
+含有下面任一「文件内」构造的文档是只读：编辑命令被拒绝，`format` 仍与原文相同。
 
 ## 文件内：保留原文，但不能编辑
 
@@ -28,7 +28,7 @@
 - `Parallel`、`Circuit`、`Custom` 执行方式。现有 TypeScript bridge 在反向转换时会把它们压成顺序练习，并丢掉轮数。
 - 组行没有覆盖的度量：作为度量的配速、心率样本、卡路里、爬升、自定义度量。
 - SDK 强度里的 `PercentOfMax`、`RIR`、`Custom`。`@RPE` 和自重可以读写。
-- 持久化的组 id / node id。语法里没有。`ExerciseRef` 只是这一次解析里的练习下标，`AddSet` 不发明 id。
+- 持久化的组 id / node id。语法里没有。`ExerciseRef` 是这一次解析里的练习下标，组下标是该练习里的下标。编辑命令不发明 id。
 
 ## 刻意不做的格式化
 
@@ -38,7 +38,7 @@
 
 ## 已知的语义歧义
 
-单独的 `30m` 按当前 TypeScript 解析器读成 30 米，不是 30 分钟。`AddSet` 因此拒绝写出读回去会变成距离的时长（例如 `60m`）。时长用 `60s` 或 `1:30` 这种时钟写法。
+单独的 `30m` 按当前 TypeScript 解析器读成 30 米，不是 30 分钟。写入组行的命令因此拒绝写出读回去会变成距离的时长（例如 `60m`）。时长用 `60s` 或 `1:30` 这种时钟写法。
 
 围栏、未识别组行和未知行的原文仍然在 `format` 结果里，只是不能对那个文件调用 `AddSet`。
 

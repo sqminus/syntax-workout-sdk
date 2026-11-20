@@ -8,14 +8,14 @@
 //! [`BoundaryError`] separates three outcomes:
 //! - [`BoundaryError::UnsupportedSyntax`]: the file contains a construct this
 //!   prototype will not edit (`EditError::ReadOnly`).
-//! - [`BoundaryError::Validation`]: the command itself is rejected, including
-//!   commands the prototype does not implement yet.
+//! - [`BoundaryError::Validation`]: the command itself is rejected.
 //! - [`BoundaryError::InternalFailure`]: a Rust panic was caught here. The
 //!   panic does not leave this function.
 //!
-//! Only `AddSet` is implemented. `StartWorkout`, `EditSet`, `DeleteSet`, and
-//! `FinishWorkout` are part of the value enum and return
-//! `command_not_in_prototype`.
+//! `StartWorkout`, `AddSet`, `EditSet`, `DeleteSet`, and `FinishWorkout` are
+//! implemented. A read-only document returns `unsupported_syntax`. A command
+//! that does not apply returns `validation`. Semantics are in
+//! `evidence/SYN-N37/commands.md`.
 
 mod report;
 
@@ -245,28 +245,35 @@ fn apply_command_inner(
     markdown: String,
     command: WorkoutCommand,
 ) -> Result<ApplyResult, BoundaryError> {
-    let add = match command {
+    let mut document = MarkdownDocument::parse(&markdown);
+    let edited = match command {
+        WorkoutCommand::StartWorkout { title, date } => document.start_workout(title, date),
         WorkoutCommand::AddSet {
             exercise_index,
             draft,
-        } => AddSet {
-            exercise: ExerciseRef(usize::try_from(exercise_index).map_err(|_| {
-                BoundaryError::InternalFailure {
-                    message: "exercise index does not fit in usize".into(),
-                }
-            })?),
+        } => document.apply(AddSet {
+            exercise: ExerciseRef(fit_usize(exercise_index, "exercise index")?),
             set: set_draft(draft),
-        },
-        WorkoutCommand::StartWorkout { .. } => {
-            return Err(not_in_prototype("StartWorkout"));
-        }
-        WorkoutCommand::EditSet { .. } => return Err(not_in_prototype("EditSet")),
-        WorkoutCommand::DeleteSet { .. } => return Err(not_in_prototype("DeleteSet")),
-        WorkoutCommand::FinishWorkout => return Err(not_in_prototype("FinishWorkout")),
+        }),
+        WorkoutCommand::EditSet {
+            exercise_index,
+            set_index,
+            draft,
+        } => document.edit_set(
+            ExerciseRef(fit_usize(exercise_index, "exercise index")?),
+            fit_usize(set_index, "set index")?,
+            set_draft(draft),
+        ),
+        WorkoutCommand::DeleteSet {
+            exercise_index,
+            set_index,
+        } => document.delete_set(
+            ExerciseRef(fit_usize(exercise_index, "exercise index")?),
+            fit_usize(set_index, "set index")?,
+        ),
+        WorkoutCommand::FinishWorkout => document.finish_workout(),
     };
-
-    let mut document = MarkdownDocument::parse(&markdown);
-    if let Err(error) = document.apply(add) {
+    if let Err(error) = edited {
         return Err(map_edit_error(error)?);
     }
     let candidate_markdown = document.format().to_string();
@@ -277,11 +284,10 @@ fn apply_command_inner(
     })
 }
 
-fn not_in_prototype(name: &str) -> BoundaryError {
-    BoundaryError::Validation {
-        code: "command_not_in_prototype".into(),
-        message: format!("{name} is not implemented in this prototype; only AddSet is accepted"),
-    }
+fn fit_usize(value: u32, what: &str) -> Result<usize, BoundaryError> {
+    usize::try_from(value).map_err(|_| BoundaryError::InternalFailure {
+        message: format!("{what} does not fit in usize"),
+    })
 }
 
 fn map_edit_error(error: EditError) -> Result<BoundaryError, BoundaryError> {
@@ -301,8 +307,38 @@ fn map_edit_error(error: EditError) -> Result<BoundaryError, BoundaryError> {
                 "unknown exercise index {index}; document has {exercise_count} exercises"
             ),
         }),
+        EditError::UnknownSet {
+            exercise_index,
+            set_index,
+            set_count,
+        } => Ok(BoundaryError::Validation {
+            code: "unknown_set".into(),
+            message: format!(
+                "unknown set index {set_index} on exercise {exercise_index}; that exercise has {set_count} sets"
+            ),
+        }),
         EditError::InvalidSet { reason } => Ok(BoundaryError::Validation {
             code: "invalid_set".into(),
+            message: reason,
+        }),
+        EditError::InvalidHeading { reason } => Ok(BoundaryError::Validation {
+            code: "invalid_heading".into(),
+            message: reason,
+        }),
+        EditError::NotStarted => Ok(BoundaryError::Validation {
+            code: "not_started".into(),
+            message: "FinishWorkout needs a heading or an exercise".into(),
+        }),
+        EditError::AlreadyStarted => Ok(BoundaryError::Validation {
+            code: "already_started".into(),
+            message: "workout already has a heading; StartWorkout does not rewrite it".into(),
+        }),
+        EditError::AlreadyFinished => Ok(BoundaryError::Validation {
+            code: "already_finished".into(),
+            message: "workout is already finished (status: finished)".into(),
+        }),
+        EditError::Rejected { reason } => Ok(BoundaryError::Validation {
+            code: "rejected_write".into(),
             message: reason,
         }),
     }
@@ -627,27 +663,46 @@ mod tests {
             BoundaryError::Validation { ref code, .. } if code == "invalid_set"
         ));
 
-        for command in [
+        let started = apply_command(
+            original.clone(),
             WorkoutCommand::StartWorkout {
                 title: Some("Push Day A".into()),
                 date: Some("2026-02-19".into()),
             },
+        )
+        .unwrap_err();
+        assert!(matches!(
+            started,
+            BoundaryError::Validation { ref code, .. } if code == "already_started"
+        ));
+
+        let bad_set = apply_command(
+            original.clone(),
             WorkoutCommand::EditSet {
                 exercise_index: 0,
-                set_index: 0,
+                set_index: 9,
                 draft: kg_reps(80.0, 5),
             },
-            WorkoutCommand::DeleteSet {
-                exercise_index: 0,
-                set_index: 1,
-            },
-            WorkoutCommand::FinishWorkout,
-        ] {
-            let error = apply_command(original.clone(), command).unwrap_err();
-            assert!(matches!(
-                error,
-                BoundaryError::Validation { ref code, .. } if code == "command_not_in_prototype"
-            ));
-        }
+        )
+        .unwrap_err();
+        assert!(matches!(
+            bad_set,
+            BoundaryError::Validation { ref code, .. } if code == "unknown_set"
+        ));
+
+        let finished = apply_command(original.clone(), WorkoutCommand::FinishWorkout).unwrap();
+        assert!(finished.candidate_markdown.contains("status: finished\n"));
+        assert_eq!(
+            finished
+                .candidate_markdown
+                .replacen("status: finished\n", "", 1),
+            original
+        );
+        let again =
+            apply_command(finished.candidate_markdown, WorkoutCommand::FinishWorkout).unwrap_err();
+        assert!(matches!(
+            again,
+            BoundaryError::Validation { ref code, .. } if code == "already_finished"
+        ));
     }
 }

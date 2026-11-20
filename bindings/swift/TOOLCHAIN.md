@@ -2,14 +2,14 @@
 
 窄的值类型 API，没有 `uniffi::Object`。Swift 拿到的是这次调用返回的记录和枚举。`parse_document` 与 `apply_command` 接收 markdown 字符串，不持有可写的 Rust 文档，也不做文件 I/O。
 
-已实现的操作是 `parse_document` 和 `AddSet`。`StartWorkout`、`EditSet`、`DeleteSet`、`FinishWorkout` 在命令枚举里，调用时返回 `validation` / `command_not_in_prototype`。
+已实现的操作是 `parse_document`、`StartWorkout`、`AddSet`、`EditSet`、`DeleteSet` 和 `FinishWorkout`。命令语义见 `evidence/SYN-N37/commands.md`。
 
 错误只有三种：
 
 | 类型 | 何时 |
 | --- | --- |
-| `unsupported_syntax` | 文档含有本原型不编辑的构造，`AddSet` 被拒绝 |
-| `validation` | 命令本身不成立，或原型还没有实现该命令 |
+| `unsupported_syntax` | 文档含有本原型不编辑的构造，命令被拒绝 |
+| `validation` | 命令本身不成立，例如下标越界、标题不合法、重复开始、重复结束 |
 | `internal_failure` | Rust panic 在边界内被接住。panic hook 被临时换掉，栈不会打到 stderr |
 
 `probe_panic_is_internal` 只给对照测试用，故意 panic，证明进程还在，并且 Swift 收到的是 `internal_failure`。

@@ -1,0 +1,10 @@
+name: release branch only
+on:
+  push:
+    branches: [release]
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest

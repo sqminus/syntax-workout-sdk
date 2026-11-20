@@ -11,6 +11,9 @@ Toolchains are pinned in `rust-toolchain.toml` and `bindings/swift/toolchain.tom
       && .venv/bin/maturin develop && .venv/bin/pytest tests/
     bash bindings/swift/scripts/install-swift.sh && bash bindings/swift/scripts/check.sh
     bash bindings/swift/scripts/build-xcframework.sh   # macOS only
+    python3 .github/scripts/check-ci-lints.py --self-test
+    python3 .github/scripts/check-ci-lints.py
+    python3 .github/scripts/check-artifact-manifest.py --self-test
 
 ## Hard rules
 

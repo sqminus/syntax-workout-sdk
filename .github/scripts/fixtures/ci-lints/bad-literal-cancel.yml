@@ -1,0 +1,10 @@
+name: literal cancel on master push
+on:
+  push:
+    branches: [master]
+concurrency:
+  group: ${{ github.run_id }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest

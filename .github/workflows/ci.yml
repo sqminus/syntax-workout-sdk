@@ -412,11 +412,20 @@ jobs:
     # Forks and an unset MAC_RUNNER_LABELS stay on macos-latest. shasum of the
     # XCFramework still runs here; it is not part of the Linux build.
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'macos-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
+    # pull_request checkouts are refs/pull/N/merge, so github.sha is the merge
+    # commit. Stamp pull_request.head.sha. push and workflow_dispatch stamp
+    # github.sha, which is the commit being published.
+    env:
+      ARTIFACT_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           clean: true
+          # Same SHA the manifest records. The default pull_request ref is the
+          # merge commit, and github.sha is that merge ref.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - name: Use per-run build directories
         run: |
           echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
@@ -427,6 +436,23 @@ jobs:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
       - run: bash bindings/swift/scripts/build-xcframework.sh
+      - name: Refuse publish when the manifest SHA does not match
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${PYTHON:-}" && -x "${PYTHON}" ]]; then
+            py="${PYTHON}"
+          elif [[ "${RUNNER_ENVIRONMENT:-}" == "self-hosted" && "${RUNNER_OS:-}" == "macOS" && -x /opt/homebrew/bin/python3.12 ]]; then
+            py=/opt/homebrew/bin/python3.12
+          elif command -v python3 >/dev/null 2>&1; then
+            py=$(command -v python3)
+          elif [[ -x /opt/homebrew/bin/python3.12 ]]; then
+            py=/opt/homebrew/bin/python3.12
+          else
+            echo "python3 is required to check the artifact manifest" >&2
+            exit 1
+          fi
+          "$py" .github/scripts/check-artifact-manifest.py publish --manifest target/xcframework/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: SyntaxWorkoutFFI-xcframework

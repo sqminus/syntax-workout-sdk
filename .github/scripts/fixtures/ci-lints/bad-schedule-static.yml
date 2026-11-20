@@ -1,0 +1,10 @@
+name: static schedule group
+on:
+  schedule:
+    - cron: "0 0 * * *"
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest

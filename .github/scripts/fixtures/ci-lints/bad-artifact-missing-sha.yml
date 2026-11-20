@@ -1,0 +1,17 @@
+name: artifact publish without a head sha
+on:
+  push:
+    branches: [master]
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ios-xcframework:
+    runs-on: macos-latest
+    steps:
+      - run: bash bindings/swift/scripts/build-xcframework.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SyntaxWorkoutFFI-xcframework
+          path: target/xcframework/SHA256SUMS

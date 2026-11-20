@@ -58,7 +58,7 @@ bash bindings/swift/scripts/build-xcframework.sh
 | --- | --- |
 | `SyntaxWorkoutFFI.xcframework.zip` | `SyntaxWorkoutFFI.xcframework`（`ios-arm64` 与 `ios-arm64-simulator`）以及 `syntax_workout_uniffi.swift` |
 | `syntax_workout_uniffi.swift` | 与 zip 内同一份生成结果，并与 `bindings/swift/generated/syntax_workout_uniffi.swift` 逐字节相同 |
-| `SHA256SUMS` | 第一行 `source_commit: <sha>`，后面两行是 zip 和 Swift 文件的 SHA-256 |
+| `SHA256SUMS` | `head_sha:` 与 `source_commit:`（同一个 40 位 SHA），后面两行是 zip 和 Swift 文件的 SHA-256 |
 
 从一次成功的 CI run 取出 artifact（在 SDK 仓库的 clone 里执行，`<run-id>` 是 `gh run list` 打印的数字）：
 
@@ -69,4 +69,4 @@ unzip SyntaxWorkoutFFI.xcframework.zip
 grep -E '^[0-9a-f]{64}  ' SHA256SUMS | shasum -a 256 -c -
 ```
 
-`source_commit:` 记录编出这份产物的 git commit。工作区有未提交改动时，本地脚本会在 SHA 后加上 `-dirty`；CI 上工作区不干净则脚本直接失败。
+`head_sha:` 是这份产物对应的提交，也是这次 checkout 的提交。`pull_request` 上 checkout 和 `head_sha` 都是 `pull_request.head.sha`，不是 merge ref，也不是 Actions 的 `github.sha`（那是 `refs/pull/N/merge`）。`push` 和 `workflow_dispatch` 上它是该次提交的 `github.sha`。`source_commit:` 与 `head_sha:` 相同，已有的 pin 检查仍读这一行。上传 artifact 之前，发布闸门要求 `head_sha` 等于这次要发布的提交；缺少 SHA、SHA 对不上、或写成 merge ref，都拒绝上传。本地工作区有未提交改动时，两个字段都在 SHA 后加上 `-dirty`；CI 上工作区不干净则脚本直接失败。

@@ -1,0 +1,11 @@
+name: run number is not run id
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.run_number }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest

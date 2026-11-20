@@ -1,0 +1,5 @@
+# github.sha on a pull_request run is the merge ref, not pull_request.head.sha.
+head_sha: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+source_commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  SyntaxWorkoutFFI.xcframework.zip
+0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  syntax_workout_uniffi.swift

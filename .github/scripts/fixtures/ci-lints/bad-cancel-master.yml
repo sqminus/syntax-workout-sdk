@@ -1,0 +1,11 @@
+name: cancel master ref
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest

@@ -1,0 +1,86 @@
+name: CI lints
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Runs on every push and pull request, including docs-only changes.
+# ci.yml path-ignores Markdown, so this workflow is what checks the
+# concurrency group and the XCFramework head SHA expression.
+#
+# A newer pull_request run cancels the in-progress run in this group.
+# Push and workflow_dispatch do not share a group: GitHub cancels a pending
+# run in the same group even when cancel-in-progress is false. A queued
+# master run stays queued.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint workflows
+    # Same runner selection as Swift host compare. Forks and an unset
+    # MAC_RUNNER_LABELS stay on macos-latest. This does not change the
+    # runner label variables.
+    runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'macos-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - name: Install pinned PyYAML
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${RUNNER_ENVIRONMENT:-}" == "self-hosted" && "${RUNNER_OS:-}" == "macOS" ]]; then
+            base=/opt/homebrew/bin/python3.12
+            if [[ ! -x "$base" ]]; then
+              echo "error: self-hosted macOS requires an executable Homebrew Python 3.12 at ${base}." >&2
+              exit 1
+            fi
+          elif command -v python3 >/dev/null 2>&1; then
+            base=python3
+          else
+            echo "python3 is required" >&2
+            exit 1
+          fi
+          venv="${RUNNER_TEMP}/ci-lint-venv"
+          rm -rf "$venv"
+          "$base" -m venv "$venv"
+          "$venv/bin/pip" install --disable-pip-version-check -r .github/requirements-ci-lint.txt
+          "$venv/bin/python" - << 'PY'
+          import pathlib
+          import re
+          import yaml
+
+          text = pathlib.Path(".github/requirements-ci-lint.txt").read_text(encoding="utf-8")
+          match = re.search(r"^PyYAML==(\S+)", text, re.MULTILINE)
+          if not match:
+              raise SystemExit("requirements-ci-lint.txt does not pin PyYAML")
+          want = match.group(1)
+          if yaml.__version__ != want:
+              raise SystemExit(f"PyYAML {yaml.__version__} is not the pinned {want}")
+          print(f"PyYAML {yaml.__version__}")
+          PY
+      - name: Lint workflow concurrency and artifact head SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          py="${RUNNER_TEMP}/ci-lint-venv/bin/python"
+          "$py" .github/scripts/check-ci-lints.py --self-test
+          "$py" .github/scripts/check-ci-lints.py
+          "$py" .github/scripts/check-artifact-manifest.py --self-test
+      - name: Clean per-run workspace
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf "${RUNNER_TEMP}/ci-lint-venv"
+          if [ -d "${GITHUB_WORKSPACE}/.git" ]; then
+            git -C "${GITHUB_WORKSPACE}" clean -ffdx
+            git -C "${GITHUB_WORKSPACE}" reset --hard
+          fi

@@ -1,0 +1,20 @@
+name: merge_commit_sha used as the artifact sha
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ios-xcframework:
+    runs-on: macos-latest
+    env:
+      ARTIFACT_HEAD_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SyntaxWorkoutFFI-xcframework
+          path: target/xcframework/SHA256SUMS

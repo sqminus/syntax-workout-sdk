@@ -26,6 +26,7 @@ pub struct ManifestOptions {
     pub weight_unit: Option<WeightUnit>,
     pub distance_unit: Option<DistUnit>,
     pub keep_source_copy: bool,
+    pub import_cross_source: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,7 +60,7 @@ pub struct ManifestRow {
 }
 
 pub(crate) fn to_bytes(manifest: &Manifest) -> Result<Vec<u8>, serde_json::Error> {
-    let mut bytes = serde_json::to_vec_pretty(manifest)?;
+    let mut bytes = serde_json::to_vec(manifest)?;
     bytes.push(b'\n');
     Ok(bytes)
 }

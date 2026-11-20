@@ -128,6 +128,9 @@ pub struct ImportOptions {
     /// When true (the caller's usual choice), [`crate::plan`] includes a
     /// byte-exact `source.csv` next to the manifest.
     pub keep_source_copy: bool,
+    /// When false (the default), a workout that matches another source's
+    /// name and start time within two minutes is skipped. Set true to import it.
+    pub import_cross_source: bool,
 }
 
 impl ImportOptions {
@@ -137,6 +140,7 @@ impl ImportOptions {
             weight_unit: None,
             distance_unit: None,
             keep_source_copy: true,
+            import_cross_source: false,
         }
     }
 
@@ -149,17 +153,38 @@ impl ImportOptions {
         self.distance_unit = Some(unit);
         self
     }
+
+    pub fn import_cross_source(mut self, yes: bool) -> Self {
+        self.import_cross_source = yes;
+        self
+    }
 }
 
-/// Paths and import ids the app already has. This slice uses `workout_paths`
-/// so a planned file never overwrites an existing one.
+/// Paths and import ids the app already has.
 ///
-/// `import_ids` is accepted and counted on the report. Skip / conflict dedup
-/// is SYN-N40c and does not drop files here.
+/// `workout_paths` keeps a planned file from reusing an existing path.
+/// `import_ids` is `(import_id, sha256 of that workout's markdown)`. A match
+/// with the same sha256 is skipped. A match with a different sha256 is a
+/// conflict and is not overwritten.
+///
+/// `workouts` carries the name, source, and local start used to notice a
+/// cross-source duplicate. When it is empty, only `import_ids` is consulted.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct VaultIndex {
     pub import_ids: Vec<(String, String)>,
     pub workout_paths: Vec<String>,
+    pub workouts: Vec<IndexedWorkout>,
+}
+
+/// One workout already in the vault, used for cross-source duplicate checks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IndexedWorkout {
+    pub import_id: String,
+    pub md_sha256: String,
+    pub source: String,
+    pub name: String,
+    /// `YYYY-MM-DD HH:MM:SS` in the export's wall clock.
+    pub local_wall: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -217,6 +242,19 @@ pub enum ImportWarning {
         wall_time: String,
         workout_name: String,
     },
+    AlreadyImported {
+        import_id: String,
+    },
+    Conflict {
+        import_id: String,
+        existing_sha256: String,
+        new_sha256: String,
+    },
+    CrossSourceDuplicate {
+        import_id: String,
+        existing_import_id: String,
+        name: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -231,8 +269,24 @@ pub struct ImportReport {
     pub md_partial_rows: usize,
     pub warnings: Vec<ImportWarning>,
     /// How many `VaultIndex.import_ids` the caller passed.
-    /// Re-import dedup is SYN-N40c and does not change `files`.
     pub supplied_import_ids: usize,
+    pub already_imported: Vec<String>,
+    pub conflicts: Vec<ImportConflict>,
+    pub cross_source_skipped: Vec<CrossSourceSkip>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportConflict {
+    pub import_id: String,
+    pub existing_sha256: String,
+    pub new_sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrossSourceSkip {
+    pub import_id: String,
+    pub existing_import_id: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -256,6 +310,9 @@ pub struct ImportPreview {
     pub workout_count: usize,
     pub sidecar_only_rows: usize,
     pub md_partial_rows: usize,
+    pub already_imported: usize,
+    pub conflicts: usize,
+    pub cross_source_skipped: usize,
     pub first: Option<PreviewInstant>,
     pub last: Option<PreviewInstant>,
     pub assisted_exercises: Vec<String>,

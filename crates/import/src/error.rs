@@ -14,6 +14,8 @@ pub struct FieldFault {
 pub enum ImportError {
     NotUtf8,
     Empty,
+    /// The file has a recognized header and no data rows.
+    NoWorkoutRows,
     /// A quote opened and never closed. `line` is the line where the record started.
     UnclosedQuote {
         line: usize,
@@ -70,6 +72,7 @@ impl fmt::Display for ImportError {
         match self {
             Self::NotUtf8 => write!(f, "CSV is not valid UTF-8"),
             Self::Empty => write!(f, "CSV is empty"),
+            Self::NoWorkoutRows => write!(f, "CSV has a header but no workout rows"),
             Self::UnclosedQuote { line } => {
                 write!(f, "unclosed quote starting at line {line}")
             }

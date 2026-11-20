@@ -4,8 +4,10 @@
 //! touch the filesystem. [`plan`] returns the markdown, manifest, and optional
 //! source copy the app should write.
 //!
-//! Strong layouts B, C, and D and Hevy are mapped. Re-import dedup, property
-//! tests, and the CLI are SYN-N40c.
+//! Strong layouts B, C, and D and Hevy are mapped. Re-import uses
+//! [`VaultIndex`] to skip matching `import_id`s, report conflicts, and skip
+//! cross-source duplicates unless [`ImportOptions::import_cross_source`] is
+//! set. `syntax-import` is behind the `cli` feature.
 //! The crate does not depend on `syntax-workout-core` and does not change the
 //! `.workout.md` grammar.
 
@@ -14,6 +16,8 @@ mod error;
 mod hash;
 mod manifest;
 mod model;
+#[cfg(test)]
+mod properties;
 mod read;
 mod time;
 
@@ -21,7 +25,7 @@ pub use error::{FieldFault, ImportError};
 pub use manifest::{Manifest, ManifestExercise, ManifestOptions, ManifestRow, ManifestWorkout};
 pub use model::*;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use manifest::IMPORTER_VERSION;
 
@@ -49,18 +53,20 @@ pub fn preview(
     opts: &ImportOptions,
     existing: &VaultIndex,
 ) -> Result<ImportPreview, ImportError> {
-    let _ = existing.import_ids.len();
+    let planned = plan(csv, opts, existing)?;
     let outcome = convert::prepare(csv, opts)?;
     let assisted = assisted_names(&outcome.warnings);
     let first = outcome.workouts.first().map(|built| stamp(&built.norm));
     let last = outcome.workouts.last().map(|built| stamp(&built.norm));
-    let (sidecar_only_rows, md_partial_rows) = counts(&outcome);
     Ok(ImportPreview {
         detected: outcome.detected,
-        warnings: outcome.warnings,
-        workout_count: outcome.workouts.len(),
-        sidecar_only_rows,
-        md_partial_rows,
+        warnings: planned.report.warnings,
+        workout_count: planned.report.workout_count,
+        sidecar_only_rows: planned.report.sidecar_only_rows,
+        md_partial_rows: planned.report.md_partial_rows,
+        already_imported: planned.report.already_imported.len(),
+        conflicts: planned.report.conflicts.len(),
+        cross_source_skipped: planned.report.cross_source_skipped.len(),
         first,
         last,
         assisted_exercises: assisted,
@@ -74,61 +80,109 @@ pub fn plan(
     existing: &VaultIndex,
 ) -> Result<ImportPlan, ImportError> {
     let outcome = convert::prepare(csv, opts)?;
-    let (sidecar_only_rows, md_partial_rows) = counts(&outcome);
+    let known = known_shas(existing);
     let mut used: HashSet<String> = existing.workout_paths.iter().cloned().collect();
     let mut files = Vec::new();
     let mut manifest_workouts = Vec::new();
+    let mut warnings = outcome.warnings.clone();
+    let mut already_imported = Vec::new();
+    let mut conflicts = Vec::new();
+    let mut cross_source_skipped = Vec::new();
+    let mut sidecar_only_rows = 0usize;
+    let mut md_partial_rows = 0usize;
     for built in &outcome.workouts {
+        let id = &built.norm.import_id;
+        let sha = &built.norm.md_sha256;
+        if let Some(existing_sha) = known.get(id) {
+            if existing_sha == sha {
+                already_imported.push(id.clone());
+                warnings.push(ImportWarning::AlreadyImported {
+                    import_id: id.clone(),
+                });
+                continue;
+            }
+            conflicts.push(ImportConflict {
+                import_id: id.clone(),
+                existing_sha256: existing_sha.clone(),
+                new_sha256: sha.clone(),
+            });
+            warnings.push(ImportWarning::Conflict {
+                import_id: id.clone(),
+                existing_sha256: existing_sha.clone(),
+                new_sha256: sha.clone(),
+            });
+            continue;
+        }
+        if let Some(prior) = cross_source_match(built, existing) {
+            warnings.push(ImportWarning::CrossSourceDuplicate {
+                import_id: id.clone(),
+                existing_import_id: prior.import_id.clone(),
+                name: built.norm.workout_name.clone(),
+            });
+            if !opts.import_cross_source {
+                cross_source_skipped.push(CrossSourceSkip {
+                    import_id: id.clone(),
+                    existing_import_id: prior.import_id.clone(),
+                    name: built.norm.workout_name.clone(),
+                });
+                continue;
+            }
+        }
         let path = allocate_path(&built.norm.local_wall, &mut used);
         files.push(PlannedFile {
             relative_path: path.clone(),
             contents: built.markdown.as_bytes().to_vec(),
             kind: FileKind::Workout,
         });
+        sidecar_only_rows += built.norm.sidecar_only_rows();
+        md_partial_rows += built.norm.md_partial_rows();
         manifest_workouts.push(manifest::ManifestWorkout {
-            import_id: built.norm.import_id.clone(),
+            import_id: id.clone(),
             occurrence: built.norm.occurrence,
             md_path: path,
-            md_sha256: built.norm.md_sha256.clone(),
+            md_sha256: sha.clone(),
             tz_warning: built.norm.tz_warning.clone(),
             exercises: convert::manifest_exercises(&built.norm),
         });
     }
-    let manifest = manifest::Manifest {
-        importer_version: IMPORTER_VERSION.to_string(),
-        source: source_label(outcome.detected.layout).to_string(),
-        layout: outcome.detected.layout.as_str().to_string(),
-        delimiter: (outcome.detected.delimiter as char).to_string(),
-        bom: outcome.detected.bom,
-        options: manifest::ManifestOptions {
-            timezone: opts.timezone.clone(),
-            weight_unit: opts.weight_unit,
-            distance_unit: opts.distance_unit,
-            keep_source_copy: opts.keep_source_copy,
-        },
-        source_sha256: outcome.source_sha256.clone(),
-        batch_id: outcome.batch_id.clone(),
-        warnings: outcome.warnings.clone(),
-        sidecar_only_rows,
-        md_partial_rows,
-        workouts: manifest_workouts,
-    };
-    let manifest_bytes =
-        manifest::to_bytes(&manifest).map_err(|err| ImportError::Inconsistent {
-            message: format!("manifest json: {err}"),
-        })?;
-    let batch = format!(".syntax/imports/{}", outcome.batch_id);
-    files.push(PlannedFile {
-        relative_path: format!("{batch}/manifest.json"),
-        contents: manifest_bytes,
-        kind: FileKind::Manifest,
-    });
-    if opts.keep_source_copy {
+    if !manifest_workouts.is_empty() {
+        let manifest = manifest::Manifest {
+            importer_version: IMPORTER_VERSION.to_string(),
+            source: source_label(outcome.detected.layout).to_string(),
+            layout: outcome.detected.layout.as_str().to_string(),
+            delimiter: (outcome.detected.delimiter as char).to_string(),
+            bom: outcome.detected.bom,
+            options: manifest::ManifestOptions {
+                timezone: opts.timezone.clone(),
+                weight_unit: opts.weight_unit,
+                distance_unit: opts.distance_unit,
+                keep_source_copy: opts.keep_source_copy,
+                import_cross_source: opts.import_cross_source,
+            },
+            source_sha256: outcome.source_sha256.clone(),
+            batch_id: outcome.batch_id.clone(),
+            warnings: warnings.clone(),
+            sidecar_only_rows,
+            md_partial_rows,
+            workouts: manifest_workouts,
+        };
+        let manifest_bytes =
+            manifest::to_bytes(&manifest).map_err(|err| ImportError::Inconsistent {
+                message: format!("manifest json: {err}"),
+            })?;
+        let batch = format!(".syntax/imports/{}", outcome.batch_id);
         files.push(PlannedFile {
-            relative_path: format!("{batch}/source.csv"),
-            contents: csv.to_vec(),
-            kind: FileKind::Source,
+            relative_path: format!("{batch}/manifest.json"),
+            contents: manifest_bytes,
+            kind: FileKind::Manifest,
         });
+        if opts.keep_source_copy {
+            files.push(PlannedFile {
+                relative_path: format!("{batch}/source.csv"),
+                contents: csv.to_vec(),
+                kind: FileKind::Source,
+            });
+        }
     }
     Ok(ImportPlan {
         files,
@@ -138,13 +192,55 @@ pub fn plan(
             bom: outcome.detected.bom,
             source_sha256: outcome.source_sha256,
             batch_id: outcome.batch_id,
-            workout_count: outcome.workouts.len(),
+            workout_count: outcome.workouts.len()
+                - already_imported.len()
+                - conflicts.len()
+                - cross_source_skipped.len(),
             sidecar_only_rows,
             md_partial_rows,
-            warnings: outcome.warnings,
+            warnings,
             supplied_import_ids: existing.import_ids.len(),
+            already_imported,
+            conflicts,
+            cross_source_skipped,
         },
     })
+}
+
+fn known_shas(existing: &VaultIndex) -> HashMap<String, String> {
+    let mut known = HashMap::new();
+    for workout in &existing.workouts {
+        known.insert(workout.import_id.clone(), workout.md_sha256.clone());
+    }
+    for (id, sha) in &existing.import_ids {
+        known.insert(id.clone(), sha.clone());
+    }
+    known
+}
+
+fn cross_source_match<'a>(
+    built: &convert::Built,
+    existing: &'a VaultIndex,
+) -> Option<&'a IndexedWorkout> {
+    let source = source_label(built.norm.layout);
+    existing.workouts.iter().find(|prior| {
+        prior.source != source
+            && prior.name == built.norm.workout_name
+            && within_two_minutes(&prior.local_wall, &built.norm.local_wall)
+    })
+}
+
+fn within_two_minutes(left: &str, right: &str) -> bool {
+    if left.len() < 19 || right.len() < 19 || left[..10] != right[..10] {
+        return false;
+    }
+    let seconds = |value: &str| -> i64 {
+        let hour: i64 = value[11..13].parse().unwrap_or(0);
+        let minute: i64 = value[14..16].parse().unwrap_or(0);
+        let second: i64 = value[17..19].parse().unwrap_or(0);
+        hour * 3600 + minute * 60 + second
+    };
+    (seconds(left) - seconds(right)).abs() < 120
 }
 
 /// Rebuild normalized workouts from planned markdown and `manifest.json`.
@@ -192,20 +288,6 @@ pub fn project(plan: &ImportPlan) -> Result<Vec<NormWorkout>, ImportError> {
         )?);
     }
     Ok(workouts)
-}
-
-fn counts(outcome: &convert::Outcome) -> (usize, usize) {
-    let sidecar = outcome
-        .workouts
-        .iter()
-        .map(|built| built.norm.sidecar_only_rows())
-        .sum();
-    let partial = outcome
-        .workouts
-        .iter()
-        .map(|built| built.norm.md_partial_rows())
-        .sum();
-    (sidecar, partial)
 }
 
 fn stamp(workout: &NormWorkout) -> PreviewInstant {

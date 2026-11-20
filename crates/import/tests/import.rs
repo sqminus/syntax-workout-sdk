@@ -1059,6 +1059,36 @@ fn hevy_header_identification_is_independent_of_unit_options() {
 }
 
 #[test]
+fn hevy_unknown_unit_column_is_rejected_by_identify() {
+    let prefix = "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type";
+    let cases = [
+        format!("{prefix},weight_stone,reps,distance_km,duration_seconds,rpe\n"),
+        format!("{prefix},weight_kg,reps,distance_yards,duration_seconds,rpe\n"),
+    ];
+    for header in cases {
+        let err = detect(header.as_bytes()).unwrap_err();
+        assert!(
+            matches!(err, ImportError::UnknownLayout { .. }),
+            "{header}: {err}"
+        );
+    }
+}
+
+#[test]
+fn hevy_header_prefix_is_not_skipped() {
+    let tail = "start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe";
+    let extra_prefix = format!("bonus,title,{tail}\n");
+    let wrong_prefix = format!("session,{tail}\n");
+    for header in [extra_prefix, wrong_prefix] {
+        let err = detect(header.as_bytes()).unwrap_err();
+        assert!(
+            matches!(err, ImportError::UnknownLayout { .. }),
+            "{header}: {err}"
+        );
+    }
+}
+
+#[test]
 fn a_repeated_workout_key_is_rehashed_with_its_occurrence() {
     let csv = b"Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n\
         2024-01-08 06:45:00,Morning,45m,Squat,1,100,5,0,0,,,\n\

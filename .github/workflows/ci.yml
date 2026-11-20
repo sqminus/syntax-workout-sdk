@@ -167,6 +167,7 @@ jobs:
     if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
     runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
     strategy:
+      fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
@@ -210,6 +211,7 @@ jobs:
     if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
     runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
     strategy:
+      fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
@@ -250,6 +252,7 @@ jobs:
     if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
     runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
     strategy:
+      fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:

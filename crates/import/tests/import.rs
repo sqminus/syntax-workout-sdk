@@ -1207,6 +1207,7 @@ fn cross_source_duplicate_is_skipped_unless_requested() {
         source: "strong".into(),
         name: "Morning".into(),
         local_wall: "2024-01-08 06:45:00".into(),
+        md_path: String::new(),
     });
     let skipped = plan(csv, &london(), &index).unwrap();
     assert!(skipped.files.is_empty());

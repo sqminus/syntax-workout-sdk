@@ -167,13 +167,19 @@ impl ImportOptions {
 /// with the same sha256 is skipped. A match with a different sha256 is a
 /// conflict and is not overwritten.
 ///
-/// `workouts` carries the name, source, and local start used to notice a
-/// cross-source duplicate. When it is empty, only `import_ids` is consulted.
+/// `workouts` carries the name, source, local start, and markdown path used to
+/// notice a cross-source duplicate and to rebuild an identical sidecar.
+/// When it is empty, only `import_ids` is consulted.
+///
+/// `existing_files` holds sidecar bytes (`manifest.json`, `source.csv`) keyed
+/// by vault-relative path. A planned sidecar with the same bytes is not a new
+/// file. Different bytes are a conflict.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct VaultIndex {
     pub import_ids: Vec<(String, String)>,
     pub workout_paths: Vec<String>,
     pub workouts: Vec<IndexedWorkout>,
+    pub existing_files: Vec<IndexedFile>,
 }
 
 /// One workout already in the vault, used for cross-source duplicate checks.
@@ -185,6 +191,15 @@ pub struct IndexedWorkout {
     pub name: String,
     /// `YYYY-MM-DD HH:MM:SS` in the export's wall clock.
     pub local_wall: String,
+    /// Vault-relative path of the markdown file, such as `workouts/2024-01-08_064500.workout.md`.
+    pub md_path: String,
+}
+
+/// Bytes of a file that already exists in the vault.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IndexedFile {
+    pub relative_path: String,
+    pub contents: Vec<u8>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

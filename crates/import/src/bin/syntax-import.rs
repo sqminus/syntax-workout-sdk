@@ -6,8 +6,8 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand, ValueEnum};
 use sha2::{Digest, Sha256};
 use syntax_workout_import::{
-    DistUnit, ImportOptions, IndexedWorkout, VaultIndex, WeightUnit, detect, normalize, plan,
-    project,
+    DistUnit, ImportOptions, ImportPlan, IndexedFile, IndexedWorkout, VaultIndex, WeightUnit,
+    detect, normalize, plan, project,
 };
 use syntax_workout_markdown::{Editability, MarkdownDocument};
 
@@ -23,6 +23,9 @@ enum Command {
     /// Print the detected CSV layout.
     Detect { file: PathBuf },
     /// Plan the files an import would write.
+    ///
+    /// `--out` must be a real directory. The command refuses to follow a symlink
+    /// at `--out` itself or at any path inside it.
     Plan {
         file: PathBuf,
         #[arg(long)]
@@ -31,6 +34,7 @@ enum Command {
         weight_unit: Option<MassArg>,
         #[arg(long, value_enum)]
         distance_unit: Option<DistArg>,
+        /// Directory that receives the files. Must not itself be a symlink.
         #[arg(long)]
         out: PathBuf,
         #[arg(long)]
@@ -92,6 +96,10 @@ fn main() -> ExitCode {
                     return ExitCode::from(1);
                 }
             };
+            if let Err(err) = refuse_symlink_out(&out) {
+                eprintln!("{err}");
+                return ExitCode::from(1);
+            }
             let index = match index_vault(&out) {
                 Ok(index) => index,
                 Err(err) => {
@@ -117,28 +125,19 @@ fn main() -> ExitCode {
                             conflict.import_id, conflict.existing_sha256, conflict.new_sha256
                         );
                     }
-                    if !planned.report.conflicts.is_empty() {
-                        return ExitCode::from(1);
-                    }
                     for planned_file in &planned.files {
                         println!("{}", planned_file.relative_path);
                     }
                     if dry_run {
-                        return ExitCode::SUCCESS;
+                        return if planned.report.conflicts.is_empty() {
+                            ExitCode::SUCCESS
+                        } else {
+                            ExitCode::from(1)
+                        };
                     }
-                    for planned_file in &planned.files {
-                        if let Err(err) = reject_symlinks(&out, &planned_file.relative_path) {
-                            eprintln!("{err}");
-                            return ExitCode::from(1);
-                        }
-                    }
-                    for planned_file in &planned.files {
-                        if let Err(err) =
-                            write_new(&out, &planned_file.relative_path, &planned_file.contents)
-                        {
-                            eprintln!("{err}");
-                            return ExitCode::from(1);
-                        }
+                    if let Err(err) = commit_plan(&out, &planned) {
+                        eprintln!("{err}");
+                        return ExitCode::from(1);
                     }
                     ExitCode::SUCCESS
                 }
@@ -247,14 +246,20 @@ fn options(tz: &str, weight: Option<MassArg>, distance: Option<DistArg>) -> Impo
     opts
 }
 
-/// Read `out/workouts/*.workout.md` without following symlinks.
+/// Read workouts and sidecars without following symlinks.
 fn index_vault(out: &Path) -> Result<VaultIndex, String> {
     let mut index = VaultIndex::default();
+    index_workouts(out, &mut index)?;
+    index_sidecars(out, &mut index)?;
+    Ok(index)
+}
+
+fn index_workouts(out: &Path, index: &mut VaultIndex) -> Result<(), String> {
     let workouts = out.join("workouts");
     match fs::symlink_metadata(&workouts) {
-        Ok(meta) if meta.file_type().is_symlink() || !meta.is_dir() => return Ok(index),
+        Ok(meta) if meta.file_type().is_symlink() || !meta.is_dir() => return Ok(()),
         Ok(_) => {}
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(index),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(err) => return Err(format!("{}: {err}", workouts.display())),
     }
     let mut entries = fs::read_dir(&workouts)
@@ -287,7 +292,56 @@ fn index_vault(out: &Path) -> Result<VaultIndex, String> {
             index.workouts.push(workout);
         }
     }
-    Ok(index)
+    Ok(())
+}
+
+fn index_sidecars(out: &Path, index: &mut VaultIndex) -> Result<(), String> {
+    let root = out.join(".syntax");
+    match fs::symlink_metadata(&root) {
+        Ok(meta) if meta.file_type().is_symlink() || !meta.is_dir() => return Ok(()),
+        Ok(_) => {}
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(err) => return Err(format!("{}: {err}", root.display())),
+    }
+    index_tree(out, &root, index)
+}
+
+fn index_tree(vault: &Path, dir: &Path, index: &mut VaultIndex) -> Result<(), String> {
+    let mut entries = fs::read_dir(dir)
+        .map_err(|err| format!("{}: {err}", dir.display()))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|err| format!("{}: {err}", dir.display()))?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let file_type = entry
+            .file_type()
+            .map_err(|err| format!("{}: {err}", entry.path().display()))?;
+        if file_type.is_symlink() {
+            continue;
+        }
+        if file_type.is_dir() {
+            index_tree(vault, &entry.path(), index)?;
+            continue;
+        }
+        if !file_type.is_file() {
+            continue;
+        }
+        let path = entry.path();
+        let relative = path
+            .strip_prefix(vault)
+            .map_err(|_| format!("{} is outside {}", path.display(), vault.display()))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        if !(relative.ends_with("/manifest.json") || relative.ends_with("/source.csv")) {
+            continue;
+        }
+        let contents = fs::read(&path).map_err(|err| format!("{}: {err}", path.display()))?;
+        index.existing_files.push(IndexedFile {
+            relative_path: relative,
+            contents,
+        });
+    }
+    Ok(())
 }
 
 fn index_workout(bytes: &[u8], relative: &str) -> Option<IndexedWorkout> {
@@ -312,6 +366,7 @@ fn index_workout(bytes: &[u8], relative: &str) -> Option<IndexedWorkout> {
             .map(|heading| heading.title)
             .unwrap_or_default(),
         local_wall: local_wall_from_name(file_name).unwrap_or_default(),
+        md_path: relative.to_string(),
     })
 }
 
@@ -346,6 +401,50 @@ fn sha256_hex(bytes: &[u8]) -> String {
         out.push_str(&format!("{byte:02x}"));
     }
     out
+}
+
+fn refuse_symlink_out(out: &Path) -> Result<(), String> {
+    match fs::symlink_metadata(out) {
+        Ok(meta) if meta.file_type().is_symlink() => Err(format!(
+            "refusing to write through symlink {}",
+            out.display()
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Write every planned file, or nothing.
+///
+/// Conflicts are decided before the first `create_new`. An existing target is
+/// also rejected before any byte is written.
+fn commit_plan(out: &Path, planned: &ImportPlan) -> Result<(), String> {
+    if !planned.report.conflicts.is_empty() {
+        return Err("refusing to write because the plan has a conflict".into());
+    }
+    refuse_symlink_out(out)?;
+    match fs::symlink_metadata(out) {
+        Ok(meta) if meta.is_dir() => {}
+        Ok(_) => return Err(format!("{} is not a directory", out.display())),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            fs::create_dir_all(out).map_err(|err| format!("{}: {err}", out.display()))?;
+        }
+        Err(err) => return Err(format!("{}: {err}", out.display())),
+    }
+    for planned_file in &planned.files {
+        reject_symlinks(out, &planned_file.relative_path)?;
+        let path = out.join(&planned_file.relative_path);
+        match fs::symlink_metadata(&path) {
+            Ok(_) => {
+                return Err(format!("{} already exists", path.display()));
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(format!("{}: {err}", path.display())),
+        }
+    }
+    for planned_file in &planned.files {
+        write_new(out, &planned_file.relative_path, &planned_file.contents)?;
+    }
+    Ok(())
 }
 
 fn reject_symlinks(out: &Path, relative: &str) -> Result<(), String> {
@@ -405,4 +504,87 @@ fn create_real_dirs(out: &Path, dir: &Path) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{commit_plan, write_new};
+    use std::fs;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{SystemTime, UNIX_EPOCH};
+    use syntax_workout_import::{
+        FileKind, ImportConflict, ImportPlan, ImportReport, Layout, PlannedFile,
+    };
+
+    fn scratch() -> PathBuf {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("syntax-import-write-{nanos}-{n}"));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn report(conflicts: Vec<ImportConflict>) -> ImportReport {
+        ImportReport {
+            layout: Layout::StrongB,
+            delimiter: b',',
+            bom: false,
+            source_sha256: String::new(),
+            batch_id: String::new(),
+            workout_count: 0,
+            sidecar_only_rows: 0,
+            md_partial_rows: 0,
+            warnings: Vec::new(),
+            supplied_import_ids: 0,
+            already_imported: Vec::new(),
+            conflicts,
+            cross_source_skipped: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn exclusive_write_leaves_an_existing_target_unchanged() {
+        let out = scratch();
+        fs::create_dir_all(out.join("workouts")).unwrap();
+        let path = out.join("workouts/already.workout.md");
+        fs::write(&path, b"keep-me").unwrap();
+        let err = write_new(&out, "workouts/already.workout.md", b"overwrite").unwrap_err();
+        assert!(!err.is_empty());
+        assert_eq!(fs::read(&path).unwrap(), b"keep-me");
+        let _ = fs::remove_dir_all(&out);
+    }
+
+    #[test]
+    fn a_conflict_is_refused_before_any_planned_file_is_written() {
+        let out = scratch();
+        let plan = ImportPlan {
+            files: vec![
+                PlannedFile {
+                    relative_path: "workouts/first.workout.md".into(),
+                    contents: b"new workout".to_vec(),
+                    kind: FileKind::Workout,
+                },
+                PlannedFile {
+                    relative_path: ".syntax/imports/batch/manifest.json".into(),
+                    contents: b"{}\n".to_vec(),
+                    kind: FileKind::Manifest,
+                },
+            ],
+            report: report(vec![ImportConflict {
+                import_id: ".syntax/imports/batch/manifest.json".into(),
+                existing_sha256: "old".into(),
+                new_sha256: "new".into(),
+            }]),
+        };
+        let err = commit_plan(&out, &plan).unwrap_err();
+        assert!(err.contains("conflict"), "{err}");
+        assert!(!out.join("workouts/first.workout.md").exists());
+        assert!(!out.join(".syntax").exists());
+        let _ = fs::remove_dir_all(&out);
+    }
 }

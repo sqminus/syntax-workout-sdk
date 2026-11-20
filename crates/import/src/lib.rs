@@ -84,12 +84,18 @@ pub fn plan(
     let mut used: HashSet<String> = existing.workout_paths.iter().cloned().collect();
     let mut files = Vec::new();
     let mut manifest_workouts = Vec::new();
+    // Sidecar JSON keeps the warnings from parsing. Dedup warnings stay on the
+    // report, so a second plan of the same file can reproduce the first manifest.
+    let manifest_warnings = outcome.warnings.clone();
     let mut warnings = outcome.warnings.clone();
     let mut already_imported = Vec::new();
     let mut conflicts = Vec::new();
+    let mut workout_conflicts = 0usize;
     let mut cross_source_skipped = Vec::new();
     let mut sidecar_only_rows = 0usize;
     let mut md_partial_rows = 0usize;
+    let mut manifest_sidecar_only_rows = 0usize;
+    let mut manifest_md_partial_rows = 0usize;
     for built in &outcome.workouts {
         let id = &built.norm.import_id;
         let sha = &built.norm.md_sha256;
@@ -99,6 +105,11 @@ pub fn plan(
                 warnings.push(ImportWarning::AlreadyImported {
                     import_id: id.clone(),
                 });
+                if let Some(path) = indexed_path(existing, id) {
+                    manifest_sidecar_only_rows += built.norm.sidecar_only_rows();
+                    manifest_md_partial_rows += built.norm.md_partial_rows();
+                    manifest_workouts.push(manifest_workout(built, path.to_string()));
+                }
                 continue;
             }
             conflicts.push(ImportConflict {
@@ -106,6 +117,7 @@ pub fn plan(
                 existing_sha256: existing_sha.clone(),
                 new_sha256: sha.clone(),
             });
+            workout_conflicts += 1;
             warnings.push(ImportWarning::Conflict {
                 import_id: id.clone(),
                 existing_sha256: existing_sha.clone(),
@@ -136,14 +148,9 @@ pub fn plan(
         });
         sidecar_only_rows += built.norm.sidecar_only_rows();
         md_partial_rows += built.norm.md_partial_rows();
-        manifest_workouts.push(manifest::ManifestWorkout {
-            import_id: id.clone(),
-            occurrence: built.norm.occurrence,
-            md_path: path,
-            md_sha256: sha.clone(),
-            tz_warning: built.norm.tz_warning.clone(),
-            exercises: convert::manifest_exercises(&built.norm),
-        });
+        manifest_sidecar_only_rows += built.norm.sidecar_only_rows();
+        manifest_md_partial_rows += built.norm.md_partial_rows();
+        manifest_workouts.push(manifest_workout(built, path));
     }
     if !manifest_workouts.is_empty() {
         let manifest = manifest::Manifest {
@@ -161,9 +168,9 @@ pub fn plan(
             },
             source_sha256: outcome.source_sha256.clone(),
             batch_id: outcome.batch_id.clone(),
-            warnings: warnings.clone(),
-            sidecar_only_rows,
-            md_partial_rows,
+            warnings: manifest_warnings,
+            sidecar_only_rows: manifest_sidecar_only_rows,
+            md_partial_rows: manifest_md_partial_rows,
             workouts: manifest_workouts,
         };
         let manifest_bytes =
@@ -171,17 +178,23 @@ pub fn plan(
                 message: format!("manifest json: {err}"),
             })?;
         let batch = format!(".syntax/imports/{}", outcome.batch_id);
-        files.push(PlannedFile {
-            relative_path: format!("{batch}/manifest.json"),
-            contents: manifest_bytes,
-            kind: FileKind::Manifest,
-        });
+        place_sidecar(
+            &mut files,
+            &mut conflicts,
+            existing,
+            format!("{batch}/manifest.json"),
+            manifest_bytes,
+            FileKind::Manifest,
+        );
         if opts.keep_source_copy {
-            files.push(PlannedFile {
-                relative_path: format!("{batch}/source.csv"),
-                contents: csv.to_vec(),
-                kind: FileKind::Source,
-            });
+            place_sidecar(
+                &mut files,
+                &mut conflicts,
+                existing,
+                format!("{batch}/source.csv"),
+                csv.to_vec(),
+                FileKind::Source,
+            );
         }
     }
     Ok(ImportPlan {
@@ -194,7 +207,7 @@ pub fn plan(
             batch_id: outcome.batch_id,
             workout_count: outcome.workouts.len()
                 - already_imported.len()
-                - conflicts.len()
+                - workout_conflicts
                 - cross_source_skipped.len(),
             sidecar_only_rows,
             md_partial_rows,
@@ -205,6 +218,57 @@ pub fn plan(
             cross_source_skipped,
         },
     })
+}
+
+fn manifest_workout(built: &convert::Built, path: String) -> manifest::ManifestWorkout {
+    manifest::ManifestWorkout {
+        import_id: built.norm.import_id.clone(),
+        occurrence: built.norm.occurrence,
+        md_path: path,
+        md_sha256: built.norm.md_sha256.clone(),
+        tz_warning: built.norm.tz_warning.clone(),
+        exercises: convert::manifest_exercises(&built.norm),
+    }
+}
+
+fn indexed_path<'a>(existing: &'a VaultIndex, import_id: &str) -> Option<&'a str> {
+    existing
+        .workouts
+        .iter()
+        .find(|workout| workout.import_id == import_id && !workout.md_path.is_empty())
+        .map(|workout| workout.md_path.as_str())
+}
+
+/// Drop a sidecar that already matches, or record a conflict when it does not.
+/// A conflicting sidecar stays in `files` so the writer can see it, but the
+/// conflict flag tells the writer to leave every planned file unwritten.
+fn place_sidecar(
+    files: &mut Vec<PlannedFile>,
+    conflicts: &mut Vec<ImportConflict>,
+    existing: &VaultIndex,
+    path: String,
+    contents: Vec<u8>,
+    kind: FileKind,
+) {
+    if let Some(prior) = existing
+        .existing_files
+        .iter()
+        .find(|file| file.relative_path == path)
+    {
+        if prior.contents == contents {
+            return;
+        }
+        conflicts.push(ImportConflict {
+            import_id: path.clone(),
+            existing_sha256: hash::sha256_hex(&prior.contents),
+            new_sha256: hash::sha256_hex(&contents),
+        });
+    }
+    files.push(PlannedFile {
+        relative_path: path,
+        contents,
+        kind,
+    });
 }
 
 fn known_shas(existing: &VaultIndex) -> HashMap<String, String> {

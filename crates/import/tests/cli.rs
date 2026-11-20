@@ -236,3 +236,126 @@ Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,
     );
     let _ = fs::remove_dir_all(&root);
 }
+
+fn mtime(path: &Path) -> SystemTime {
+    fs::metadata(path).unwrap().modified().unwrap()
+}
+
+fn sidecar_paths(out: &Path) -> Vec<PathBuf> {
+    tree(out)
+        .into_iter()
+        .map(|(path, _)| path)
+        .filter(|path| path.ends_with("manifest.json") || path.ends_with("source.csv"))
+        .map(|path| out.join(path))
+        .collect()
+}
+
+#[test]
+fn restoring_a_deleted_workout_rewrites_only_that_file() {
+    let root = scratch();
+    let out = root.join("vault");
+    fs::create_dir(&out).unwrap();
+    let csv = write_csv(&root, TINY_CSV);
+    let first = plan_into(&csv, &out);
+    assert_eq!(
+        first.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let workouts: Vec<_> = tree(&out)
+        .into_iter()
+        .map(|(path, _)| path)
+        .filter(|path| path.ends_with(".workout.md"))
+        .collect();
+    assert_eq!(workouts.len(), 2);
+    let removed = out.join(&workouts[0]);
+    let removed_rel = workouts[0].clone();
+    fs::remove_file(&removed).unwrap();
+    let sidecars: Vec<_> = sidecar_paths(&out)
+        .into_iter()
+        .map(|path| (path.clone(), fs::read(&path).unwrap(), mtime(&path)))
+        .collect();
+    let before = tree(&out);
+
+    let second = plan_into(&csv, &out);
+    let stdout = String::from_utf8_lossy(&second.stdout);
+    let stderr = String::from_utf8_lossy(&second.stderr);
+    assert_eq!(second.status.code(), Some(0), "{stderr}\n{stdout}");
+    assert!(stdout.contains("new files: 1"), "{stdout}");
+    assert!(out.join(&removed_rel).is_file());
+    for (path, bytes, stamp) in &sidecars {
+        assert_eq!(fs::read(path).unwrap(), *bytes);
+        assert_eq!(mtime(path), *stamp);
+    }
+    let mut after = tree(&out);
+    after.retain(|(path, _)| path != &removed_rel);
+    assert_eq!(after, before);
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn an_edited_sidecar_is_a_conflict_and_writes_nothing() {
+    let root = scratch();
+    let out = root.join("vault");
+    fs::create_dir(&out).unwrap();
+    let csv = write_csv(&root, TINY_CSV);
+    let first = plan_into(&csv, &out);
+    assert_eq!(
+        first.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let workout = tree(&out)
+        .into_iter()
+        .find(|(path, _)| path.ends_with(".workout.md"))
+        .unwrap()
+        .0;
+    fs::remove_file(out.join(&workout)).unwrap();
+    let manifest = sidecar_paths(&out)
+        .into_iter()
+        .find(|path| path.ends_with("manifest.json"))
+        .unwrap();
+    let mut edited = fs::read(&manifest).unwrap();
+    edited.extend_from_slice(b"\n");
+    fs::write(&manifest, &edited).unwrap();
+    let source = sidecar_paths(&out)
+        .into_iter()
+        .find(|path| path.ends_with("source.csv"))
+        .unwrap();
+    let source_bytes = fs::read(&source).unwrap();
+    let source_stamp = mtime(&source);
+
+    let second = plan_into(&csv, &out);
+    let stderr = String::from_utf8_lossy(&second.stderr);
+    assert_ne!(second.status.code(), Some(0), "{stderr}");
+    assert!(stderr.contains("conflict"), "{stderr}");
+    assert!(
+        !out.join(&workout).exists(),
+        "a file before the conflict was written"
+    );
+    assert_eq!(fs::read(&manifest).unwrap(), edited);
+    assert_eq!(fs::read(&source).unwrap(), source_bytes);
+    assert_eq!(mtime(&source), source_stamp);
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_symlinked_out_directory_is_refused() {
+    let root = scratch();
+    let real = root.join("real");
+    fs::create_dir(&real).unwrap();
+    let out = root.join("vault");
+    std::os::unix::fs::symlink(&real, &out).unwrap();
+    let csv = write_csv(&root, TINY_CSV);
+    let output = plan_into(&csv, &out);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_ne!(output.status.code(), Some(0), "{stderr}");
+    assert!(stderr.contains("symlink"), "{stderr}");
+    assert!(
+        fs::read_dir(&real).unwrap().next().is_none(),
+        "writes followed a symlink at --out"
+    );
+    let _ = fs::remove_dir_all(&root);
+}

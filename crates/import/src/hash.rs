@@ -24,17 +24,22 @@ fn hex_encode(bytes: &[u8], chars: usize) -> String {
     out
 }
 
-/// `strong-` plus the first 16 hex chars of sha256(`strong` ‖ wall time ‖ name).
+/// `<source>-` plus the first 16 hex chars of sha256(source ‖ wall time ‖ name).
 /// A later non-adjacent copy of the same key appends `#2`, `#3`, … to the input.
-pub(crate) fn import_id(wall_time: &str, workout_name: &str, occurrence: u32) -> String {
+pub(crate) fn import_id(
+    source: &str,
+    wall_time: &str,
+    workout_name: &str,
+    occurrence: u32,
+) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"strong");
+    hasher.update(source.as_bytes());
     hasher.update(wall_time.as_bytes());
     hasher.update(workout_name.as_bytes());
     if occurrence > 1 {
         hasher.update(format!("#{occurrence}").as_bytes());
     }
-    format!("strong-{}", hex_prefix(&hasher.finalize(), 16))
+    format!("{source}-{}", hex_prefix(&hasher.finalize(), 16))
 }
 
 #[cfg(test)]
@@ -43,7 +48,7 @@ mod tests {
 
     #[test]
     fn import_id_concatenates_without_a_separator_and_suffixes_duplicates() {
-        let first = import_id("2024-01-08 06:45:00", "Morning Strength", 1);
+        let first = import_id("strong", "2024-01-08 06:45:00", "Morning Strength", 1);
         let mut hasher = Sha256::new();
         hasher.update(b"strong");
         hasher.update(b"2024-01-08 06:45:00");
@@ -54,7 +59,11 @@ mod tests {
         );
         assert_ne!(
             first,
-            import_id("2024-01-08 06:45:00", "Morning Strength", 2)
+            import_id("strong", "2024-01-08 06:45:00", "Morning Strength", 2)
+        );
+        assert_ne!(
+            first,
+            import_id("hevy", "2024-01-08 06:45:00", "Morning Strength", 1)
         );
         assert_eq!(first.len(), "strong-".len() + 16);
     }

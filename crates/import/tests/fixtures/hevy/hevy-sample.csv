@@ -1,0 +1,108 @@
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Seated Leg Curl (Machine)",,"",0,"warmup",39,10,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Seated Leg Curl (Machine)",,"",1,"warmup",51,6,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Seated Leg Curl (Machine)",,"",2,"normal",78,12,,0,9
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Seated Leg Curl (Machine)",,"",3,"failure",78,10,,0,9.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Squat (Barbell)",,"",0,"warmup",37.5,10,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Squat (Barbell)",,"",1,"warmup",45,6,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Squat (Barbell)",,"",2,"normal",77.5,10,,0,9
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Squat (Barbell)",,"",3,"normal",77.5,9,,0,9.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Squat (Barbell)",,"",4,"failure",77.5,8,,0,9.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Back Extension (Weighted Hyperextension)",,"All sets, lower big hole pressed against forehead",0,"warmup",,10,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Back Extension (Weighted Hyperextension)",,"All sets, lower big hole pressed against forehead",1,"warmup",10,6,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Back Extension (Weighted Hyperextension)",,"All sets, lower big hole pressed against forehead",2,"normal",20,10,,0,8.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Back Extension (Weighted Hyperextension)",,"All sets, lower big hole pressed against forehead",3,"normal",20,10,,0,9
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Back Extension (Weighted Hyperextension)",,"All sets, lower big hole pressed against forehead",4,"failure",20,10,,0,9.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Leg Extension (Machine)",,"",0,"warmup",54,10,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Leg Extension (Machine)",,"",1,"normal",108,12,,0,7.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Leg Extension (Machine)",,"",2,"normal",108,12,,0,8.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Leg Extension (Machine)",,"",3,"failure",108,11,,0,9.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Calf Press (Machine)",,"Lower: all sets 175 next time\nLegs: 170",0,"warmup",88,10,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Calf Press (Machine)",,"Lower: all sets 175 next time\nLegs: 170",1,"normal",175,10,,0,7.5
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Calf Press (Machine)",,"Lower: all sets 175 next time\nLegs: 170",2,"normal",175,10,,0,8
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Calf Press (Machine)",,"Lower: all sets 175 next time\nLegs: 170",3,"failure",170,10,,0,8
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Cable Crunch",,"Last set form could‘ve been better. Next time same weight focus on form",0,"warmup",20,10,,0,6
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Cable Crunch",,"Last set form could‘ve been better. Next time same weight focus on form",1,"normal",40,12,,0,8
+"Lower // Ramp // Strength // 1","15 Sep 2025, 07:48","15 Sep 2025, 09:13","","Cable Crunch",,"Last set form could‘ve been better. Next time same weight focus on form",2,"failure",40,12,,0,10
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Leg Press (Machine)",,"Lower: try 206",0,"warmup",102,10,,0,6
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Leg Press (Machine)",,"Lower: try 206",1,"warmup",125,6,,0,6
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Leg Press (Machine)",,"Lower: try 206",2,"normal",204,12,,0,8.5
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Leg Press (Machine)",,"Lower: try 206",3,"normal",204,12,,0,9
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Leg Press (Machine)",,"Lower: try 206",4,"failure",204,12,,0,9.5
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Seated Leg Curl (Machine)",,"Lower, keep 78\nLegs: work up 2nd set. Keep last @70 as needed",0,"warmup",38,10,,0,6
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Seated Leg Curl (Machine)",,"Lower, keep 78\nLegs: work up 2nd set. Keep last @70 as needed",1,"normal",76,15,,0,9
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Seated Leg Curl (Machine)",,"Lower, keep 78\nLegs: work up 2nd set. Keep last @70 as needed",2,"normal",76,9,,0,9.5
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Seated Leg Curl (Machine)",,"Lower, keep 78\nLegs: work up 2nd set. Keep last @70 as needed",3,"failure",70,13,,0,10
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Lunge (Dumbbell)",,"Focusing on form, keep 16 until good form & depth",0,"warmup",8,10,,0,6
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Lunge (Dumbbell)",,"Focusing on form, keep 16 until good form & depth",1,"normal",16,10,,0,8.5
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Lunge (Dumbbell)",,"Focusing on form, keep 16 until good form & depth",2,"failure",16,8,,0,9
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Leg Extension (Machine)",,"",0,"warmup",52,10,,0,6
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Leg Extension (Machine)",,"",1,"normal",104,15,,0,9
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Leg Extension (Machine)",,"",2,"failure",104,13,,0,10
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Hip Adduction (Machine)",0,"",0,"warmup",37,10,,0,6
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Hip Adduction (Machine)",0,"",1,"normal",74,13,,0,9.5
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Hip Adduction (Machine)",0,"",2,"failure",74,11,,0,10
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Hip Abduction (Machine)",0,"",0,"warmup",30,10,,0,6
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Hip Abduction (Machine)",0,"",1,"normal",58,12,,0,9.5
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Hip Abduction (Machine)",0,"",2,"failure",58,11,,0,9.5
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Calf Press (Machine)",,"Lower: check comment history\nLegs: 170, re-comment",0,"warmup",87,10,,0,6
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Calf Press (Machine)",,"Lower: check comment history\nLegs: 170, re-comment",1,"normal",170,15,,0,9
+"Legs // Ramp // Hypertrophy // 1","11 Sep 2025, 07:49","11 Sep 2025, 08:55","","Calf Press (Machine)",,"Lower: check comment history\nLegs: 170, re-comment",2,"failure",170,14,,0,10
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Lat Pulldown - Close Grip (Cable)",,"",0,"warmup",35,10,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Lat Pulldown - Close Grip (Cable)",,"",1,"warmup",45,6,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Lat Pulldown - Close Grip (Cable)",,"",2,"normal",70,10,,,8.5
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Lat Pulldown - Close Grip (Cable)",,"",3,"failure",70,10,,,10
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Chest Supported Incline Row (Dumbbell)",,"Increase next time (28)",0,"warmup",12,10,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Chest Supported Incline Row (Dumbbell)",,"Increase next time (28)",1,"warmup",16,6,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Chest Supported Incline Row (Dumbbell)",,"Increase next time (28)",2,"normal",26,10,,,8.5
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Chest Supported Incline Row (Dumbbell)",,"Increase next time (28)",3,"normal",26,10,,,9
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Chest Supported Incline Row (Dumbbell)",,"Increase next time (28)",4,"failure",26,10,,,10
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Seated Cable Row - V Grip (Cable)",,"",0,"warmup",35,10,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Seated Cable Row - V Grip (Cable)",,"",1,"normal",72,10,,,9.5
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Seated Cable Row - V Grip (Cable)",,"",2,"failure",70,12,,,9.5
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Reverse Fly Single Arm (Cable)",,"",0,"warmup",4.5,10,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Reverse Fly Single Arm (Cable)",,"",1,"normal",9.5,12,,,8.5
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Reverse Fly Single Arm (Cable)",,"",2,"failure",9.5,12,,,9.5
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Shrug (Dumbbell)",,"",0,"warmup",12,10,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Shrug (Dumbbell)",,"",1,"warmup",16,6,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Shrug (Dumbbell)",,"",2,"normal",26,12,,,9.5
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Shrug (Dumbbell)",,"",3,"failure",26,10,,,10
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Bicep Curl (Cable)",,"Check history and increase (reps?) next time if possible",0,"warmup",12.5,10,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Bicep Curl (Cable)",,"Check history and increase (reps?) next time if possible",1,"normal",25,11,,,9.5
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Bicep Curl (Cable)",,"Check history and increase (reps?) next time if possible",2,"failure",25,8,,,10
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Preacher Curl (Barbell)",,"Check history and increase (reps?) next time if possible",0,"warmup",12.5,10,,,6
+"Pull // Hypertrophy","29 Aug 2025, 11:54","29 Aug 2025, 13:07","","Preacher Curl (Barbell)",,"Check history and increase (reps?) next time if possible",1,"failure",22.5,9,,,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Chest Press (Machine)",,"Münster again, see history for salzbergen",0,"warmup",20,10,,0,6
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Chest Press (Machine)",,"Münster again, see history for salzbergen",1,"warmup",35,6,,0,6
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Chest Press (Machine)",,"Münster again, see history for salzbergen",2,"normal",60,12,,0,7
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Chest Press (Machine)",,"Münster again, see history for salzbergen",3,"normal",65,12,,0,8.5
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Chest Press (Machine)",,"Münster again, see history for salzbergen",4,"failure",65,10,,0,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Shoulder Press (Dumbbell)",,"Münster again, see history for salzbergen",0,"warmup",6,10,,0,6
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Shoulder Press (Dumbbell)",,"Münster again, see history for salzbergen",1,"warmup",8,6,,0,
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Shoulder Press (Dumbbell)",,"Münster again, see history for salzbergen",2,"normal",16,12,,0,9
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Shoulder Press (Dumbbell)",,"Münster again, see history for salzbergen",3,"normal",16,12,,0,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Shoulder Press (Dumbbell)",,"Münster again, see history for salzbergen",4,"failure",16,8,,0,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Bottom-Half Seated Cable Flye",,"Münster again (45kg), see history for salzbergen\nEntered old values. Try to increase in Salzbergen",0,"warmup",7.5,10,,0,6
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Bottom-Half Seated Cable Flye",,"Münster again (45kg), see history for salzbergen\nEntered old values. Try to increase in Salzbergen",1,"normal",12,12,,0,8.5
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Bottom-Half Seated Cable Flye",,"Münster again (45kg), see history for salzbergen\nEntered old values. Try to increase in Salzbergen",2,"normal",10,11,,0,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Bottom-Half Seated Cable Flye",,"Münster again (45kg), see history for salzbergen\nEntered old values. Try to increase in Salzbergen",3,"failure",10,11,,0,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Lateral Raise (Cable)",,"Münster again, see history for salzbergen, re-add comment on upper for next push. \nEntered values from münster. Form suffered last few reps first set",0,"warmup",4,10,,0,6
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Lateral Raise (Cable)",,"Münster again, see history for salzbergen, re-add comment on upper for next push. \nEntered values from münster. Form suffered last few reps first set",1,"normal",7.5,15,,0,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Lateral Raise (Cable)",,"Münster again, see history for salzbergen, re-add comment on upper for next push. \nEntered values from münster. Form suffered last few reps first set",2,"normal",5,15,,0,8.5
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Lateral Raise (Cable)",,"Münster again, see history for salzbergen, re-add comment on upper for next push. \nEntered values from münster. Form suffered last few reps first set",3,"failure",5,15,,0,8.5
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Skullcrusher (Barbell)",,"Münster again, see history for salzbergen",0,"warmup",12.5,10,,0,6
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Skullcrusher (Barbell)",,"Münster again, see history for salzbergen",1,"normal",26,7,,0,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Skullcrusher (Barbell)",,"Münster again, see history for salzbergen",2,"normal",22,11,,0,9
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Skullcrusher (Barbell)",,"Münster again, see history for salzbergen",3,"failure",22,12,,0,10
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Triceps Pressdown",,"Münster again, see history for salzbergen\nLost reps, entered old values for next time\nIncrease reps in salzbergen next time",0,"warmup",7.5,10,,0,6
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Triceps Pressdown",,"Münster again, see history for salzbergen\nLost reps, entered old values for next time\nIncrease reps in salzbergen next time",1,"normal",10.5,17,,0,9
+"Push // Ramp // Hypertrophy // 2","5 Jul 2025, 13:20","5 Jul 2025, 14:38","","Triceps Pressdown",,"Münster again, see history for salzbergen\nLost reps, entered old values for next time\nIncrease reps in salzbergen next time",2,"failure",10,12,,0,10
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Down Wrist Curl",0,"Added dropset for training with grip close to thumb. Next time as well. Keep dumbbell horizontal!",0,"warmup",4,6,,0,6
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Down Wrist Curl",0,"Added dropset for training with grip close to thumb. Next time as well. Keep dumbbell horizontal!",1,"normal",8,12,,0,9
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Down Wrist Curl",0,"Added dropset for training with grip close to thumb. Next time as well. Keep dumbbell horizontal!",2,"normal",8,12,,0,9.5
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Down Wrist Curl",0,"Added dropset for training with grip close to thumb. Next time as well. Keep dumbbell horizontal!",3,"normal",8,12,,0,9.5
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Down Wrist Curl",0,"Added dropset for training with grip close to thumb. Next time as well. Keep dumbbell horizontal!",4,"dropset",4,11,,0,10
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Up Wrist Curl",0,"",0,"warmup",6,6,,0,6
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Up Wrist Curl",0,"",1,"normal",16,10,,0,9.5
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Up Wrist Curl",0,"",2,"normal",14,12,,0,9.5
+"Forearms","3 May 2025, 10:20","3 May 2025, 10:41","","Seated Palms Up Wrist Curl",0,"",3,"normal",14,12,,0,9.5

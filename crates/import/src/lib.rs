@@ -4,8 +4,8 @@
 //! touch the filesystem. [`plan`] returns the markdown, manifest, and optional
 //! source copy the app should write.
 //!
-//! This slice maps Strong layouts B, C, and D. Hevy is recognized and rejected
-//! (SYN-N40b). Re-import dedup, property tests, and the CLI are SYN-N40c.
+//! Strong layouts B, C, and D and Hevy are mapped. Re-import dedup, property
+//! tests, and the CLI are SYN-N40c.
 //! The crate does not depend on `syntax-workout-core` and does not change the
 //! `.workout.md` grammar.
 
@@ -27,14 +27,14 @@ use manifest::IMPORTER_VERSION;
 
 /// Classify a CSV from its header and delimiter.
 ///
-/// Strong B, C, and D return [`Detected`]. Strong A, Hevy, and any other
-/// header return an error and describe why.
+/// Strong B, C, and D and the four Hevy unit-column layouts return [`Detected`].
+/// Strong A and any other header return an error and describe why.
 pub fn detect(csv: &[u8]) -> Result<Detected, ImportError> {
     let table = read::read_table(csv)?;
     convert::identify(&table)
 }
 
-/// Normalized workouts for a Strong B, C, or D file.
+/// Normalized workouts for a Strong B, C, or D file, or a Hevy file.
 pub fn normalize(csv: &[u8], opts: &ImportOptions) -> Result<Vec<NormWorkout>, ImportError> {
     Ok(convert::prepare(csv, opts)?
         .workouts
@@ -79,7 +79,7 @@ pub fn plan(
     let mut files = Vec::new();
     let mut manifest_workouts = Vec::new();
     for built in &outcome.workouts {
-        let path = allocate_path(&built.norm.raw_started_at, &mut used);
+        let path = allocate_path(&built.norm.local_wall, &mut used);
         files.push(PlannedFile {
             relative_path: path.clone(),
             contents: built.markdown.as_bytes().to_vec(),
@@ -96,7 +96,7 @@ pub fn plan(
     }
     let manifest = manifest::Manifest {
         importer_version: IMPORTER_VERSION.to_string(),
-        source: "strong".to_string(),
+        source: source_label(outcome.detected.layout).to_string(),
         layout: outcome.detected.layout.as_str().to_string(),
         delimiter: (outcome.detected.delimiter as char).to_string(),
         bom: outcome.detected.bom,
@@ -227,6 +227,13 @@ fn assisted_names(warnings: &[ImportWarning]) -> Vec<String> {
             _ => None,
         })
         .unwrap_or_default()
+}
+
+fn source_label(layout: Layout) -> &'static str {
+    match layout {
+        Layout::Hevy { .. } => "hevy",
+        _ => "strong",
+    }
 }
 
 fn allocate_path(wall: &str, used: &mut HashSet<String>) -> String {

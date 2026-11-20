@@ -52,6 +52,9 @@ pub struct ManifestRow {
     pub md_partial: bool,
     pub exercise_index: usize,
     pub set_index: Option<usize>,
+    /// Hevy only. `Some(0)` is a real superset; `None` means the cell was empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub superset_id: Option<u32>,
     pub cells: Vec<RawCell>,
 }
 

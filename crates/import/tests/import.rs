@@ -300,7 +300,12 @@ fn assert_markdown_matches(markdown: &str, workout: &NormWorkout) {
         .into_iter()
         .map(|entry| (entry.key, entry.value))
         .collect();
-    assert_eq!(meta.get("source").map(String::as_str), Some("strong"));
+    let source = if workout.import_id.starts_with("hevy-") {
+        "hevy"
+    } else {
+        "strong"
+    };
+    assert_eq!(meta.get("source").map(String::as_str), Some(source));
     assert_eq!(meta.get("import_id"), Some(&workout.import_id));
     assert_eq!(meta.get("started_at"), Some(&workout.started_at));
     assert_eq!(meta.get("timezone"), Some(&workout.timezone));
@@ -564,11 +569,6 @@ fn rejected_inputs_produce_no_files() {
         ),
         ("unclosed", b"Date,Workout Name\n\"abc,def\n".to_vec(), london()),
         ("not-utf8", vec![0xff, 0xfe, b',', b'\n'], london()),
-        (
-            "hevy",
-            b"title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n".to_vec(),
-            london(),
-        ),
     ];
     for (name, csv, opts) in cases {
         let err = plan(&csv, &opts, &VaultIndex::default()).expect_err(name);
@@ -583,13 +583,6 @@ fn rejected_inputs_produce_no_files() {
                     }
                 ));
             }
-            "hevy" => assert!(matches!(
-                err,
-                ImportError::UnsupportedLayout {
-                    layout: "hevy-kg-km",
-                    ..
-                }
-            )),
             "translated" | "extra-column" => {
                 assert!(matches!(err, ImportError::UnknownLayout { .. }))
             }
@@ -792,4 +785,182 @@ Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,
     let projected =
         project(&plan(csv.as_bytes(), &london_units(), &VaultIndex::default()).unwrap()).unwrap();
     assert_eq!(workouts, projected);
+}
+
+fn hevy_fixture(name: &str) -> Vec<u8> {
+    fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/hevy")
+            .join(name),
+    )
+    .unwrap()
+}
+
+#[test]
+fn hevy_kg_samples_round_trip_and_keep_superset_zero() {
+    for name in ["hevy-sample.csv", "hevy-sample-descriptions.csv"] {
+        let csv = hevy_fixture(name);
+        let opts = london();
+        let detected = detect(&csv).unwrap();
+        assert_eq!(
+            detected.layout,
+            syntax_workout_import::Layout::Hevy {
+                weight: WeightUnit::Kg,
+                distance: DistUnit::Km,
+            }
+        );
+        let norm = normalize(&csv, &opts).unwrap();
+        let planned = plan(&csv, &opts, &VaultIndex::default()).unwrap();
+        let mut without_source = planned.clone();
+        without_source
+            .files
+            .retain(|file| file.kind != FileKind::Source);
+        assert_eq!(norm, project(&without_source).unwrap(), "{name}");
+        let source = planned
+            .files
+            .iter()
+            .find(|file| file.kind == FileKind::Source)
+            .unwrap();
+        assert_eq!(source.contents, csv);
+        for file in planned
+            .files
+            .iter()
+            .filter(|file| file.kind == FileKind::Workout)
+        {
+            let text = std::str::from_utf8(&file.contents).unwrap();
+            let workout = norm
+                .iter()
+                .find(|workout| {
+                    file.relative_path
+                        .contains(&file_stamp(&workout.local_wall))
+                })
+                .unwrap_or_else(|| panic!("{name} {}", file.relative_path));
+            assert_markdown_matches(text, workout);
+            assert_eq!(
+                text.lines()
+                    .find(|line| line.starts_with("source:"))
+                    .unwrap(),
+                "source: hevy"
+            );
+            assert!(text.lines().any(|line| line.starts_with("ended_at:")));
+        }
+        let manifest_bytes = &planned
+            .files
+            .iter()
+            .find(|file| file.kind == FileKind::Manifest)
+            .unwrap()
+            .contents;
+        let manifest: syntax_workout_import::Manifest =
+            serde_json::from_slice(manifest_bytes).unwrap();
+        assert!(
+            manifest.workouts.iter().any(|workout| {
+                workout
+                    .exercises
+                    .iter()
+                    .any(|exercise| exercise.rows.iter().any(|row| row.superset_id == Some(0)))
+            }),
+            "{name} should record superset_id 0 as Some(0)"
+        );
+        check_golden(name, &planned);
+    }
+}
+
+#[test]
+fn hevy_block_may_start_at_set_index_one() {
+    let csv = "\
+title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe
+StartAtOne,\"1 Jan 2024, 08:00\",\"1 Jan 2024, 08:20\",,Squat,,note,1,normal,40,5,0,0,
+StartAtOne,\"1 Jan 2024, 08:00\",\"1 Jan 2024, 08:20\",,Squat,,note,2,normal,40,5,0,0,
+";
+    let norm = normalize(csv.as_bytes(), &london()).unwrap();
+    assert_eq!(norm[0].exercises.len(), 1);
+    assert_eq!(norm[0].exercises[0].rows.len(), 2);
+    let planned = plan(csv.as_bytes(), &london(), &VaultIndex::default()).unwrap();
+    let manifest: syntax_workout_import::Manifest = serde_json::from_slice(
+        &planned
+            .files
+            .iter()
+            .find(|file| file.kind == FileKind::Manifest)
+            .unwrap()
+            .contents,
+    )
+    .unwrap();
+    let indexes: Vec<_> = manifest.workouts[0].exercises[0]
+        .rows
+        .iter()
+        .filter_map(|row| {
+            row.cells
+                .iter()
+                .find(|cell| cell.column == "set_index")
+                .map(|cell| cell.raw.as_str())
+        })
+        .collect();
+    assert_eq!(indexes, vec!["1", "2"]);
+    assert_eq!(norm, project(&planned).unwrap());
+}
+
+#[test]
+fn hevy_lb_fixture_rejects_illegal_set_type_then_round_trips_when_legal() {
+    let csv = hevy_fixture("hevy-sample-lbs-synthetic.csv");
+    let detected = detect(&csv).unwrap();
+    assert_eq!(
+        detected.layout,
+        syntax_workout_import::Layout::Hevy {
+            weight: WeightUnit::Lbs,
+            distance: DistUnit::Mi,
+        }
+    );
+    let err = plan(&csv, &london(), &VaultIndex::default()).unwrap_err();
+    assert!(err.produces_no_files());
+    match err {
+        ImportError::InvalidFields { faults } => {
+            assert!(faults.iter().any(|fault| fault.column == "set_type"));
+            assert!(faults.len() >= 3);
+        }
+        other => panic!("{other}"),
+    }
+    let legal = String::from_utf8(csv)
+        .unwrap()
+        .replace("drop_set", "dropset")
+        .replace("garbage", "normal");
+    let norm = normalize(legal.as_bytes(), &london()).unwrap();
+    let planned = plan(legal.as_bytes(), &london(), &VaultIndex::default()).unwrap();
+    assert_eq!(norm, project(&planned).unwrap());
+    let markdown = norm_markdown(&planned);
+    assert!(markdown.contains("135lbs × 8"));
+    assert!(markdown.contains("1mi × 9:00"));
+    assert!(markdown.contains("*warmup*"));
+    for file in planned
+        .files
+        .iter()
+        .filter(|file| file.kind == FileKind::Workout)
+    {
+        let text = std::str::from_utf8(&file.contents).unwrap();
+        let workout = norm
+            .iter()
+            .find(|workout| {
+                file.relative_path
+                    .contains(&file_stamp(&workout.local_wall))
+            })
+            .unwrap();
+        assert_markdown_matches(text, workout);
+    }
+}
+
+#[test]
+fn hevy_rejects_non_english_months() {
+    let header = "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n";
+    for start in [
+        "1 Sept 2024, 10:00",
+        "1 septembre 2024, 10:00",
+        "1 Janvier 2024, 10:00",
+        "01 Jan 2024, 10:00",
+    ] {
+        let csv = format!("{header}\"Lift\",\"{start}\",\"{start}\",,Squat,,,0,normal,20,5,0,0,\n");
+        let err = plan(csv.as_bytes(), &london(), &VaultIndex::default()).unwrap_err();
+        assert!(
+            matches!(err, ImportError::InvalidFields { .. }),
+            "{start}: {err}"
+        );
+    }
 }

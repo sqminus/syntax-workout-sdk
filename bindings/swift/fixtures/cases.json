@@ -150,16 +150,88 @@
     }
   },
   {
-    "name": "start_workout_not_in_prototype",
+    "name": "start_workout_already_started",
     "op": "start_workout",
     "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
     "title": "Push Day A",
     "date": "2026-02-19"
   },
   {
-    "name": "edit_set_not_in_prototype",
+    "name": "start_workout_empty",
+    "op": "start_workout",
+    "markdown": "",
+    "title": "Push",
+    "date": "2026-02-19"
+  },
+  {
+    "name": "start_workout_invalid_date",
+    "op": "start_workout",
+    "markdown": "",
+    "title": "Push",
+    "date": "yesterday"
+  },
+  {
+    "name": "start_workout_unstarted",
+    "op": "start_workout",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n37/unstarted-strength.workout.md",
+    "title": "Strength",
+    "date": "2026-06-06"
+  },
+  {
+    "name": "edit_set_strength",
     "op": "edit_set",
     "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 0,
+    "set_index": 1,
+    "set": {
+      "weight": 82.5,
+      "unit": "kg",
+      "reps": 5,
+      "rpe": 8.5,
+      "note": "felt strong"
+    }
+  },
+  {
+    "name": "edit_set_hybrid",
+    "op": "edit_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n29/hybrid-half-sim.workout.md",
+    "exercise_index": 2,
+    "set_index": 0,
+    "set": {
+      "distance": "50m",
+      "duration": "2:40",
+      "weight": 160,
+      "unit": "kg"
+    }
+  },
+  {
+    "name": "edit_set_unknown_exercise",
+    "op": "edit_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 9,
+    "set_index": 0,
+    "set": {
+      "weight": 80,
+      "unit": "kg",
+      "reps": 5
+    }
+  },
+  {
+    "name": "edit_set_bad_index",
+    "op": "edit_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 0,
+    "set_index": 9,
+    "set": {
+      "weight": 80,
+      "unit": "kg",
+      "reps": 5
+    }
+  },
+  {
+    "name": "edit_set_unsupported_streams",
+    "op": "edit_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/run-with-streams.workout.md",
     "exercise_index": 0,
     "set_index": 0,
     "set": {
@@ -169,16 +241,57 @@
     }
   },
   {
-    "name": "delete_set_not_in_prototype",
+    "name": "delete_set_strength",
     "op": "delete_set",
     "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
     "exercise_index": 0,
     "set_index": 1
   },
   {
-    "name": "finish_workout_not_in_prototype",
+    "name": "delete_set_hybrid",
+    "op": "delete_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n29/hybrid-half-sim.workout.md",
+    "exercise_index": 2,
+    "set_index": 1
+  },
+  {
+    "name": "delete_set_bad_index",
+    "op": "delete_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 0,
+    "set_index": 9
+  },
+  {
+    "name": "delete_set_unknown_exercise",
+    "op": "delete_set",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md",
+    "exercise_index": 9,
+    "set_index": 0
+  },
+  {
+    "name": "finish_workout_strength",
     "op": "finish_workout",
     "markdown_file": "crates/markdown/tests/fixtures/syn-n05/push-day.workout.md"
+  },
+  {
+    "name": "finish_workout_hybrid",
+    "op": "finish_workout",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n29/hybrid-half-sim.workout.md"
+  },
+  {
+    "name": "finish_workout_already",
+    "op": "finish_workout",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n37/finished-strength.workout.md"
+  },
+  {
+    "name": "finish_workout_empty",
+    "op": "finish_workout",
+    "markdown": ""
+  },
+  {
+    "name": "finish_workout_unsupported",
+    "op": "finish_workout",
+    "markdown_file": "crates/markdown/tests/fixtures/syn-n05/run-with-streams.workout.md"
   },
   {
     "name": "panic_stays_inside_boundary",

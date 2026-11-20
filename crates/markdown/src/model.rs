@@ -77,7 +77,7 @@ pub static UNPRESERVED: &[UnpreservedNote] = &[
     },
     UnpreservedNote {
         id: "set-identity",
-        reason: "The grammar has no set id. ExerciseRef is the index in this parse of this source, not a persisted id, and AddSet does not invent one.",
+        reason: "The grammar has no set id. ExerciseRef is the exercise index in this parse of this source, and a set is the index within that exercise. StartWorkout, AddSet, EditSet, DeleteSet, and FinishWorkout do not invent an id.",
     },
     UnpreservedNote {
         id: "formatter-normalization",

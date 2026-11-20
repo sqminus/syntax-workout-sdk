@@ -558,16 +558,58 @@ mod tests {
         assert_eq!(invalid["kind"], "validation");
         assert_eq!(invalid["code"], "invalid_set");
 
-        for name in [
-            "start_workout_not_in_prototype",
-            "edit_set_not_in_prototype",
-            "delete_set_not_in_prototype",
-            "finish_workout_not_in_prototype",
-        ] {
-            let command = case(&parsed, name);
-            assert_eq!(command["kind"], "validation");
-            assert_eq!(command["code"], "command_not_in_prototype");
-        }
+        let started = case(&parsed, "start_workout_already_started");
+        assert_eq!(started["kind"], "validation");
+        assert_eq!(started["code"], "already_started");
+
+        let started_empty = case(&parsed, "start_workout_empty");
+        assert_eq!(started_empty["status"], "ok");
+        assert_eq!(
+            started_empty["candidate_markdown"].as_str().unwrap(),
+            "# 2026-02-19 Push\n"
+        );
+        assert_eq!(started_empty["heading"]["date"], "2026-02-19");
+        assert_eq!(started_empty["heading"]["title"], "Push");
+
+        let edited = case(&parsed, "edit_set_strength");
+        let edited_text = edited["candidate_markdown"].as_str().unwrap();
+        let edited_line = "- 82.5kg × 5 @RPE8.5 \"felt strong\"\n";
+        assert_eq!(
+            edited_text.replacen(edited_line, "- 80kg × 5 @RPE8 \"felt strong\"\n", 1),
+            original
+        );
+        assert_eq!(
+            edited["exercises"][0]["sets"][1]["raw"],
+            "82.5kg × 5 @RPE8.5 \"felt strong\""
+        );
+
+        let bad_set = case(&parsed, "edit_set_bad_index");
+        assert_eq!(bad_set["kind"], "validation");
+        assert_eq!(bad_set["code"], "unknown_set");
+
+        let deleted = case(&parsed, "delete_set_strength");
+        assert_eq!(
+            original.replacen("- 80kg × 5 @RPE8 \"felt strong\"\n", "", 1),
+            deleted["candidate_markdown"].as_str().unwrap()
+        );
+        assert_eq!(deleted["exercises"][0]["sets"].as_array().unwrap().len(), 2);
+
+        let finished = case(&parsed, "finish_workout_strength");
+        let finished_text = finished["candidate_markdown"].as_str().unwrap();
+        assert_eq!(
+            finished_text.replacen("status: finished\n", "", 1),
+            original
+        );
+        assert_eq!(finished["metadata"].as_array().unwrap().len(), 4);
+        assert_eq!(finished["metadata"][3]["key"], "status");
+        assert_eq!(finished["metadata"][3]["value"], "finished");
+
+        let already = case(&parsed, "finish_workout_already");
+        assert_eq!(already["kind"], "validation");
+        assert_eq!(already["code"], "already_finished");
+
+        let unsupported = case(&parsed, "edit_set_unsupported_streams");
+        assert_eq!(unsupported["kind"], "unsupported_syntax");
 
         let panic_case = case(&parsed, "panic_stays_inside_boundary");
         assert_eq!(panic_case["kind"], "internal_failure");
@@ -624,5 +666,20 @@ mod tests {
             json!(f64_bits(160.0))
         );
         assert_eq!(added["exercises"][2]["sets"][0]["raw"], "50m × 2:40 @152kg");
+
+        let edited_hybrid = case(&parsed, "edit_set_hybrid");
+        let hybrid_text = edited_hybrid["candidate_markdown"].as_str().unwrap();
+        assert_eq!(
+            hybrid_text.replacen("- 50m × 2:40 @160kg\n", "- 50m × 2:40 @152kg\n", 1),
+            hybrid["formatted"].as_str().unwrap()
+        );
+        assert_eq!(
+            edited_hybrid["exercises"][2]["sets"][0]["body"]["load"]["weight"],
+            json!(f64_bits(160.0))
+        );
+        assert_eq!(
+            edited_hybrid["exercises"][2]["sets"][1]["raw"],
+            "50m × 2:40 @152kg @RPE8 *warmup* \"opener\""
+        );
     }
 }

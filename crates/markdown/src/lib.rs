@@ -6,7 +6,10 @@
 //!
 //! [`MarkdownDocument::format`] returns the current source. Parsing a file
 //! and formatting it without an edit is byte-identical. [`AddSet`] inserts
-//! one canonical set line. A distance × time set may include one trailing
+//! one canonical set line. [`MarkdownDocument::edit_set`] replaces one set
+//! line, [`MarkdownDocument::delete_set`] removes one, [`MarkdownDocument::start_workout`]
+//! inserts a heading, and [`MarkdownDocument::finish_workout`] writes
+//! `status: finished`. A distance × time set may include one trailing
 //! `@<number>kg` or `@<number>lbs`. A document that contains a construct
 //! listed in [`UNPRESERVED`] is read-only: the command is rejected and the
 //! text stays byte-identical.

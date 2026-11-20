@@ -1,7 +1,7 @@
 use crate::grammar::{canonical_distance, format_num, is_duration_token, parse_set_body};
 use crate::model::{
     BlockKind, Diagnostic, Editability, ExerciseRef, MarkdownDocument, MassUnit, ParsedSet,
-    SetBody, SetUnit,
+    SetBody, SetUnit, Span,
 };
 
 /// One new set, addressed by the exercise index in this parse of this source.
@@ -120,14 +120,133 @@ impl SetDraft {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EditError {
-    ReadOnly { diagnostics: Vec<Diagnostic> },
-    UnknownExercise { index: usize, exercise_count: usize },
-    InvalidSet { reason: String },
+    ReadOnly {
+        diagnostics: Vec<Diagnostic>,
+    },
+    UnknownExercise {
+        index: usize,
+        exercise_count: usize,
+    },
+    /// `set_index` is not a set of that exercise in this parse.
+    UnknownSet {
+        exercise_index: usize,
+        set_index: usize,
+        set_count: usize,
+    },
+    InvalidSet {
+        reason: String,
+    },
+    InvalidHeading {
+        reason: String,
+    },
+    /// `FinishWorkout` on a document with no heading and no exercise.
+    NotStarted,
+    /// `StartWorkout` when a heading is already present. The heading is not rewritten.
+    AlreadyStarted,
+    /// A metadata `status` whose value is `finished`, compared case-insensitively.
+    AlreadyFinished,
+    /// The write was built, then the reparse was read-only, so the source was left unchanged.
+    Rejected {
+        reason: String,
+    },
 }
 
 impl MarkdownDocument {
     pub fn apply(&mut self, command: AddSet) -> Result<(), EditError> {
         apply_add_set(self, command)
+    }
+
+    /// Insert `# {date} {title}` at byte 0 when the document has no heading.
+    ///
+    /// One new line is inserted and the rest of the source is unchanged. An
+    /// existing heading is `AlreadyStarted` and is not rewritten.
+    pub fn start_workout(
+        &mut self,
+        title: Option<String>,
+        date: Option<String>,
+    ) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        if self.heading().is_some() {
+            return Err(EditError::AlreadyStarted);
+        }
+        let date = normalize_date(date)?;
+        let title = normalize_title(title)?;
+        if date.is_none() && title.is_none() {
+            return Err(EditError::InvalidHeading {
+                reason: "StartWorkout needs a date or a title".into(),
+            });
+        }
+        let line = match (date.as_deref(), title.as_deref()) {
+            (Some(date), Some(title)) => format!("# {date} {title}"),
+            (Some(date), None) => format!("# {date}"),
+            (None, Some(title)) => format!("# {title}"),
+            (None, None) => unreachable!("date and title were both checked"),
+        };
+        let next = insert_line(&self.source, 0, &line);
+        let parsed = parse_committed(&next)?;
+        let written = parsed.heading().ok_or_else(|| EditError::InvalidHeading {
+            reason: "StartWorkout did not produce a heading".into(),
+        })?;
+        let expected = MarkdownDocument::parse(&format!("{line}\n"))
+            .heading()
+            .ok_or_else(|| EditError::InvalidHeading {
+                reason: "heading line does not parse".into(),
+            })?;
+        if written.date != expected.date || written.title != expected.title {
+            return Err(EditError::InvalidHeading {
+                reason: "written heading would not read back as requested".into(),
+            });
+        }
+        *self = parsed;
+        Ok(())
+    }
+
+    /// Replace the body of one set line. The `- ` marker, its indentation, and
+    /// the line ending stay. Every other line stays byte-identical.
+    pub fn edit_set(
+        &mut self,
+        exercise: ExerciseRef,
+        set_index: usize,
+        set: SetDraft,
+    ) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        let span = locate_set(self, exercise, set_index)?;
+        let line = format_set(&set)?;
+        let next = replace_set_body(&self.source, span, &line);
+        *self = parse_set_write(&next)?;
+        Ok(())
+    }
+
+    /// Remove one set line, including its line ending. The exercise heading
+    /// stays. Every other line stays byte-identical.
+    pub fn delete_set(&mut self, exercise: ExerciseRef, set_index: usize) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        let span = locate_set(self, exercise, set_index)?;
+        let next = delete_span(&self.source, span);
+        *self = parse_committed(&next)?;
+        Ok(())
+    }
+
+    /// Mark the workout finished by writing the metadata line `status: finished`.
+    ///
+    /// The line is inserted after the last metadata line, or after the heading
+    /// when there is no metadata. An existing `status` line that is not already
+    /// finished is replaced in full. A second finish is `AlreadyFinished`.
+    /// Finishing does not make the document read-only.
+    pub fn finish_workout(&mut self) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        let next = match finish_plan(self)? {
+            FinishPlan::Replace(span) => replace_line_text(&self.source, span, "status: finished"),
+            FinishPlan::Insert(at) => insert_line(&self.source, at, "status: finished"),
+        };
+        let parsed = parse_committed(&next)?;
+        if !status_is_finished(&parsed) {
+            return Err(EditError::Rejected {
+                reason: "FinishWorkout did not read back as status: finished".into(),
+            });
+        }
+        *self = parsed;
+        Ok(())
     }
 }
 
@@ -205,6 +324,258 @@ fn preferred_newline(source: &str) -> &'static str {
     } else {
         "\n"
     }
+}
+
+fn ensure_editable(doc: &MarkdownDocument) -> Result<(), EditError> {
+    if let Editability::ReadOnly { diagnostics } = &doc.editability {
+        Err(EditError::ReadOnly {
+            diagnostics: diagnostics.clone(),
+        })
+    } else {
+        Ok(())
+    }
+}
+
+fn locate_set(
+    doc: &MarkdownDocument,
+    exercise: ExerciseRef,
+    set_index: usize,
+) -> Result<Span, EditError> {
+    let mut seen_exercises = 0usize;
+    let mut in_target = false;
+    let mut seen_sets = 0usize;
+    for block in &doc.blocks {
+        match &block.kind {
+            BlockKind::Exercise { .. } => {
+                if in_target {
+                    return Err(unknown_set(exercise.0, set_index, seen_sets));
+                }
+                if seen_exercises == exercise.0 {
+                    in_target = true;
+                }
+                seen_exercises += 1;
+            }
+            BlockKind::Set { .. } if in_target => {
+                if seen_sets == set_index {
+                    return Ok(block.span);
+                }
+                seen_sets += 1;
+            }
+            _ => {}
+        }
+    }
+    if in_target {
+        Err(unknown_set(exercise.0, set_index, seen_sets))
+    } else {
+        Err(EditError::UnknownExercise {
+            index: exercise.0,
+            exercise_count: seen_exercises,
+        })
+    }
+}
+
+fn unknown_set(exercise_index: usize, set_index: usize, set_count: usize) -> EditError {
+    EditError::UnknownSet {
+        exercise_index,
+        set_index,
+        set_count,
+    }
+}
+
+enum FinishPlan {
+    Replace(Span),
+    Insert(usize),
+}
+
+fn finish_plan(doc: &MarkdownDocument) -> Result<FinishPlan, EditError> {
+    let mut status: Option<(Span, String)> = None;
+    let mut last_metadata_end: Option<usize> = None;
+    let mut heading_end: Option<usize> = None;
+    let mut saw_exercise = false;
+    let mut saw_heading = false;
+    for block in &doc.blocks {
+        match &block.kind {
+            BlockKind::Heading { .. } => {
+                saw_heading = true;
+                if heading_end.is_none() {
+                    heading_end = Some(block.span.end);
+                }
+            }
+            BlockKind::Metadata { key, value } if key.eq_ignore_ascii_case("status") => {
+                if status.is_none() {
+                    status = Some((block.span, value.clone()));
+                }
+                if !saw_exercise {
+                    last_metadata_end = Some(block.span.end);
+                }
+            }
+            BlockKind::Metadata { .. } if !saw_exercise => {
+                last_metadata_end = Some(block.span.end);
+            }
+            BlockKind::Exercise { .. } => saw_exercise = true,
+            _ => {}
+        }
+    }
+    if let Some((span, value)) = status {
+        if value.eq_ignore_ascii_case("finished") {
+            return Err(EditError::AlreadyFinished);
+        }
+        if !saw_heading && !saw_exercise {
+            return Err(EditError::NotStarted);
+        }
+        return Ok(FinishPlan::Replace(span));
+    }
+    if !saw_heading && !saw_exercise {
+        return Err(EditError::NotStarted);
+    }
+    Ok(FinishPlan::Insert(
+        last_metadata_end.or(heading_end).unwrap_or(0),
+    ))
+}
+
+fn status_is_finished(doc: &MarkdownDocument) -> bool {
+    doc.metadata().iter().any(|entry| {
+        entry.key.eq_ignore_ascii_case("status") && entry.value.eq_ignore_ascii_case("finished")
+    })
+}
+
+fn normalize_date(date: Option<String>) -> Result<Option<String>, EditError> {
+    let Some(date) = date else {
+        return Ok(None);
+    };
+    let date = date.trim();
+    if date.is_empty() {
+        return Ok(None);
+    }
+    // Same 10-character pattern as the heading parser, not a calendar check.
+    if !is_iso_date(date) {
+        return Err(EditError::InvalidHeading {
+            reason: "date must be YYYY-MM-DD".into(),
+        });
+    }
+    Ok(Some(date.to_string()))
+}
+
+fn normalize_title(title: Option<String>) -> Result<Option<String>, EditError> {
+    let Some(title) = title else {
+        return Ok(None);
+    };
+    let title = title.trim();
+    if title.is_empty() {
+        return Ok(None);
+    }
+    if title.chars().any(char::is_control) {
+        return Err(EditError::InvalidHeading {
+            reason: "title must be a single line".into(),
+        });
+    }
+    Ok(Some(title.to_string()))
+}
+
+fn is_iso_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    bytes.len() == 10
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && bytes[..4].iter().all(u8::is_ascii_digit)
+        && bytes[5..7].iter().all(u8::is_ascii_digit)
+        && bytes[8..10].iter().all(u8::is_ascii_digit)
+}
+
+fn insert_line(source: &str, at: usize, line: &str) -> String {
+    let newline = preferred_newline(source);
+    let mut next = String::with_capacity(source.len() + line.len() + newline.len() * 2);
+    next.push_str(&source[..at]);
+    if at > 0 && !source[..at].ends_with(['\n', '\r']) {
+        next.push_str(newline);
+    }
+    next.push_str(line);
+    next.push_str(newline);
+    next.push_str(&source[at..]);
+    next
+}
+
+fn replace_line_text(source: &str, span: Span, text: &str) -> String {
+    let text_end = line_content_end(source, span);
+    let mut next = String::with_capacity(source.len() + text.len());
+    next.push_str(&source[..span.start]);
+    next.push_str(text);
+    next.push_str(&source[text_end..]);
+    next
+}
+
+fn replace_set_body(source: &str, span: Span, body: &str) -> String {
+    let text_end = line_content_end(source, span);
+    let line = &source[span.start..text_end];
+    let prefix = set_marker_prefix_len(line);
+    let mut next = String::with_capacity(source.len() + body.len());
+    next.push_str(&source[..span.start + prefix]);
+    next.push_str(body);
+    next.push_str(&source[text_end..]);
+    next
+}
+
+fn set_marker_prefix_len(line: &str) -> usize {
+    let trimmed = line.trim_start();
+    let indent = line.len() - trimmed.len();
+    debug_assert!(
+        trimmed.starts_with("- "),
+        "set line did not keep the '- ' marker"
+    );
+    indent + 2
+}
+
+fn line_content_end(source: &str, span: Span) -> usize {
+    let bytes = source.as_bytes();
+    let mut end = span.end;
+    if end > span.start && bytes[end - 1] == b'\n' {
+        end -= 1;
+    }
+    if end > span.start && bytes[end - 1] == b'\r' {
+        end -= 1;
+    }
+    end
+}
+
+fn delete_span(source: &str, span: Span) -> String {
+    let mut next = String::with_capacity(source.len() - (span.end - span.start));
+    next.push_str(&source[..span.start]);
+    next.push_str(&source[span.end..]);
+    next
+}
+
+fn parse_committed(next: &str) -> Result<MarkdownDocument, EditError> {
+    let parsed = MarkdownDocument::parse(next);
+    if let Editability::ReadOnly { diagnostics } = &parsed.editability {
+        return Err(EditError::Rejected {
+            reason: format!(
+                "edit did not leave the document editable: {}",
+                diagnostics
+                    .iter()
+                    .map(|diagnostic| diagnostic.message.as_str())
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            ),
+        });
+    }
+    Ok(parsed)
+}
+
+fn parse_set_write(next: &str) -> Result<MarkdownDocument, EditError> {
+    let parsed = MarkdownDocument::parse(next);
+    if let Editability::ReadOnly { diagnostics } = &parsed.editability {
+        return Err(EditError::InvalidSet {
+            reason: format!(
+                "written set did not leave the document editable: {}",
+                diagnostics
+                    .iter()
+                    .map(|diagnostic| diagnostic.message.as_str())
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            ),
+        });
+    }
+    Ok(parsed)
 }
 
 fn format_set(draft: &SetDraft) -> Result<String, EditError> {

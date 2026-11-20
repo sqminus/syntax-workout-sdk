@@ -38,6 +38,14 @@ concurrency:
 # Swift host compare always runs the golden diff and the jsonl compare on macOS.
 # This workflow has no windows leg. publish.yml still uses windows-latest for
 # Build native (x86_64-pc-windows-msvc); that hosted runner needs a Captain decision.
+#
+# actions/setup-python stays on every github-hosted runner, including
+# ubuntu-latest, macos-latest, and fork / pull_request_target. The self-hosted
+# Mac (runner.environment == 'self-hosted' and runner.os == 'macOS') cannot run
+# that action: it mkdir's /Users/runner and its darwin installer runs
+# `sudo installer -pkg`. Those legs use /opt/homebrew/bin/python3.12 (3.12.x)
+# and a per-run venv under RUNNER_TEMP. A self-hosted Linux leg keeps
+# setup-python; /opt/homebrew is the Mac interpreter.
 
 jobs:
   bindings-changed:
@@ -180,7 +188,8 @@ jobs:
           echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
           echo "NPM_CONFIG_CACHE=${RUNNER_TEMP}/npm-cache" >> "$GITHUB_ENV"
           echo "PIP_CACHE_DIR=${RUNNER_TEMP}/pip-cache" >> "$GITHUB_ENV"
-      # The Mac ci user has no rustup or uv. Install pinned Rust 1.100.0, Python 3.12, and Node 22.
+      # The Mac ci user has no rustup or uv. Install pinned Rust 1.100.0 and Node 22.
+      # Python 3.12 is setup-python on hosted runners and Homebrew on the self-hosted Mac.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -188,8 +197,40 @@ jobs:
       # macOS runners expose Python 3.14. PyO3 0.23 rejects anything newer than 3.13,
       # and `cargo test --workspace` builds the Python binding.
       - uses: actions/setup-python@v5
+        if: runner.environment != 'self-hosted' || runner.os != 'macOS'
         with:
           python-version: "3.12"
+      - name: Use Homebrew Python 3.12
+        if: runner.environment == 'self-hosted' && runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          py=/opt/homebrew/bin/python3.12
+          if [[ ! -f "$py" || ! -x "$py" ]]; then
+            echo "error: self-hosted macOS requires an executable Homebrew Python 3.12 at ${py}." >&2
+            exit 1
+          fi
+          if ! version="$("$py" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"; then
+            echo "error: ${py} did not run as Python 3.12." >&2
+            exit 1
+          fi
+          if [[ "$version" != "3.12" ]]; then
+            echo "error: ${py} must be Python 3.12.x, found ${version}." >&2
+            exit 1
+          fi
+          venv="${RUNNER_TEMP}/python3.12-venv"
+          rm -rf "$venv"
+          "$py" -m venv "$venv"
+          if [[ ! -x "${venv}/bin/python" ]]; then
+            echo "error: failed to create a Python 3.12 venv at ${venv}." >&2
+            exit 1
+          fi
+          # Same contract as actions/setup-python: pythonLocation is the prefix,
+          # and ${pythonLocation}/bin is prepended to PATH. Later steps use
+          # ${pythonLocation}/bin/python and python/python3 on PATH.
+          echo "pythonLocation=${venv}" >> "$GITHUB_ENV"
+          echo "${venv}/bin" >> "$GITHUB_PATH"
+          echo "Homebrew Python ${version} venv: ${venv}"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -203,7 +244,8 @@ jobs:
           rm -rf \
             "${RUNNER_TEMP}/cargo-target" \
             "${RUNNER_TEMP}/npm-cache" \
-            "${RUNNER_TEMP}/pip-cache"
+            "${RUNNER_TEMP}/pip-cache" \
+            "${RUNNER_TEMP}/python3.12-venv"
 
   napi:
     name: Node.js build + test
@@ -264,15 +306,48 @@ jobs:
         run: |
           echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
           echo "PIP_CACHE_DIR=${RUNNER_TEMP}/pip-cache" >> "$GITHUB_ENV"
-      # The Mac ci user has no rustup or uv. Install pinned Rust 1.100.0 and Python 3.12.
-      # maturin comes from pip in the venv. This job does not use uv.
+      # The Mac ci user has no rustup or uv. Install pinned Rust 1.100.0.
+      # Python 3.12 is setup-python on hosted runners and Homebrew on the self-hosted Mac.
+      # maturin comes from pip in the project venv. This job does not use uv.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v5
+        if: runner.environment != 'self-hosted' || runner.os != 'macOS'
         with:
           python-version: "3.12"
+      - name: Use Homebrew Python 3.12
+        if: runner.environment == 'self-hosted' && runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          py=/opt/homebrew/bin/python3.12
+          if [[ ! -f "$py" || ! -x "$py" ]]; then
+            echo "error: self-hosted macOS requires an executable Homebrew Python 3.12 at ${py}." >&2
+            exit 1
+          fi
+          if ! version="$("$py" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"; then
+            echo "error: ${py} did not run as Python 3.12." >&2
+            exit 1
+          fi
+          if [[ "$version" != "3.12" ]]; then
+            echo "error: ${py} must be Python 3.12.x, found ${version}." >&2
+            exit 1
+          fi
+          venv="${RUNNER_TEMP}/python3.12-venv"
+          rm -rf "$venv"
+          "$py" -m venv "$venv"
+          if [[ ! -x "${venv}/bin/python" ]]; then
+            echo "error: failed to create a Python 3.12 venv at ${venv}." >&2
+            exit 1
+          fi
+          # Same contract as actions/setup-python: pythonLocation is the prefix,
+          # and ${pythonLocation}/bin is prepended to PATH. Later steps use
+          # ${pythonLocation}/bin/python and python/python3 on PATH.
+          echo "pythonLocation=${venv}" >> "$GITHUB_ENV"
+          echo "${venv}/bin" >> "$GITHUB_PATH"
+          echo "Homebrew Python ${version} venv: ${venv}"
       # maturin 1.16 refuses `maturin develop` outside a virtualenv.
       - run: python -m venv .venv
         working-directory: bindings/python
@@ -289,6 +364,7 @@ jobs:
           rm -rf \
             "${RUNNER_TEMP}/cargo-target" \
             "${RUNNER_TEMP}/pip-cache" \
+            "${RUNNER_TEMP}/python3.12-venv" \
             "${GITHUB_WORKSPACE}/bindings/python/.venv"
 
   swift:
@@ -388,8 +464,40 @@ jobs:
           toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v5
+        if: runner.environment != 'self-hosted' || runner.os != 'macOS'
         with:
           python-version: "3.12"
+      - name: Use Homebrew Python 3.12
+        if: runner.environment == 'self-hosted' && runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          py=/opt/homebrew/bin/python3.12
+          if [[ ! -f "$py" || ! -x "$py" ]]; then
+            echo "error: self-hosted macOS requires an executable Homebrew Python 3.12 at ${py}." >&2
+            exit 1
+          fi
+          if ! version="$("$py" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"; then
+            echo "error: ${py} did not run as Python 3.12." >&2
+            exit 1
+          fi
+          if [[ "$version" != "3.12" ]]; then
+            echo "error: ${py} must be Python 3.12.x, found ${version}." >&2
+            exit 1
+          fi
+          venv="${RUNNER_TEMP}/python3.12-venv"
+          rm -rf "$venv"
+          "$py" -m venv "$venv"
+          if [[ ! -x "${venv}/bin/python" ]]; then
+            echo "error: failed to create a Python 3.12 venv at ${venv}." >&2
+            exit 1
+          fi
+          # Same contract as actions/setup-python: pythonLocation is the prefix,
+          # and ${pythonLocation}/bin is prepended to PATH. Later steps use
+          # ${pythonLocation}/bin/python and python/python3 on PATH.
+          echo "pythonLocation=${venv}" >> "$GITHUB_ENV"
+          echo "${venv}/bin" >> "$GITHUB_PATH"
+          echo "Homebrew Python ${version} venv: ${venv}"
       - run: bash bindings/swift/scripts/check-host.sh
       - name: Clean per-run build directories
         if: always()
@@ -397,4 +505,5 @@ jobs:
           set -euo pipefail
           rm -rf \
             "${RUNNER_TEMP}/cargo-target" \
-            "${RUNNER_TEMP}/swift-build"
+            "${RUNNER_TEMP}/swift-build" \
+            "${RUNNER_TEMP}/python3.12-venv"

@@ -33,7 +33,8 @@ cargo test -p syntax-workout-uniffi
 cargo build -p syntax-workout-uniffi
 cargo build -p syntax-workout-uniffi --features cli --bin uniffi-bindgen
 
-lib="$ROOT/target/debug/libsyntax_workout_uniffi.so"
+target_dir="${CARGO_TARGET_DIR:-$ROOT/target}"
+lib="$target_dir/debug/libsyntax_workout_uniffi.so"
 [[ -f "$lib" ]]
 generated=$(mktemp -d)
 cargo run -q -p syntax-workout-uniffi --features cli --bin uniffi-bindgen -- \
@@ -52,13 +53,15 @@ fi
 
 (
   cd "$SWIFT_DIR"
-  swift build --disable-sandbox \
-    -Xlinker -L -Xlinker "$ROOT/target/debug" \
+  swift_build="${SWIFT_BUILD_PATH:-$SWIFT_DIR/.build}"
+  swift build --disable-sandbox --build-path "$swift_build" \
+    -Xlinker -L -Xlinker "$target_dir/debug" \
     -Xlinker -lsyntax_workout_uniffi
 )
-bin=$(find "$SWIFT_DIR/.build" -type f -name boundary-compare -perm -111 | head -1)
+swift_build="${SWIFT_BUILD_PATH:-$SWIFT_DIR/.build}"
+bin=$(find "$swift_build" -type f -name boundary-compare -perm -111 | head -1)
 [[ -n "$bin" ]]
-LD_LIBRARY_PATH="$ROOT/target/debug${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+LD_LIBRARY_PATH="$target_dir/debug${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "$bin" "$ROOT" > "$report/swift.jsonl" 2> "$report/swift.err"
 if [[ -s "$report/swift.err" ]]; then
   echo "Swift report wrote to stderr; a panic left the boundary" >&2

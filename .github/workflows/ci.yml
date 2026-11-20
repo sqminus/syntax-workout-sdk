@@ -31,9 +31,10 @@ concurrency:
 jobs:
   bindings-changed:
     name: Binding path filter
-    # git and grep -E run on BSD and GNU. MAC_RUNNER_LABELS moves this
-    # job; an unset variable keeps ubuntu-latest.
-    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || 'ubuntu-latest' }}
+    # Runs on the Mac runner. An unset MAC_RUNNER_LABELS uses macos-latest,
+    # not GitHub-hosted Ubuntu. git and grep -E work on BSD and GNU grep.
+    # This job does not call Rust, Node, or Python.
+    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || 'macos-latest' }}
     outputs:
       bindings: ${{ steps.diff.outputs.bindings }}
       os: ${{ steps.diff.outputs.os }}
@@ -75,15 +76,16 @@ jobs:
     # Ubuntu is always in the list. macOS is included on push,
     # workflow_dispatch, and a pull request that changes bindings/**.
     if: needs.bindings-changed.outputs.os != ''
-    # matrix.os stays the hosted label, so the check name is unchanged.
-    # The same steps already run on the macos-latest leg. MAC_RUNNER_LABELS
-    # overrides that hosted label when set.
-    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || matrix.os }}
+    # matrix.os stays ubuntu-latest or macos-latest, so the check name is unchanged.
+    # Both can run on Mac: MAC_RUNNER_LABELS moves them, and an unset variable
+    # uses macos-latest. A windows-* label stays on that hosted label.
+    runs-on: ${{ startsWith(matrix.os, 'windows') && matrix.os || (vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || 'macos-latest') }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
+      # The Mac ci user has no rustup or uv. Install pinned Rust 1.100.0, Python 3.12, and Node 22.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -104,15 +106,16 @@ jobs:
     name: Node.js build + test
     needs: bindings-changed
     if: needs.bindings-changed.outputs.os != ''
-    # matrix.os stays the hosted label, so the check name is unchanged.
-    # The same steps already run on the macos-latest leg. MAC_RUNNER_LABELS
-    # overrides that hosted label when set.
-    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || matrix.os }}
+    # matrix.os stays ubuntu-latest or macos-latest, so the check name is unchanged.
+    # Both can run on Mac: MAC_RUNNER_LABELS moves them, and an unset variable
+    # uses macos-latest. A windows-* label stays on that hosted label.
+    runs-on: ${{ startsWith(matrix.os, 'windows') && matrix.os || (vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || 'macos-latest') }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
+      # The Mac ci user has no rustup. Install pinned Rust 1.100.0 and Node 20.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -131,15 +134,16 @@ jobs:
     name: Python build + test
     needs: bindings-changed
     if: needs.bindings-changed.outputs.os != ''
-    # matrix.os stays the hosted label, so the check name is unchanged.
-    # The same steps already run on the macos-latest leg. MAC_RUNNER_LABELS
-    # overrides that hosted label when set.
-    runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || matrix.os }}
+    # matrix.os stays ubuntu-latest or macos-latest, so the check name is unchanged.
+    # Both can run on Mac: MAC_RUNNER_LABELS moves them, and an unset variable
+    # uses macos-latest. A windows-* label stays on that hosted label.
+    runs-on: ${{ startsWith(matrix.os, 'windows') && matrix.os || (vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || 'macos-latest') }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
+      # The Mac ci user has no rustup or uv. Install pinned Rust 1.100.0 and Python 3.12.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -160,8 +164,12 @@ jobs:
   swift:
     name: Swift bindings
     # Ubuntu toolchain: apt-get, sha256sum, and libsyntax_workout_uniffi.so.
-    # LINUX_RUNNER_LABELS moves this job; an unset variable keeps ubuntu-24.04.
-    runs-on: ${{ vars.LINUX_RUNNER_LABELS && fromJSON(vars.LINUX_RUNNER_LABELS) || 'ubuntu-24.04' }}
+    # No Linux runner and no GitHub-hosted Ubuntu fallback. Skip the job
+    # while LINUX_RUNNER_LABELS is empty. A JSON label array runs the job
+    # on those labels only. ["self-hosted"] is parsed only while the job
+    # is skipped, so fromJSON never sees an empty string.
+    if: vars.LINUX_RUNNER_LABELS != ''
+    runs-on: ${{ fromJSON(vars.LINUX_RUNNER_LABELS != '' && vars.LINUX_RUNNER_LABELS || '["self-hosted"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -185,6 +193,7 @@ jobs:
     runs-on: ${{ vars.MAC_RUNNER_LABELS && fromJSON(vars.MAC_RUNNER_LABELS) || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
+      # The Mac ci user has no rustup. Install pinned Rust 1.100.0 and the iOS targets.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"

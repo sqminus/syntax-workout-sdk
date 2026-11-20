@@ -28,10 +28,22 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# MAC_RUNNER_LABELS and LINUX_RUNNER_LABELS are unset or a JSON array of
+# non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"].
+# Unset selects the hosted default in runs-on. [], [""], non-strings, bare
+# strings, and invalid JSON fail runs-on at schedule time instead of falling
+# back. Fork pull_request and pull_request_target stay on hosted labels.
+# With both variables unset, every runs-on matches master. When only
+# MAC_RUNNER_LABELS is set, the Ubuntu matrix leg stays on ubuntu-latest.
+# Swift host compare always runs the golden diff and the jsonl compare on macOS.
+# This workflow has no windows leg. publish.yml still uses windows-latest for
+# Build native (x86_64-pc-windows-msvc); that hosted runner needs a Captain decision.
+
 jobs:
   bindings-changed:
     name: Binding path filter
-    runs-on: ubuntu-latest
+    # Unset MAC_RUNNER_LABELS, and every fork, stay on ubuntu-latest.
+    runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'ubuntu-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
     outputs:
       bindings: ${{ steps.diff.outputs.bindings }}
       os: ${{ steps.diff.outputs.os }}
@@ -39,11 +51,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
+          clean: true
       - id: diff
+        shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MAC_RUNNER_LABELS: ${{ vars.MAC_RUNNER_LABELS }}
+          LINUX_RUNNER_LABELS: ${{ vars.LINUX_RUNNER_LABELS }}
+          TRUSTED: ${{ github.event_name != 'pull_request_target' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         run: |
           set -euo pipefail
           bindings=false
@@ -59,26 +77,109 @@ jobs:
             fi
           fi
           echo "bindings=${bindings}" >> "$GITHUB_OUTPUT"
-          # Job-level if is evaluated before strategy.matrix, so matrix.os
-          # cannot select one leg. Publish the OS list instead.
-          if [ "$EVENT_NAME" != "pull_request" ] || [ "$bindings" = "true" ]; then
-            echo 'os=["ubuntu-latest","macos-latest"]' >> "$GITHUB_OUTPUT"
+          if command -v python3 >/dev/null 2>&1; then
+            PY=python3
+          elif [ -x /opt/homebrew/bin/python3 ]; then
+            PY=/opt/homebrew/bin/python3
           else
-            echo 'os=["ubuntu-latest"]' >> "$GITHUB_OUTPUT"
+            echo "python3 is required to build the runner matrix" >&2
+            exit 1
+          fi
+          "$PY" - "$bindings" "$EVENT_NAME" "$MAC_RUNNER_LABELS" "$LINUX_RUNNER_LABELS" "$TRUSTED" <<'PY'
+          import json
+          import os
+          import sys
+
+          bindings, event, mac_raw, linux_raw, trusted_raw = sys.argv[1:6]
+          trusted = trusted_raw == "true"
+          example = '["self-hosted","macOS","ARM64","mac-studio"]'
+
+          def parse_labels(name, raw):
+              if raw == "":
+                  return None
+              def fail(detail):
+                  raise SystemExit(
+                      f"{name} must be a JSON array of non-empty strings, for example {example}. "
+                      f"A bare string, [], [\"\"], or a non-string element is not accepted. {detail}"
+                  )
+              # Same rule as runs-on startsWith/endsWith: no surrounding whitespace.
+              if not raw.startswith("[") or not raw.endswith("]"):
+                  fail(f"Got {raw!r}.")
+              try:
+                  value = json.loads(raw)
+              except json.JSONDecodeError as exc:
+                  fail(f"Invalid JSON ({exc}). Got {raw!r}.")
+              if (
+                  not isinstance(value, list)
+                  or not value
+                  or not all(isinstance(item, str) and item.strip() and item == item.strip() for item in value)
+              ):
+                  fail(f"Got {raw!r}.")
+              return value
+
+          include_macos = event != "pull_request" or bindings == "true"
+          cells = []
+          if not trusted:
+              # Fork pull_request and pull_request_target keep the master matrix.
+              mac = None
+              linux = None
+          else:
+              linux = parse_labels("LINUX_RUNNER_LABELS", linux_raw)
+              mac = parse_labels("MAC_RUNNER_LABELS", mac_raw)
+          # The Ubuntu leg stays on ubuntu-latest unless LINUX_RUNNER_LABELS is
+          # set. Both unset reproduces master's ubuntu-latest leg. MAC set and
+          # LINUX unset does not remove that hosted leg.
+          if linux is not None:
+              cells.append(json.dumps(linux, separators=(",", ":")))
+          else:
+              cells.append("ubuntu-latest")
+          if include_macos:
+              if mac is not None:
+                  cells.append(json.dumps(mac, separators=(",", ":")))
+              else:
+                  cells.append("macos-latest")
+          # windows-* would be appended as the hosted label. This workflow
+          # does not schedule one.
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write("os=" + json.dumps(cells, separators=(",", ":")) + "\n")
+          PY
+      - name: Clean per-run workspace
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${RUNNER_TEMP}/npm-cache" \
+            "${RUNNER_TEMP}/pip-cache" \
+            "${RUNNER_TEMP}/swift-build"
+          if [ -d "${GITHUB_WORKSPACE}/.git" ]; then
+            git -C "${GITHUB_WORKSPACE}" clean -ffdx
+            git -C "${GITHUB_WORKSPACE}" reset --hard
           fi
 
   rust:
     name: Rust tests
     needs: bindings-changed
-    # Ubuntu is always in the list. macOS is included on push,
-    # workflow_dispatch, and a pull request that changes bindings/**.
-    if: needs.bindings-changed.outputs.os != ''
-    runs-on: ${{ matrix.os }}
+    # matrix.os is the runner the job uses, so the check name matches it.
+    # Both variables unset keeps ubuntu-latest, plus macos-latest on the
+    # master schedule. MAC_RUNNER_LABELS alone still leaves ubuntu-latest in
+    # place and moves only the macOS leg.
+    if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
+    runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - name: Use per-run build directories
+        run: |
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
+          echo "NPM_CONFIG_CACHE=${RUNNER_TEMP}/npm-cache" >> "$GITHUB_ENV"
+          echo "PIP_CACHE_DIR=${RUNNER_TEMP}/pip-cache" >> "$GITHUB_ENV"
+      # The Mac ci user has no rustup or uv. Install pinned Rust 1.100.0, Python 3.12, and Node 22.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -94,17 +195,33 @@ jobs:
       - run: cargo test --workspace
         env:
           PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python
+      - name: Clean per-run build directories
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${RUNNER_TEMP}/npm-cache" \
+            "${RUNNER_TEMP}/pip-cache"
 
   napi:
     name: Node.js build + test
     needs: bindings-changed
-    if: needs.bindings-changed.outputs.os != ''
-    runs-on: ${{ matrix.os }}
+    if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
+    runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - name: Use per-run build directories
+        run: |
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
+          echo "NPM_CONFIG_CACHE=${RUNNER_TEMP}/npm-cache" >> "$GITHUB_ENV"
+      # The Mac ci user has no rustup. Install pinned Rust 1.100.0 and Node 20.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -118,17 +235,34 @@ jobs:
         working-directory: bindings/napi
       - run: npm test
         working-directory: bindings/napi
+      - name: Clean per-run build directories
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${RUNNER_TEMP}/npm-cache" \
+            "${GITHUB_WORKSPACE}/bindings/napi/node_modules"
 
   python:
     name: Python build + test
     needs: bindings-changed
-    if: needs.bindings-changed.outputs.os != ''
-    runs-on: ${{ matrix.os }}
+    if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
+    runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
     strategy:
       matrix:
         os: ${{ fromJSON(needs.bindings-changed.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - name: Use per-run build directories
+        run: |
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
+          echo "PIP_CACHE_DIR=${RUNNER_TEMP}/pip-cache" >> "$GITHUB_ENV"
+      # The Mac ci user has no rustup or uv. Install pinned Rust 1.100.0 and Python 3.12.
+      # maturin comes from pip in the venv. This job does not use uv.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -145,12 +279,31 @@ jobs:
         working-directory: bindings/python
       - run: .venv/bin/pytest tests/
         working-directory: bindings/python
+      - name: Clean per-run build directories
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${RUNNER_TEMP}/pip-cache" \
+            "${GITHUB_WORKSPACE}/bindings/python/.venv"
 
   swift:
     name: Swift bindings
-    runs-on: ubuntu-24.04
+    # Linux .so build. Both variables unset, and every fork, keep ubuntu-24.04.
+    # Skipped only when MAC_RUNNER_LABELS is set and LINUX_RUNNER_LABELS is not.
+    # The golden diff and jsonl compare also run in Swift host compare.
+    if: vars.MAC_RUNNER_LABELS == '' || vars.LINUX_RUNNER_LABELS != '' || github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-24.04' || vars.LINUX_RUNNER_LABELS == '' && 'ubuntu-24.04' || (startsWith(vars.LINUX_RUNNER_LABELS, '[') && endsWith(vars.LINUX_RUNNER_LABELS, ']') && !contains(fromJSON(vars.LINUX_RUNNER_LABELS), '') && fromJSON(vars.LINUX_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.LINUX_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.LINUX_RUNNER_LABELS), '","')))) && fromJSON(vars.LINUX_RUNNER_LABELS)) || fromJSON(format('LINUX_RUNNER_LABELS must be a JSON array of non-empty strings. Got {0}', vars.LINUX_RUNNER_LABELS)) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - name: Use per-run build directories
+        run: |
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
+          echo "SWIFT_BUILD_PATH=${RUNNER_TEMP}/swift-build" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -159,17 +312,36 @@ jobs:
         with:
           path: ~/.local/opt/swift-6.3.3-RELEASE-ubuntu24.04
           key: swift-6.3.3-ubuntu24.04-${{ hashFiles('bindings/swift/toolchain.toml') }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: bash bindings/swift/scripts/install-swift.sh
       - run: bash bindings/swift/scripts/check.sh
+      - name: Clean per-run build directories
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${RUNNER_TEMP}/swift-build"
 
   # macOS runner builds the UniFFI XCFramework and uploads it for syntax-app.
   ios-xcframework:
     name: iOS XCFramework
     needs: bindings-changed
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.bindings-changed.outputs.bindings == 'true'
-    runs-on: macos-latest
+    # Forks and an unset MAC_RUNNER_LABELS stay on macos-latest. shasum of the
+    # XCFramework still runs here; it is not part of the Linux build.
+    runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'macos-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - name: Use per-run build directories
+        run: |
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
+      # The Mac ci user has no rustup. Install pinned Rust 1.100.0 and the iOS targets.
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
@@ -185,3 +357,41 @@ jobs:
             target/xcframework/SHA256SUMS
           retention-days: 90
           if-no-files-found: error
+      - name: Clean per-run build directories
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${GITHUB_WORKSPACE}/target/xcframework"
+
+  swift-host:
+    name: Swift host compare
+    # Golden generated/ diff and Rust/Swift jsonl compare. Always scheduled,
+    # including pull requests that do not change bindings and events where
+    # the Linux .so job is skipped. Forks stay on macos-latest.
+    runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'macos-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - name: Use per-run build directories
+        run: |
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
+          echo "SWIFT_BUILD_PATH=${RUNNER_TEMP}/swift-build" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: bash bindings/swift/scripts/check-host.sh
+      - name: Clean per-run build directories
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${RUNNER_TEMP}/swift-build"

@@ -62,10 +62,11 @@ echo "toolchain: rust $rust_pin, uniffi $uniffi_pin"
 env -u SDKROOT cargo build -p syntax-workout-uniffi
 env -u SDKROOT cargo build -p syntax-workout-uniffi --features cli --bin uniffi-bindgen
 
-host_lib="$ROOT/target/debug/libsyntax_workout_uniffi.dylib"
+target_dir="${CARGO_TARGET_DIR:-$ROOT/target}"
+host_lib="$target_dir/debug/libsyntax_workout_uniffi.dylib"
 if [[ ! -f "$host_lib" ]]; then
   echo "missing host library for uniffi-bindgen: $host_lib" >&2
-  ls -l "$ROOT/target/debug"/libsyntax_workout_uniffi.* >&2 || true
+  ls -l "$target_dir/debug"/libsyntax_workout_uniffi.* >&2 || true
   exit 1
 fi
 generated=$(mktemp -d)
@@ -81,8 +82,8 @@ for target in aarch64-apple-ios aarch64-apple-ios-sim; do
     --target "$target" --crate-type staticlib
 done
 
-ios_lib="$ROOT/target/aarch64-apple-ios/release/libsyntax_workout_uniffi.a"
-sim_lib="$ROOT/target/aarch64-apple-ios-sim/release/libsyntax_workout_uniffi.a"
+ios_lib="$target_dir/aarch64-apple-ios/release/libsyntax_workout_uniffi.a"
+sim_lib="$target_dir/aarch64-apple-ios-sim/release/libsyntax_workout_uniffi.a"
 if [[ ! -f "$ios_lib" || ! -f "$sim_lib" ]]; then
   echo "missing release static library" >&2
   echo "device: $ios_lib" >&2

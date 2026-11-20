@@ -72,7 +72,7 @@ mod sha1_via_command {
                 );
             }
             let [mut a, mut b, mut c, mut d, mut e] = state;
-            for index in 0..80 {
+            for (index, word) in words.iter().enumerate() {
                 let (f, k) = match index {
                     0..=19 => ((b & c) | ((!b) & d), 0x5A827999),
                     20..=39 => (b ^ c ^ d, 0x6ED9EBA1),
@@ -83,7 +83,7 @@ mod sha1_via_command {
                     .wrapping_add(f)
                     .wrapping_add(e)
                     .wrapping_add(k)
-                    .wrapping_add(words[index]);
+                    .wrapping_add(*word);
                 e = d;
                 d = c;
                 c = rot(b, 30);
@@ -345,18 +345,24 @@ fn check_golden(name: &str, plan: &syntax_workout_import::ImportPlan) {
         .join("tests/golden")
         .join(name.trim_end_matches(".csv"));
     let update = std::env::var("UPDATE_GOLDEN").ok().as_deref() == Some("1");
-    if update && root.exists() {
-        fs::remove_dir_all(&root).unwrap();
-    }
     for file in plan
         .files
         .iter()
         .filter(|file| file.kind != FileKind::Source)
     {
-        let path = root.join(&file.relative_path);
+        let path = if file.kind == FileKind::Manifest {
+            root.join("manifest.sha256")
+        } else {
+            root.join(&file.relative_path)
+        };
+        let payload: Vec<u8> = if file.kind == FileKind::Manifest {
+            format!("{}\n", sha256_hex(&file.contents)).into_bytes()
+        } else {
+            file.contents.clone()
+        };
         if update {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(&path, &file.contents).unwrap();
+            fs::write(&path, &payload).unwrap();
         } else {
             let expected = fs::read(&path).unwrap_or_else(|err| {
                 panic!(
@@ -364,9 +370,49 @@ fn check_golden(name: &str, plan: &syntax_workout_import::ImportPlan) {
                     path.display()
                 )
             });
-            assert_eq!(expected, file.contents, "golden {}", path.display());
+            assert_eq!(expected, payload, "golden {}", path.display());
         }
     }
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+fn unexpected_d_only(left: &HashMap<String, i32>, right: &HashMap<String, i32>) -> Vec<String> {
+    let mut extras = Vec::new();
+    for (sig, count) in right {
+        let extra = count - left.get(sig).copied().unwrap_or(0);
+        if extra > 0 {
+            extras.push(sig.clone());
+        }
+    }
+    extras
+}
+
+#[test]
+fn d_only_extra_set_is_reported() {
+    let c = HashMap::from([("empty".to_string(), 1)]);
+    let d = HashMap::from([
+        ("empty".to_string(), 1),
+        (
+            "working|reps=Some(5)|w=1|d=None|s=None|warm=false ".to_string(),
+            1,
+        ),
+    ]);
+    let extras = unexpected_d_only(&c, &d);
+    assert_eq!(
+        extras.len(),
+        1,
+        "loosening the D-only check would hide this set"
+    );
+    assert!(extras[0].starts_with("working"));
 }
 
 #[test]
@@ -436,14 +482,12 @@ fn strong_c_and_d_differ_only_by_the_allow_list() {
                         empty_only_c += extra as usize;
                     }
                 }
-                for (sig, count) in d_full.iter() {
-                    let extra = count - c_full.get(sig).copied().unwrap_or(0);
-                    assert_eq!(
-                        extra, 0,
-                        "unexpected D-only {sig} in {}",
-                        d_ex.name_original
-                    );
-                }
+                let extras = unexpected_d_only(&c_full, &d_full);
+                assert!(
+                    extras.is_empty(),
+                    "unexpected D-only {extras:?} in {}",
+                    d_ex.name_original
+                );
             }
         }
     }
@@ -610,6 +654,7 @@ fn rejected_inputs_produce_no_files() {
         weight_unit: Some(WeightUnit::Kg),
         distance_unit: Some(DistUnit::M),
         keep_source_copy: true,
+        import_cross_source: false,
     };
     assert!(matches!(
         plan(good.as_bytes(), &missing_tz, &VaultIndex::default()).unwrap_err(),
@@ -963,4 +1008,224 @@ fn hevy_rejects_non_english_months() {
             "{start}: {err}"
         );
     }
+}
+
+#[test]
+fn header_only_csv_is_rejected() {
+    let strong = b"Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n";
+    let err = plan(strong, &london_units(), &VaultIndex::default()).unwrap_err();
+    assert!(matches!(err, ImportError::NoWorkoutRows), "{err}");
+    let hevy = b"title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n";
+    let err = plan(hevy, &london(), &VaultIndex::default()).unwrap_err();
+    assert!(matches!(err, ImportError::NoWorkoutRows), "{err}");
+}
+
+#[test]
+fn hevy_header_identification_is_independent_of_unit_options() {
+    let cases = [
+        ("weight_kg", "distance_km", WeightUnit::Kg, DistUnit::Km),
+        ("weight_kg", "distance_miles", WeightUnit::Kg, DistUnit::Mi),
+        ("weight_lbs", "distance_km", WeightUnit::Lbs, DistUnit::Km),
+        (
+            "weight_lbs",
+            "distance_miles",
+            WeightUnit::Lbs,
+            DistUnit::Mi,
+        ),
+    ];
+    for (weight, distance, weight_unit, distance_unit) in cases {
+        let header = format!(
+            "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,{weight},reps,{distance},duration_seconds,rpe\n"
+        );
+        let detected = detect(header.as_bytes()).unwrap();
+        assert_eq!(
+            detected.layout,
+            syntax_workout_import::Layout::Hevy {
+                weight: weight_unit,
+                distance: distance_unit,
+            }
+        );
+        let err = plan(
+            header.as_bytes(),
+            &london().weight_unit(WeightUnit::Kg),
+            &VaultIndex::default(),
+        )
+        .unwrap_err();
+        assert!(
+            matches!(err, ImportError::WeightUnitUnexpected { .. }),
+            "{weight}/{distance}: {err}"
+        );
+    }
+}
+
+#[test]
+fn hevy_unknown_unit_column_is_rejected_by_identify() {
+    let prefix = "title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type";
+    let cases = [
+        format!("{prefix},weight_stone,reps,distance_km,duration_seconds,rpe\n"),
+        format!("{prefix},weight_kg,reps,distance_yards,duration_seconds,rpe\n"),
+    ];
+    for header in cases {
+        let err = detect(header.as_bytes()).unwrap_err();
+        assert!(
+            matches!(err, ImportError::UnknownLayout { .. }),
+            "{header}: {err}"
+        );
+    }
+}
+
+#[test]
+fn hevy_header_prefix_is_not_skipped() {
+    let tail = "start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe";
+    let extra_prefix = format!("bonus,title,{tail}\n");
+    let wrong_prefix = format!("session,{tail}\n");
+    for header in [extra_prefix, wrong_prefix] {
+        let err = detect(header.as_bytes()).unwrap_err();
+        assert!(
+            matches!(err, ImportError::UnknownLayout { .. }),
+            "{header}: {err}"
+        );
+    }
+}
+
+#[test]
+fn a_repeated_workout_key_is_rehashed_with_its_occurrence() {
+    let csv = b"Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n\
+        2024-01-08 06:45:00,Morning,45m,Squat,1,100,5,0,0,,,\n\
+        2024-01-09 07:00:00,Evening,30m,Bench,1,80,5,0,0,,,\n\
+        2024-01-08 06:45:00,Morning,45m,Deadlift,1,120,3,0,0,,,\n";
+    let planned = plan(csv, &london_units(), &VaultIndex::default()).unwrap();
+    let ids: Vec<_> = planned
+        .report
+        .warnings
+        .iter()
+        .filter_map(|warning| match warning {
+            syntax_workout_import::ImportWarning::SplitWorkout {
+                workout_name,
+                occurrence,
+                ..
+            } => Some((workout_name.clone(), *occurrence)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ids, vec![("Morning".to_string(), 2)]);
+    let manifest: syntax_workout_import::Manifest = serde_json::from_slice(
+        &planned
+            .files
+            .iter()
+            .find(|file| file.kind == FileKind::Manifest)
+            .unwrap()
+            .contents,
+    )
+    .unwrap();
+    let mornings: Vec<_> = manifest
+        .workouts
+        .iter()
+        .filter(|workout| workout.md_path.contains("2024-01-08"))
+        .collect();
+    assert_eq!(mornings.len(), 2);
+    assert_ne!(mornings[0].import_id, mornings[1].import_id);
+    assert_eq!(mornings[1].occurrence, 2);
+}
+
+#[test]
+fn reimport_is_idempotent_and_conflicts_do_not_overwrite() {
+    let csv = b"Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n\
+        2024-01-08 06:45:00,Morning,45m,Squat,1,100,5,0,0,,,\n\
+        2024-01-09 07:00:00,Evening,30m,Bench,1,80,5,0,0,,,\n";
+    let opts = london_units();
+    let first = plan(csv, &opts, &VaultIndex::default()).unwrap();
+    assert_eq!(
+        first
+            .files
+            .iter()
+            .filter(|file| file.kind == FileKind::Workout)
+            .count(),
+        2
+    );
+    let manifest: syntax_workout_import::Manifest = serde_json::from_slice(
+        &first
+            .files
+            .iter()
+            .find(|file| file.kind == FileKind::Manifest)
+            .unwrap()
+            .contents,
+    )
+    .unwrap();
+    let mut index = VaultIndex::default();
+    for workout in &manifest.workouts {
+        index
+            .import_ids
+            .push((workout.import_id.clone(), workout.md_sha256.clone()));
+        index.workout_paths.push(workout.md_path.clone());
+    }
+    let second = plan(csv, &opts, &index).unwrap();
+    assert!(
+        second.files.is_empty(),
+        "re-import wrote {:?}",
+        second
+            .files
+            .iter()
+            .map(|file| &file.relative_path)
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(second.report.already_imported.len(), 2);
+    assert!(second.report.conflicts.is_empty());
+
+    index.import_ids[0].1 = "0".repeat(64);
+    let conflicted = plan(csv, &opts, &index).unwrap();
+    assert_eq!(conflicted.report.conflicts.len(), 1);
+    assert_eq!(conflicted.report.already_imported.len(), 1);
+    let conflict_id = &conflicted.report.conflicts[0].import_id;
+    assert!(
+        conflicted
+            .files
+            .iter()
+            .filter(|file| file.kind == FileKind::Workout)
+            .all(|file| !manifest.workouts.iter().any(|workout| {
+                workout.import_id == *conflict_id && workout.md_path == file.relative_path
+            }))
+    );
+    assert!(
+        !conflicted.files.iter().any(|file| {
+            manifest.workouts.iter().any(|workout| {
+                workout.import_id == *conflict_id && file.relative_path == workout.md_path
+            })
+        }),
+        "a conflict must not emit the existing path"
+    );
+}
+
+#[test]
+fn cross_source_duplicate_is_skipped_unless_requested() {
+    let csv = b"title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n\
+        Morning,\"8 Jan 2024, 06:45\",\"8 Jan 2024, 07:30\",,Squat,, ,0,normal,100,5,0,0,\n";
+    let mut index = VaultIndex::default();
+    index.workouts.push(syntax_workout_import::IndexedWorkout {
+        import_id: "strong-aaaaaaaaaaaaaaaa".into(),
+        md_sha256: "abc".into(),
+        source: "strong".into(),
+        name: "Morning".into(),
+        local_wall: "2024-01-08 06:45:00".into(),
+        md_path: String::new(),
+    });
+    let skipped = plan(csv, &london(), &index).unwrap();
+    assert!(skipped.files.is_empty());
+    assert_eq!(skipped.report.cross_source_skipped.len(), 1);
+    let imported = plan(csv, &london().import_cross_source(true), &index).unwrap();
+    assert!(
+        imported
+            .files
+            .iter()
+            .any(|file| file.kind == FileKind::Workout)
+    );
+    index.workouts[0].local_wall = "2024-01-08 06:47:00".into();
+    let at_two_minutes = plan(csv, &london(), &index).unwrap();
+    assert!(
+        at_two_minutes
+            .files
+            .iter()
+            .any(|file| file.kind == FileKind::Workout),
+        "a start 120 seconds away is not a cross-source duplicate"
+    );
 }

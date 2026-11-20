@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
 use syntax_workout_markdown::{Editability, MarkdownDocument, SetBody};
@@ -114,6 +115,9 @@ pub(crate) fn prepare(bytes: &[u8], opts: &ImportOptions) -> Result<Outcome, Imp
     if !faults.is_empty() {
         faults.sort_by(|a, b| a.line.cmp(&b.line).then(a.column.cmp(&b.column)));
         return Err(ImportError::InvalidFields { faults });
+    }
+    if src_rows.is_empty() {
+        return Err(ImportError::NoWorkoutRows);
     }
 
     let mut warnings = Vec::new();
@@ -681,8 +685,13 @@ fn optional_reps(raw: &str, line: usize, faults: &mut Vec<FieldFault>) -> Option
         return None;
     }
     match parse_decimal(raw) {
-        Ok(value) if value == 0.0 => None,
-        Ok(value) if is_whole(value) && value <= u32::MAX as f64 => Some(value as u32),
+        Ok(value) if is_whole(value) && value <= u32::MAX as f64 => {
+            if value == 0.0 {
+                None
+            } else {
+                Some(value as u32)
+            }
+        }
         Ok(_) => {
             faults.push(FieldFault {
                 line,
@@ -782,7 +791,7 @@ fn parse_human_duration(raw: &str) -> Option<u64> {
 }
 
 fn format_span(seconds: u64) -> String {
-    if seconds % 60 == 0 {
+    if seconds.is_multiple_of(60) {
         format!("{}min", seconds / 60)
     } else {
         format!("{seconds}s")
@@ -1250,7 +1259,7 @@ fn write_set(
         distance,
     };
     if let (Some(weight), Some(reps)) = (nums.weight, nums.reps) {
-        let body = format!("{}{} × {reps}", weight.to_string(), weight_unit.suffix());
+        let body = format!("{weight}{} × {reps}", weight_unit.suffix());
         return annotate(
             body,
             nums.distance.is_some() || nums.seconds.is_some(),
@@ -1266,23 +1275,22 @@ fn write_set(
             false,
         );
     }
-    if let (Some(distance), Some(seconds)) = (nums.distance, nums.seconds) {
-        if is_whole(seconds) {
-            let mut body = format!(
-                "{}{} × {}",
-                distance.to_string(),
-                distance_unit.suffix(),
-                clock(seconds as u64)
-            );
-            if let Some(weight) = nums.weight {
-                body.push_str(&format!(" @{}{}", weight.to_string(), weight_unit.suffix()));
-            }
-            return annotate(body, false, false, true);
+    if let (Some(distance), Some(seconds)) = (nums.distance, nums.seconds)
+        && is_whole(seconds)
+    {
+        let mut body = format!(
+            "{distance}{} × {}",
+            distance_unit.suffix(),
+            clock(seconds as u64)
+        );
+        if let Some(weight) = nums.weight {
+            body.push_str(&format!(" @{weight}{}", weight_unit.suffix()));
         }
+        return annotate(body, false, false, true);
     }
     if let Some(distance) = nums.distance {
         return annotate(
-            format!("{}{}", distance.to_string(), distance_unit.suffix()),
+            format!("{distance}{}", distance_unit.suffix()),
             nums.weight.is_some() || nums.seconds.is_some(),
             false,
             true,
@@ -1369,6 +1377,19 @@ fn strip_numbering(name: &str) -> &str {
     &name[index..]
 }
 
+thread_local! {
+    static FORCE_UNCOVERED: Cell<bool> = const { Cell::new(false) };
+}
+
+fn document_covers(doc: &MarkdownDocument) -> bool {
+    let covered = doc.covers_source();
+    #[cfg(test)]
+    if FORCE_UNCOVERED.with(|flag| flag.get()) {
+        return false;
+    }
+    covered
+}
+
 pub(crate) fn assemble(
     markdown: &str,
     layout: Layout,
@@ -1378,7 +1399,7 @@ pub(crate) fn assemble(
     md_sha256: String,
 ) -> Result<NormWorkout, ImportError> {
     let doc = MarkdownDocument::parse(markdown);
-    if !doc.covers_source() {
+    if !document_covers(&doc) {
         return Err(ImportError::NotEditable {
             diagnostics: "document does not cover its source".into(),
         });
@@ -1881,4 +1902,43 @@ pub(crate) fn manifest_exercises(workout: &NormWorkout) -> Vec<ManifestExercise>
             ManifestExercise { rows }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FORCE_UNCOVERED;
+    use crate::ImportError;
+    use crate::model::{DistUnit, ImportOptions, VaultIndex, WeightUnit};
+    use crate::plan;
+
+    #[test]
+    fn uncovered_source_is_rejected_by_assemble() {
+        struct Reset;
+        impl Drop for Reset {
+            fn drop(&mut self) {
+                FORCE_UNCOVERED.with(|flag| flag.set(false));
+            }
+        }
+        let _reset = Reset;
+        FORCE_UNCOVERED.with(|flag| flag.set(true));
+        let csv = b"Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n\
+            2024-01-08 06:45:00,Morning,45m,Squat,1,100,5,0,0,,,\n";
+        let err = plan(
+            csv,
+            &ImportOptions::new("UTC")
+                .weight_unit(WeightUnit::Kg)
+                .distance_unit(DistUnit::M),
+            &VaultIndex::default(),
+        )
+        .unwrap_err();
+        match err {
+            ImportError::NotEditable { diagnostics } => {
+                assert!(
+                    diagnostics.contains("does not cover its source"),
+                    "{diagnostics}"
+                );
+            }
+            other => panic!("expected the covers_source gate, got {other}"),
+        }
+    }
 }

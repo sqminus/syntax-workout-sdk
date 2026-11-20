@@ -293,6 +293,24 @@ mod tests {
     }
 
     #[test]
+    fn a_blank_line_is_rejected_when_the_parsers_disagree() {
+        // The csv crate skips a blank line. The quote lexer counts it as a
+        // record. Disagreeing parsers are a rejection, not a guess.
+        let err = crate::plan(
+            b"a,b\n1,2\n\n",
+            &crate::ImportOptions::new("UTC"),
+            &crate::VaultIndex::default(),
+        )
+        .unwrap_err();
+        match err {
+            ImportError::Inconsistent { message } => {
+                assert_eq!(message, "csv crate read 2 records, quote lexer read 3");
+            }
+            other => panic!("{other}"),
+        }
+    }
+
+    #[test]
     fn strips_bom_and_rejects_unclosed_quotes() {
         let raw = "\u{feff}a,b\n1,2\n";
         let table = read_table(raw.as_bytes()).unwrap();

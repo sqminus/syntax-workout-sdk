@@ -33,8 +33,8 @@ concurrency:
 # Unset selects the hosted default in runs-on. [], [""], non-strings, bare
 # strings, and invalid JSON fail runs-on at schedule time instead of falling
 # back. Fork pull_request and pull_request_target stay on hosted labels.
-# With both variables unset, every runs-on matches master. Ubuntu legs are
-# omitted only when MAC_RUNNER_LABELS is set and LINUX_RUNNER_LABELS is not.
+# With both variables unset, every runs-on matches master. When only
+# MAC_RUNNER_LABELS is set, the Ubuntu matrix leg stays on ubuntu-latest.
 # Swift host compare always runs the golden diff and the jsonl compare on macOS.
 # This workflow has no windows leg. publish.yml still uses windows-latest for
 # Build native (x86_64-pc-windows-msvc); that hosted runner needs a Captain decision.
@@ -126,14 +126,13 @@ jobs:
           else:
               linux = parse_labels("LINUX_RUNNER_LABELS", linux_raw)
               mac = parse_labels("MAC_RUNNER_LABELS", mac_raw)
-          # Drop the Ubuntu leg only when the Mac labels are set and the Linux
-          # labels are not. Both unset reproduces master's ubuntu-latest leg.
-          drop_ubuntu = mac is not None and linux is None
-          if not drop_ubuntu:
-              if linux is not None:
-                  cells.append(json.dumps(linux, separators=(",", ":")))
-              else:
-                  cells.append("ubuntu-latest")
+          # The Ubuntu leg stays on ubuntu-latest unless LINUX_RUNNER_LABELS is
+          # set. Both unset reproduces master's ubuntu-latest leg. MAC set and
+          # LINUX unset does not remove that hosted leg.
+          if linux is not None:
+              cells.append(json.dumps(linux, separators=(",", ":")))
+          else:
+              cells.append("ubuntu-latest")
           if include_macos:
               if mac is not None:
                   cells.append(json.dumps(mac, separators=(",", ":")))
@@ -163,8 +162,8 @@ jobs:
     needs: bindings-changed
     # matrix.os is the runner the job uses, so the check name matches it.
     # Both variables unset keeps ubuntu-latest, plus macos-latest on the
-    # master schedule. Ubuntu is omitted only when MAC_RUNNER_LABELS is set
-    # and LINUX_RUNNER_LABELS is not.
+    # master schedule. MAC_RUNNER_LABELS alone still leaves ubuntu-latest in
+    # place and moves only the macOS leg.
     if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
     runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
     strategy:

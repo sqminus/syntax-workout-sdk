@@ -17,5 +17,8 @@ Toolchains are pinned in `rust-toolchain.toml` and `bindings/swift/toolchain.tom
 
 ## Hard rules
 
+- No private source.
+- You may read `yuanjiadesu/syntax@9d25420` outside this repository as a behaviour reference; do not copy or translate it into this repository.
+- Read-only checkout recipe: `git clone https://github.com/yuanjiadesu/syntax.git ~/ref/syntax-9d25420`, then `git -C ~/ref/syntax-9d25420 checkout --detach 9d25420`. Never add or commit that tree into this repository. Optionally run `chmod -R a-w ~/ref/syntax-9d25420`.
 - `check.sh` must pass: regenerated Swift must match `bindings/swift/generated/`.
 - Do not edit `publish.yml`, secrets or branch protection. Do not publish.

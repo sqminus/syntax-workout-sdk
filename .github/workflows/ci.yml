@@ -52,6 +52,7 @@ jobs:
     name: Binding path filter
     # Unset MAC_RUNNER_LABELS, and every fork, stay on ubuntu-latest.
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'ubuntu-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
+    timeout-minutes: 20
     outputs:
       bindings: ${{ steps.diff.outputs.bindings }}
       os: ${{ steps.diff.outputs.os }}
@@ -151,6 +152,27 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
               handle.write("os=" + json.dumps(cells, separators=(",", ":")) + "\n")
           PY
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
       - name: Clean per-run workspace
         if: always()
         run: |
@@ -174,6 +196,7 @@ jobs:
     # place and moves only the macOS leg.
     if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
     runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -237,6 +260,27 @@ jobs:
       - run: cargo test --workspace
         env:
           PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
       - name: Clean per-run build directories
         if: always()
         run: |
@@ -252,6 +296,7 @@ jobs:
     needs: bindings-changed
     if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
     runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -279,6 +324,27 @@ jobs:
         working-directory: bindings/napi
       - run: npm test
         working-directory: bindings/napi
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
       - name: Clean per-run build directories
         if: always()
         run: |
@@ -293,6 +359,7 @@ jobs:
     needs: bindings-changed
     if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
     runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -357,6 +424,27 @@ jobs:
         working-directory: bindings/python
       - run: .venv/bin/pytest tests/
         working-directory: bindings/python
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
       - name: Clean per-run build directories
         if: always()
         run: |
@@ -374,6 +462,7 @@ jobs:
     # The golden diff and jsonl compare also run in Swift host compare.
     if: vars.MAC_RUNNER_LABELS == '' || vars.LINUX_RUNNER_LABELS != '' || github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-24.04' || vars.LINUX_RUNNER_LABELS == '' && 'ubuntu-24.04' || (startsWith(vars.LINUX_RUNNER_LABELS, '[') && endsWith(vars.LINUX_RUNNER_LABELS, ']') && !contains(fromJSON(vars.LINUX_RUNNER_LABELS), '') && fromJSON(vars.LINUX_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.LINUX_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.LINUX_RUNNER_LABELS), '","')))) && fromJSON(vars.LINUX_RUNNER_LABELS)) || fromJSON(format('LINUX_RUNNER_LABELS must be a JSON array of non-empty strings. Got {0}', vars.LINUX_RUNNER_LABELS)) }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -396,6 +485,27 @@ jobs:
           python-version: "3.12"
       - run: bash bindings/swift/scripts/install-swift.sh
       - run: bash bindings/swift/scripts/check.sh
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
       - name: Clean per-run build directories
         if: always()
         run: |
@@ -412,6 +522,7 @@ jobs:
     # Forks and an unset MAC_RUNNER_LABELS stay on macos-latest. shasum of the
     # XCFramework still runs here; it is not part of the Linux build.
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'macos-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
+    timeout-minutes: 45
     # pull_request checkouts are refs/pull/N/merge, so github.sha is the merge
     # commit. Stamp pull_request.head.sha. push and workflow_dispatch stamp
     # github.sha, which is the commit being published.
@@ -462,6 +573,27 @@ jobs:
             target/xcframework/SHA256SUMS
           retention-days: 90
           if-no-files-found: error
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
       - name: Clean per-run build directories
         if: always()
         run: |
@@ -476,6 +608,7 @@ jobs:
     # including pull requests that do not change bindings and events where
     # the Linux .so job is skipped. Forks stay on macos-latest.
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'macos-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64","mac-studio"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -525,6 +658,27 @@ jobs:
           echo "${venv}/bin" >> "$GITHUB_PATH"
           echo "Homebrew Python ${version} venv: ${venv}"
       - run: bash bindings/swift/scripts/check-host.sh
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
       - name: Clean per-run build directories
         if: always()
         run: |

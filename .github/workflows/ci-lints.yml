@@ -75,6 +75,27 @@ jobs:
           "$py" .github/scripts/check-ci-lints.py --self-test
           "$py" .github/scripts/check-ci-lints.py
           "$py" .github/scripts/check-artifact-manifest.py --self-test
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
       - name: Clean per-run workspace
         if: always()
         run: |

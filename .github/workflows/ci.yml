@@ -34,7 +34,9 @@ concurrency:
 # strings, and invalid JSON fail runs-on at schedule time instead of falling
 # back. Fork pull_request and pull_request_target stay on hosted labels.
 # With both variables unset, every runs-on matches master. When only
-# MAC_RUNNER_LABELS is set, the Ubuntu matrix leg stays on ubuntu-latest.
+# MAC_RUNNER_LABELS is set, the Ubuntu matrix leg is omitted (hosted
+# ubuntu-latest cannot start while account minutes are exhausted) and
+# the macOS leg also runs on pull requests that do not touch bindings.
 # Swift host compare always runs the golden diff and the jsonl compare on macOS.
 # This workflow has no windows leg. publish.yml still uses windows-latest for
 # Build native (x86_64-pc-windows-msvc); that hosted runner needs a Captain decision.
@@ -135,17 +137,20 @@ jobs:
           else:
               linux = parse_labels("LINUX_RUNNER_LABELS", linux_raw)
               mac = parse_labels("MAC_RUNNER_LABELS", mac_raw)
-          # The Ubuntu leg stays on ubuntu-latest unless LINUX_RUNNER_LABELS is
-          # set. Both unset reproduces master's ubuntu-latest leg. MAC set and
-          # LINUX unset does not remove that hosted leg.
+          # A set LINUX_RUNNER_LABELS becomes the Linux cell. Forks and
+          # pull_request_target keep the hosted ubuntu-latest leg. Trusted
+          # runs with LINUX unset omit that hosted leg so the workflow can
+          # finish while account minutes are exhausted. In that case the
+          # macOS leg also runs on pull requests that do not touch bindings,
+          # so Rust/Node/Python tests still run.
           if linux is not None:
               cells.append(json.dumps(linux, separators=(",", ":")))
-          else:
+          elif not trusted:
               cells.append("ubuntu-latest")
-          if include_macos:
+          if include_macos or (trusted and linux is None):
               if mac is not None:
                   cells.append(json.dumps(mac, separators=(",", ":")))
-              else:
+              elif include_macos:
                   cells.append("macos-latest")
           # windows-* would be appended as the hosted label. This workflow
           # does not schedule one.
@@ -192,8 +197,9 @@ jobs:
     needs: bindings-changed
     # matrix.os is the runner the job uses, so the check name matches it.
     # Both variables unset keeps ubuntu-latest, plus macos-latest on the
-    # master schedule. MAC_RUNNER_LABELS alone still leaves ubuntu-latest in
-    # place and moves only the macOS leg.
+    # master schedule. MAC_RUNNER_LABELS alone omits the hosted Ubuntu leg
+    # and keeps the macOS leg, including on pull requests that do not touch
+    # bindings, until LINUX_RUNNER_LABELS is set.
     if: needs.bindings-changed.outputs.os != '' && needs.bindings-changed.outputs.os != '[]'
     runs-on: ${{ !startsWith(matrix.os, '[') && matrix.os || (startsWith(matrix.os, '[') && endsWith(matrix.os, ']') && !contains(fromJSON(matrix.os), '') && fromJSON(matrix.os)[0] && toJSON(fromJSON(matrix.os)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(matrix.os), '","')))) && fromJSON(matrix.os)) || fromJSON(format('matrix runner must be a hosted label or a JSON array of non-empty strings. Got {0}', matrix.os)) }}
     timeout-minutes: 45

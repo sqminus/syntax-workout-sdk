@@ -1,0 +1,17 @@
+[package]
+name = "syntax-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "`syntax` CLI and stdio MCP server for a Syntax workout vault"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+syntax-workout-markdown = { path = "../markdown" }
+
+[[bin]]
+name = "syntax"
+path = "src/main.rs"

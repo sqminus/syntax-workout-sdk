@@ -4,6 +4,7 @@ members = [
     "crates/core",
     "crates/markdown",
     "crates/import",
+    "crates/cli",
     "bindings/napi",
     "bindings/python",
     "bindings/swift",

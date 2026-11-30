@@ -9,9 +9,21 @@ pub struct Args {
 }
 
 const VALUE_OPTIONS: &[&str] = &[
-    "vault", "days", "exercise", "limit", "title", "note", "scheduled",
+    "vault",
+    "days",
+    "exercise",
+    "limit",
+    "title",
+    "note",
+    "scheduled",
+    "name",
+    "type",
+    "primary",
+    "secondary",
+    "equipment",
+    "target",
 ];
-const FLAGS: &[&str] = &["json", "strict", "help", "version"];
+const FLAGS: &[&str] = &["json", "strict", "help", "version", "update"];
 
 impl Args {
     pub fn parse<I, S>(argv: I) -> Result<Self, String>

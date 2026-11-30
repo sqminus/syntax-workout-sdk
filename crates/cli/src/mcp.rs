@@ -13,7 +13,7 @@ use std::path::{Component, Path};
 
 use serde_json::{Map, Value, json};
 
-use crate::commands::{self, CommandError, CommandResult, NextSet};
+use crate::commands::{self, CommandError, CommandResult, ExerciseAdd, NextSet, RoutineSet};
 use crate::vault::Vault;
 
 pub const PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -314,12 +314,89 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "syntax_exercises",
-            "description": "Deduplicated canonical exercise names from workouts and programs, with session counts and last performed date.",
+            "description": "Deduplicated canonical exercise names from exercises.json, workouts, and programs, with session counts, last performed date, and custom catalog metadata.",
             "inputSchema": schema(json!({}), &[]),
         }),
         json!({
+            "name": "syntax_exercises_add",
+            "description": "Add (or with `update: true`, update) a custom exercise in exercises.json. Rejects duplicates against existing exercises unless `update` is true.",
+            "inputSchema": schema(json!({
+                "name": { "type": "string", "description": "Canonical exercise name." },
+                "type": { "type": "string", "enum": ["compound", "isolation", "cardio", "timed"], "description": "Exercise kind." },
+                "primary_muscles": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Primary muscles targeted." },
+                "secondary_muscles": { "type": "array", "items": { "type": "string" }, "description": "Secondary muscles targeted." },
+                "equipment": { "type": "array", "items": { "type": "string" }, "description": "Equipment used." },
+                "update": { "type": "boolean", "description": "Allow updating an existing entry (preserves unknown keys)." }
+            }), &["name", "type", "primary_muscles"]),
+        }),
+        json!({
+            "name": "syntax_exercises_remove",
+            "description": "Remove a custom exercise from exercises.json by id or name. Preserves all other entries and unknown keys.",
+            "inputSchema": schema(json!({
+                "name": { "type": "string", "description": "Exercise id or name to remove." }
+            }), &["name"]),
+        }),
+        json!({
+            "name": "syntax_routine_list",
+            "description": "List routines under programs/*.md with slug, title, exercises, and targets.",
+            "inputSchema": schema(json!({}), &[]),
+        }),
+        json!({
+            "name": "syntax_routine_show",
+            "description": "Show one routine from programs/*.md by name or slug.",
+            "inputSchema": schema(json!({
+                "name": { "type": "string", "description": "Routine title or slug." }
+            }), &["name"]),
+        }),
+        json!({
+            "name": "syntax_routine_set",
+            "description": "Create or update programs/<slug>.md atomically. Exercise names are normalized to the vault's canonical spelling; unseen names are listed in `warnings`.",
+            "inputSchema": schema(json!({
+                "title": { "type": "string", "description": "Routine title (slugified for the filename)." },
+                "exercises": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "anyOf": [
+                            { "type": "string", "description": "`Name` or `Name | Target`" },
+                            {
+                                "type": "object",
+                                "properties": { "name": { "type": "string" }, "target": { "type": "string" } },
+                                "required": ["name"],
+                                "additionalProperties": false
+                            }
+                        ]
+                    }
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            { "type": "string", "description": "`muscle:percent`, e.g. `chest:100`" },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "muscle": { "type": "string" },
+                                    "percent": { "type": "integer", "minimum": 0 }
+                                },
+                                "required": ["muscle", "percent"],
+                                "additionalProperties": false
+                            }
+                        ]
+                    }
+                }
+            }), &["title", "exercises"]),
+        }),
+        json!({
+            "name": "syntax_routine_remove",
+            "description": "Delete a routine file under programs/*.md by name or slug.",
+            "inputSchema": schema(json!({
+                "name": { "type": "string", "description": "Routine title or slug." }
+            }), &["name"]),
+        }),
+        json!({
             "name": "syntax_validate",
-            "description": "Validate .workout.md files, next.md, and programs/*.md. `ok` is false when any file has errors.",
+            "description": "Validate .workout.md files, next.md, programs/*.md, and exercises.json. `ok` is false when any file has errors.",
             "inputSchema": schema(json!({
                 "path": { "type": "string", "description": "File or folder relative to the vault root (default: whole vault)." },
                 "strict": { "type": "boolean", "description": "Treat warnings as failures." }
@@ -445,6 +522,47 @@ fn exercise_specs(value: Option<&Value>) -> Result<Vec<String>, CommandError> {
         .collect()
 }
 
+fn opt_string_array(args: Args, key: &str) -> Result<Vec<String>, CommandError> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|item| {
+                item.as_str()
+                    .map(str::to_string)
+                    .ok_or_else(|| CommandError::input(format!("`{key}` items must be strings")))
+            })
+            .collect(),
+        Some(_) => Err(CommandError::input(format!(
+            "`{key}` must be an array of strings"
+        ))),
+    }
+}
+
+fn target_specs(args: Args, key: &str) -> Result<Vec<String>, CommandError> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|item| match item {
+                Value::String(spec) => Ok(spec.clone()),
+                Value::Object(object) => {
+                    check_keys(object, &["muscle", "percent"])?;
+                    let muscle = opt_str(object, "muscle")?
+                        .ok_or_else(|| CommandError::input("target object requires `muscle`"))?;
+                    let percent = opt_uint(object, "percent")?
+                        .ok_or_else(|| CommandError::input("target object requires `percent`"))?;
+                    Ok(format!("{muscle}: {percent}"))
+                }
+                _ => Err(CommandError::input(
+                    "each target must be a `muscle:percent` string or {muscle, percent}",
+                )),
+            })
+            .collect(),
+        Some(_) => Err(CommandError::input(format!("`{key}` must be an array"))),
+    }
+}
+
 /// Runs a tool. `None` when the tool does not exist.
 pub fn call_tool(vault: &Vault, name: &str, args: Args) -> Option<CommandResult> {
     let run = || -> CommandResult {
@@ -467,6 +585,75 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args) -> Option<CommandResult>
             "syntax_exercises" => {
                 check_keys(args, &[])?;
                 commands::exercises(vault)
+            }
+            "syntax_exercises_add" => {
+                check_keys(
+                    args,
+                    &[
+                        "name",
+                        "type",
+                        "primary_muscles",
+                        "secondary_muscles",
+                        "equipment",
+                        "update",
+                    ],
+                )?;
+                let name = opt_str(args, "name")?
+                    .ok_or_else(|| CommandError::input("`name` is required"))?;
+                let exercise_type = opt_str(args, "type")?
+                    .ok_or_else(|| CommandError::input("`type` is required"))?;
+                let primary_muscles = opt_string_array(args, "primary_muscles")?;
+                if primary_muscles.is_empty() {
+                    return Err(CommandError::input(
+                        "`primary_muscles` must be a non-empty array of strings",
+                    ));
+                }
+                commands::exercises_add(
+                    vault,
+                    ExerciseAdd {
+                        name,
+                        exercise_type,
+                        primary_muscles,
+                        secondary_muscles: opt_string_array(args, "secondary_muscles")?,
+                        equipment: opt_string_array(args, "equipment")?,
+                        update: opt_bool(args, "update")?,
+                    },
+                )
+            }
+            "syntax_exercises_remove" => {
+                check_keys(args, &["name"])?;
+                let name = opt_str(args, "name")?
+                    .ok_or_else(|| CommandError::input("`name` is required"))?;
+                commands::exercises_rm(vault, &name)
+            }
+            "syntax_routine_list" => {
+                check_keys(args, &[])?;
+                commands::routine_list(vault)
+            }
+            "syntax_routine_show" => {
+                check_keys(args, &["name"])?;
+                let name = opt_str(args, "name")?
+                    .ok_or_else(|| CommandError::input("`name` is required"))?;
+                commands::routine_show(vault, &name)
+            }
+            "syntax_routine_set" => {
+                check_keys(args, &["title", "exercises", "targets"])?;
+                let title = opt_str(args, "title")?
+                    .ok_or_else(|| CommandError::input("`title` is required"))?;
+                commands::routine_set(
+                    vault,
+                    RoutineSet {
+                        title,
+                        exercises: exercise_specs(args.get("exercises"))?,
+                        targets: target_specs(args, "targets")?,
+                    },
+                )
+            }
+            "syntax_routine_remove" => {
+                check_keys(args, &["name"])?;
+                let name = opt_str(args, "name")?
+                    .ok_or_else(|| CommandError::input("`name` is required"))?;
+                commands::routine_rm(vault, &name)
             }
             "syntax_validate" => {
                 check_keys(args, &["path", "strict"])?;

@@ -162,6 +162,12 @@ fn tools_and_resources_are_listed() {
             "syntax_history",
             "syntax_pr",
             "syntax_exercises",
+            "syntax_exercises_add",
+            "syntax_exercises_remove",
+            "syntax_routine_list",
+            "syntax_routine_show",
+            "syntax_routine_set",
+            "syntax_routine_remove",
             "syntax_validate",
             "syntax_next_show",
             "syntax_next_set",
@@ -173,7 +179,12 @@ fn tools_and_resources_are_listed() {
         assert!(!tool["description"].as_str().unwrap().is_empty());
         assert_eq!(tool["inputSchema"]["type"], "object", "{tool}");
     }
-    let next_set = &tools[6]["inputSchema"];
+    let next_set = &tools
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "syntax_next_set")
+        .unwrap()["inputSchema"];
     assert_eq!(next_set["required"], json!(["title", "exercises"]));
 
     let resources = client.request("resources/list", json!({}))["result"]["resources"].clone();
@@ -479,7 +490,7 @@ fn piped_session_processes_every_line_then_exits() {
     let ids: Vec<_> = lines.iter().map(|line| line["id"].clone()).collect();
     assert_eq!(ids, [json!(1), json!(2), json!(3)]);
     assert_eq!(lines[0]["result"]["protocolVersion"], "2025-03-26");
-    assert_eq!(lines[1]["result"]["structuredContent"]["count"], 4);
+    assert_eq!(lines[1]["result"]["structuredContent"]["count"], 5);
 }
 
 #[test]
@@ -505,4 +516,95 @@ fn mcp_rejects_extra_arguments() {
     assert_eq!(out.code, 2);
     let out = run_plain(&["mcp", "--days", "3"]);
     assert_eq!(out.code, 2);
+}
+
+
+#[test]
+fn exercises_and_routine_tools_round_trip() {
+    let vault = TempVault::sample();
+    let mut client = Client::start(&vault.root);
+    client.initialize();
+
+    // Add custom exercise via MCP.
+    let added = structured(&client.call(
+        "syntax_exercises_add",
+        json!({
+            "name": "Cable Woodchop",
+            "type": "isolation",
+            "primary_muscles": ["core"],
+            "equipment": ["cable"],
+        }),
+    ));
+    assert_eq!(added["exercise"]["id"], "cable-woodchop");
+    assert_eq!(added["updated"], false);
+
+    // Duplicate without update returns tool error.
+    let dup_err = tool_error(&client.call(
+        "syntax_exercises_add",
+        json!({
+            "name": "cable woodchop",
+            "type": "isolation",
+            "primary_muscles": ["core"],
+        }),
+    ));
+    assert!(dup_err.contains("Cable Woodchop"), "{dup_err}");
+
+    // Update with update: true succeeds.
+    let updated = structured(&client.call(
+        "syntax_exercises_add",
+        json!({
+            "name": "Cable Woodchop",
+            "type": "compound",
+            "primary_muscles": ["core"],
+            "secondary_muscles": ["shoulders"],
+            "equipment": ["cable"],
+            "update": true,
+        }),
+    ));
+    assert_eq!(updated["updated"], true);
+    assert_eq!(updated["exercise"]["type"], "compound");
+
+    // Listed in syntax_exercises with metadata.
+    let ex_list = structured(&client.call("syntax_exercises", json!({})));
+    let woodchop = ex_list["exercises"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["name"] == "Cable Woodchop")
+        .expect("new custom exercise in list");
+    assert_eq!(woodchop["custom"], true);
+    assert_eq!(woodchop["id"], "cable-woodchop");
+    assert_eq!(woodchop["primary_muscles"], json!(["core"]));
+
+    // Routine set, list, show, remove via MCP.
+    let r_set = structured(&client.call(
+        "syntax_routine_set",
+        json!({
+            "title": "Core & Push",
+            "exercises": ["bench press", "Cable Woodchop", "Ab Wheel"],
+            "targets": [{ "muscle": "chest", "percent": 50 }, "core:50"],
+        }),
+    ));
+    assert_eq!(r_set["slug"], "core-push");
+    assert_eq!(r_set["exercises"], json!(["Bench Press", "Cable Woodchop", "Ab Wheel"]));
+    assert_eq!(r_set["new_exercises"], json!(["Ab Wheel"]));
+
+    let r_list = structured(&client.call("syntax_routine_list", json!({})));
+    assert_eq!(r_list["count"], 2);
+
+    let r_show = structured(&client.call("syntax_routine_show", json!({ "name": "core-push" })));
+    assert_eq!(r_show["title"], "Core & Push");
+    assert_eq!(r_show["targets"].as_array().unwrap().len(), 2);
+
+    let r_rm = structured(&client.call("syntax_routine_remove", json!({ "name": "Core & Push" })));
+    assert_eq!(r_rm["removed"], true);
+    assert!(!vault.exists("programs/core-push.md"));
+
+    // Remove custom exercise via MCP.
+    let ex_rm = structured(&client.call("syntax_exercises_remove", json!({ "name": "cable-woodchop" })));
+    assert_eq!(ex_rm["removed"], true);
+
+    let (rest, code) = client.finish();
+    assert!(rest.is_empty(), "{rest:?}");
+    assert_eq!(code, 0);
 }

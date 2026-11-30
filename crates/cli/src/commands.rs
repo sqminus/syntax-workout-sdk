@@ -12,10 +12,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
+use crate::catalog::{self, CatalogDraft};
 use crate::date::{format_date, parse_date, today};
 use crate::plan::{Plan, PlanExercise, collapse_ws, parse_spec};
+use crate::routine::{self, RoutineTarget};
 use crate::validate::{self, ValidateOptions};
-use crate::vault::{ExerciseIndex, SetRecord, Vault, WorkoutRecord};
+use crate::vault::{ExerciseIndex, SetRecord, Vault, WorkoutRecord, exercise_key};
 
 #[derive(Debug, Clone)]
 pub struct Output {
@@ -395,7 +397,8 @@ pub fn pr(vault: &Vault, exercise: Option<&str>) -> CommandResult {
 // ---------------------------------------------------------------- exercises
 
 pub fn exercises(vault: &Vault) -> CommandResult {
-    let index = vault.exercise_index();
+    let catalog = catalog::load_catalog(&vault.exercises_path()).map_err(CommandError::runtime)?;
+    let index = vault.index_with_catalog(&catalog);
     let mut entries: Vec<_> = index.entries.values().collect();
     entries.sort_by(|a, b| {
         a.canonical
@@ -406,13 +409,31 @@ pub fn exercises(vault: &Vault) -> CommandResult {
     let items: Vec<Value> = entries
         .iter()
         .map(|entry| {
-            json!({
-                "name": entry.canonical,
-                "sessions": entry.sessions,
-                "last_performed": entry.last_date,
-                "programs": entry.programs,
-                "custom": entry.custom,
-            })
+            let mut obj = serde_json::Map::new();
+            obj.insert("name".into(), json!(entry.canonical));
+            obj.insert("sessions".into(), json!(entry.sessions));
+            obj.insert("last_performed".into(), json!(entry.last_date));
+            obj.insert("programs".into(), json!(entry.programs));
+            obj.insert("custom".into(), json!(entry.custom));
+            if let Some(id) = &entry.id {
+                obj.insert("id".into(), json!(id));
+            }
+            if let Some(kind) = &entry.exercise_type {
+                obj.insert("type".into(), json!(kind));
+            }
+            if let Some(primary) = &entry.primary_muscles {
+                obj.insert("primary_muscles".into(), json!(primary));
+            }
+            if let Some(secondary) = &entry.secondary_muscles {
+                obj.insert("secondary_muscles".into(), json!(secondary));
+            }
+            if let Some(equipment) = &entry.equipment {
+                obj.insert("equipment".into(), json!(equipment));
+            }
+            if let Some(variants) = &entry.variants {
+                obj.insert("variants".into(), json!(variants));
+            }
+            Value::Object(obj)
         })
         .collect();
     let mut text = String::new();
@@ -425,9 +446,10 @@ pub fn exercises(vault: &Vault) -> CommandResult {
         .max()
         .unwrap_or(0);
     for entry in &entries {
+        let suffix = if entry.custom { "  [custom]" } else { "" };
         let _ = writeln!(
             text,
-            "{:<width$}  {:>3} sessions  last {}",
+            "{:<width$}  {:>3} sessions  last {}{suffix}",
             entry.canonical,
             entry.sessions,
             entry.last_date.as_deref().unwrap_or("-"),
@@ -436,6 +458,131 @@ pub fn exercises(vault: &Vault) -> CommandResult {
     Ok(Output::ok(
         json!({ "count": items.len(), "exercises": items }),
         text,
+    ))
+}
+
+pub struct ExerciseAdd {
+    pub name: String,
+    pub exercise_type: String,
+    pub primary_muscles: Vec<String>,
+    pub secondary_muscles: Vec<String>,
+    pub equipment: Vec<String>,
+    pub update: bool,
+}
+
+fn clean_tokens(field: &str, values: &[String]) -> Result<Vec<String>, CommandError> {
+    let mut out = Vec::new();
+    for raw in values {
+        if raw.contains(['\n', '\r']) {
+            return Err(CommandError::input(format!("{field} must be single-line")));
+        }
+        let token = collapse_ws(raw);
+        if !token.is_empty() && !out.iter().any(|existing: &String| existing.eq_ignore_ascii_case(&token)) {
+            out.push(token);
+        }
+    }
+    Ok(out)
+}
+
+pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
+    let name = single_line("name", &request.name)?;
+    if name.is_empty() {
+        return Err(CommandError::input("name must not be empty"));
+    }
+    let id = catalog::identifier(&name);
+    if id.is_empty() {
+        return Err(CommandError::input(format!(
+            "name `{name}` must contain at least one ASCII letter or digit"
+        )));
+    }
+    let exercise_type = request.exercise_type.trim().to_ascii_lowercase();
+    if !catalog::is_valid_type(&exercise_type) {
+        return Err(CommandError::input(format!(
+            "type must be one of {}, got `{}`",
+            catalog::VALID_TYPES.join(", "),
+            request.exercise_type.trim()
+        )));
+    }
+    let primary_muscles = clean_tokens("primary", &request.primary_muscles)?;
+    if primary_muscles.is_empty() {
+        return Err(CommandError::input("at least one primary muscle is required"));
+    }
+    let secondary_muscles = clean_tokens("secondary", &request.secondary_muscles)?;
+    let equipment = clean_tokens("equipment", &request.equipment)?;
+
+    let path = vault.exercises_path();
+    let mut rows = catalog::load_rows(&path).map_err(CommandError::runtime)?;
+
+    if !request.update {
+        let index = vault.exercise_index();
+        if let Some(existing) = index.canonical(&name) {
+            return Err(CommandError::runtime(format!(
+                "exercise `{name}` already exists as `{existing}` (pass --update to overwrite)"
+            )));
+        }
+        if let Some(row) = rows.iter().find(|row| catalog::row_identifier(row) == id) {
+            let existing = catalog::row_name(row).unwrap_or_else(|| id.clone());
+            return Err(CommandError::runtime(format!(
+                "exercise `{name}` conflicts with existing entry `{existing}` (id `{id}`; pass --update to overwrite)"
+            )));
+        }
+    }
+
+    let draft = CatalogDraft {
+        name: name.clone(),
+        exercise_type,
+        primary_muscles,
+        secondary_muscles,
+        equipment,
+    };
+    let (stored, updated) = catalog::upsert_row(&mut rows, &draft);
+    let rendered = catalog::format_rows(&rows).map_err(CommandError::runtime)?;
+    write_atomic(&path, rendered.as_bytes())
+        .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
+
+    let verb = if updated { "Updated" } else { "Added" };
+    let text = format!("{verb} {name} ({id}) in {}\n", path.display());
+    Ok(Output::ok(
+        json!({
+            "path": "exercises.json",
+            "written": true,
+            "updated": updated,
+            "exercise": Value::Object(stored),
+        }),
+        text,
+    ))
+}
+
+pub fn exercises_rm(vault: &Vault, name: &str) -> CommandResult {
+    let query = single_line("name", name)?;
+    if query.is_empty() {
+        return Err(CommandError::input("name must not be empty"));
+    }
+    let path = vault.exercises_path();
+    if !path.exists() {
+        return Ok(Output::ok(
+            json!({ "path": "exercises.json", "removed": false, "name": query }),
+            "No exercises.json in this vault.\n".into(),
+        ));
+    }
+    let mut rows = catalog::load_rows(&path).map_err(CommandError::runtime)?;
+    let Some((removed_id, removed_name)) = catalog::remove_rows(&mut rows, &query) else {
+        return Ok(Output::ok(
+            json!({ "path": "exercises.json", "removed": false, "name": query }),
+            format!("No custom exercise matching `{query}` in exercises.json.\n"),
+        ));
+    };
+    let rendered = catalog::format_rows(&rows).map_err(CommandError::runtime)?;
+    write_atomic(&path, rendered.as_bytes())
+        .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
+    Ok(Output::ok(
+        json!({
+            "path": "exercises.json",
+            "removed": true,
+            "id": removed_id,
+            "name": removed_name,
+        }),
+        format!("Removed {removed_name} ({removed_id}) from {}\n", path.display()),
     ))
 }
 
@@ -522,39 +669,8 @@ pub fn next_set(vault: &Vault, request: NextSet) -> CommandResult {
     if request.exercises.is_empty() {
         return Err(CommandError::input("at least one --exercise is required"));
     }
-    let index = vault.exercise_index();
-    let mut exercises = Vec::new();
-    let mut new_names: Vec<String> = Vec::new();
-    let mut normalized = Vec::new();
-    for spec in &request.exercises {
-        let parsed = parse_spec(spec).map_err(CommandError::input)?;
-        let name = match index.canonical(&parsed.name) {
-            Some(canonical) => {
-                if canonical != parsed.name {
-                    normalized.push(json!({ "input": parsed.name, "canonical": canonical }));
-                }
-                canonical
-            }
-            None => {
-                // A new name repeated in one request keeps its first spelling.
-                let key = crate::vault::exercise_key(&parsed.name);
-                match new_names
-                    .iter()
-                    .find(|name| crate::vault::exercise_key(name) == key)
-                {
-                    Some(first) => first.clone(),
-                    None => {
-                        new_names.push(parsed.name.clone());
-                        parsed.name
-                    }
-                }
-            }
-        };
-        exercises.push(PlanExercise {
-            name,
-            target: parsed.target,
-        });
-    }
+    let (exercises, normalized, new_names, warnings) =
+        normalize_exercises(vault, &request.exercises)?;
     let plan = Plan {
         title: Some(title),
         note,
@@ -566,10 +682,7 @@ pub fn next_set(vault: &Vault, request: NextSet) -> CommandResult {
     let path = vault.next_path();
     write_atomic(&path, markdown.as_bytes())
         .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
-    let warnings: Vec<String> = new_names
-        .iter()
-        .map(|name| format!("new exercise not found in vault history: {name}"))
-        .collect();
+
     let mut json = plan.to_json();
     json["path"] = json!("next.md");
     json["written"] = json!(true);
@@ -638,6 +751,282 @@ pub fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
         let _ = fs::remove_file(&tmp);
     }
     result
+}
+
+fn normalize_exercises(
+    vault: &Vault,
+    specs: &[String],
+) -> Result<(Vec<PlanExercise>, Vec<Value>, Vec<String>, Vec<String>), CommandError> {
+    let index = vault.exercise_index();
+    let mut exercises = Vec::new();
+    let mut new_names: Vec<String> = Vec::new();
+    let mut normalized = Vec::new();
+    for spec in specs {
+        let parsed = parse_spec(spec).map_err(CommandError::input)?;
+        let name = match index.canonical(&parsed.name) {
+            Some(canonical) => {
+                if canonical != parsed.name {
+                    normalized.push(json!({ "input": parsed.name, "canonical": canonical }));
+                }
+                canonical
+            }
+            None => {
+                // A new name repeated in one request keeps its first spelling.
+                let key = exercise_key(&parsed.name);
+                match new_names.iter().find(|name| exercise_key(name) == key) {
+                    Some(first) => first.clone(),
+                    None => {
+                        new_names.push(parsed.name.clone());
+                        parsed.name
+                    }
+                }
+            }
+        };
+        exercises.push(PlanExercise {
+            name,
+            target: parsed.target,
+        });
+    }
+    let warnings: Vec<String> = new_names
+        .iter()
+        .map(|name| format!("new exercise not found in vault history: {name}"))
+        .collect();
+    Ok((exercises, normalized, new_names, warnings))
+}
+
+// ---------------------------------------------------------------- routine
+
+struct LoadedRoutine {
+    slug: String,
+    path: String,
+    abs_path: PathBuf,
+    title: String,
+    exercises: Vec<String>,
+    targets: Vec<RoutineTarget>,
+    markdown: String,
+}
+
+fn load_routines(vault: &Vault) -> Result<Vec<LoadedRoutine>, CommandError> {
+    let dir = vault.programs_dir();
+    let entries = match fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => return Err(CommandError::runtime(format!("read {}: {err}", dir.display()))),
+    };
+    let mut paths: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            !name.starts_with('.')
+                && name.ends_with(".md")
+                && entry.file_type().is_ok_and(|ft| ft.is_file())
+        })
+        .map(|entry| entry.path())
+        .collect();
+    paths.sort();
+
+    let mut out = Vec::new();
+    for abs_path in paths {
+        let rel = vault.rel(&abs_path);
+        let markdown = fs::read_to_string(&abs_path)
+            .map_err(|err| CommandError::runtime(format!("read {rel}: {err}")))?;
+        let plan = Plan::parse(&markdown);
+        let slug = routine::file_slug(&rel);
+        let title = routine::routine_title(&plan, &slug);
+        let exercises = plan.exercises.into_iter().map(|e| e.name).collect();
+        let targets = routine::parse_targets(&markdown);
+        out.push(LoadedRoutine {
+            slug,
+            path: rel,
+            abs_path,
+            title,
+            exercises,
+            targets,
+            markdown,
+        });
+    }
+    Ok(out)
+}
+
+fn find_routine(vault: &Vault, query: &str) -> Result<Option<LoadedRoutine>, CommandError> {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return Err(CommandError::input("routine name or slug must not be empty"));
+    }
+    let query_slug = routine::slug(trimmed);
+    let query_key = exercise_key(trimmed);
+    let mut matches = load_routines(vault)?
+        .into_iter()
+        .filter_map(|r| {
+            let rank = if r.slug == trimmed {
+                0
+            } else if r.slug.eq_ignore_ascii_case(trimmed) {
+                1
+            } else if exercise_key(&r.title) == query_key {
+                2
+            } else if !query_slug.is_empty()
+                && (r.slug == query_slug || routine::slug(&r.title) == query_slug)
+            {
+                3
+            } else {
+                return None;
+            };
+            Some((rank, r))
+        })
+        .collect::<Vec<_>>();
+    matches.sort_by_key(|(rank, _)| *rank);
+    let mut matches = matches.into_iter();
+    let Some((rank, routine)) = matches.next() else {
+        return Ok(None);
+    };
+    if matches.next().is_some_and(|(other_rank, _)| other_rank == rank) {
+        return Err(CommandError::input(format!(
+            "more than one routine matches `{trimmed}`; use its exact slug"
+        )));
+    }
+    Ok(Some(routine))
+}
+
+pub fn routine_list(vault: &Vault) -> CommandResult {
+    let routines = load_routines(vault)?;
+    let items: Vec<Value> = routines
+        .iter()
+        .map(|r| {
+            json!({
+                "slug": r.slug,
+                "path": r.path,
+                "title": r.title,
+                "exercises": r.exercises,
+                "targets": r.targets.iter().map(RoutineTarget::to_json).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let mut text = String::new();
+    if routines.is_empty() {
+        text.push_str("No routines found.\n");
+    }
+    let width = routines
+        .iter()
+        .map(|r| r.slug.chars().count())
+        .max()
+        .unwrap_or(0);
+    for r in &routines {
+        let _ = writeln!(
+            text,
+            "{:<width$}  {}  ({} exercises)",
+            r.slug,
+            r.title,
+            r.exercises.len(),
+        );
+    }
+    Ok(Output::ok(
+        json!({ "count": items.len(), "routines": items }),
+        text,
+    ))
+}
+
+pub fn routine_show(vault: &Vault, query: &str) -> CommandResult {
+    let Some(r) = find_routine(vault, query)? else {
+        return Err(CommandError::runtime(format!(
+            "no routine named `{}` in this vault",
+            query.trim()
+        )));
+    };
+    let mut text = r.markdown.clone();
+    if !text.ends_with('\n') {
+        text.push('\n');
+    }
+    Ok(Output::ok(
+        json!({
+            "slug": r.slug,
+            "path": r.path,
+            "title": r.title,
+            "exercises": r.exercises,
+            "targets": r.targets.iter().map(RoutineTarget::to_json).collect::<Vec<_>>(),
+            "markdown": r.markdown,
+        }),
+        text,
+    ))
+}
+
+pub struct RoutineSet {
+    pub title: String,
+    pub exercises: Vec<String>,
+    pub targets: Vec<String>,
+}
+
+pub fn routine_set(vault: &Vault, request: RoutineSet) -> CommandResult {
+    let title = single_line("title", &request.title)?;
+    if title.is_empty() {
+        return Err(CommandError::input("title must not be empty"));
+    }
+    let slug = routine::slug(&title);
+    if slug.is_empty() {
+        return Err(CommandError::input(format!(
+            "title `{title}` must contain at least one ASCII letter or digit"
+        )));
+    }
+    if request.exercises.is_empty() {
+        return Err(CommandError::input("at least one --exercise is required"));
+    }
+    let (exercises, normalized, new_names, warnings) =
+        normalize_exercises(vault, &request.exercises)?;
+    let mut targets = Vec::new();
+    for spec in &request.targets {
+        targets.push(routine::parse_target_spec(spec).map_err(CommandError::input)?);
+    }
+
+    let markdown = routine::render(&title, &exercises, &targets);
+    let dir = vault.programs_dir();
+    fs::create_dir_all(&dir)
+        .map_err(|err| CommandError::runtime(format!("create {}: {err}", dir.display())))?;
+    let path = dir.join(format!("{slug}.md"));
+    write_atomic(&path, markdown.as_bytes())
+        .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
+
+    let rel = format!("programs/{slug}.md");
+    let exercise_names: Vec<String> = exercises.iter().map(|e| e.name.clone()).collect();
+    let mut text = format!("Wrote {}\n", path.display());
+    for warning in &warnings {
+        let _ = writeln!(text, "warning: {warning}");
+    }
+    Ok(Output::ok(
+        json!({
+            "slug": slug,
+            "path": rel,
+            "title": title,
+            "exercises": exercise_names,
+            "targets": targets.iter().map(RoutineTarget::to_json).collect::<Vec<_>>(),
+            "written": true,
+            "normalized": normalized,
+            "new_exercises": new_names,
+            "warnings": warnings,
+            "markdown": markdown,
+        }),
+        text,
+    ))
+}
+
+pub fn routine_rm(vault: &Vault, query: &str) -> CommandResult {
+    let Some(found) = find_routine(vault, query)? else {
+        let slug = routine::slug(query);
+        let rel = format!("programs/{slug}.md");
+        return Ok(Output::ok(
+            json!({ "removed": false, "slug": slug, "path": rel }),
+            format!("No routine matching `{}` to remove.\n", query.trim()),
+        ));
+    };
+    fs::remove_file(&found.abs_path).map_err(|err| {
+        CommandError::runtime(format!("remove {}: {err}", found.abs_path.display()))
+    })?;
+    Ok(Output::ok(
+        json!({
+            "removed": true,
+            "slug": found.slug,
+            "path": found.path,
+        }),
+        format!("Removed {}\n", found.abs_path.display()),
+    ))
 }
 
 // ---------------------------------------------------------------- coach

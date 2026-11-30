@@ -5,10 +5,12 @@
 //! MCP server share one implementation and one JSON shape.
 
 pub mod args;
+pub mod catalog;
 pub mod commands;
 pub mod date;
 pub mod mcp;
 pub mod plan;
+pub mod routine;
 pub mod validate;
 pub mod vault;
 
@@ -16,7 +18,7 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 use args::Args;
-use commands::{CommandError, CommandResult, NextSet};
+use commands::{CommandError, CommandResult, ExerciseAdd, NextSet, RoutineSet};
 use vault::Vault;
 
 pub const VAULT_ENV: &str = "SYNTAX_VAULT";
@@ -30,6 +32,12 @@ Usage:
   syntax history   [--exercise NAME] [--limit N]
   syntax pr        [--exercise NAME]
   syntax exercises
+  syntax exercises add --name NAME --type TYPE --primary M1,M2 [--secondary M3] [--equipment E1,E2] [--update]
+  syntax exercises rm  --name NAME
+  syntax routine list
+  syntax routine show <NAME_OR_SLUG>
+  syntax routine set  --title T --exercise NAME... [--target MUSCLE:PCT...]
+  syntax routine rm   <NAME_OR_SLUG>
   syntax validate  [PATH] [--strict]
   syntax next show
   syntax next set  --title T [--note N] [--scheduled YYYY-MM-DD] --exercise SPEC...
@@ -160,11 +168,100 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             no_extra(args, 1).map_err(input)?;
             commands::pr(vault, args.value("exercise"))
         }
-        "exercises" => {
-            args.allow(command, &[], &[]).map_err(input)?;
-            no_extra(args, 1).map_err(input)?;
-            commands::exercises(vault)
-        }
+        "exercises" => match args.positionals.get(1).map(String::as_str) {
+            None => {
+                args.allow("exercises", &[], &[]).map_err(input)?;
+                commands::exercises(vault)
+            }
+            Some("add") => {
+                args.allow(
+                    "exercises add",
+                    &["name", "type", "primary", "secondary", "equipment"],
+                    &["update"],
+                )
+                .map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                let name = args
+                    .value("name")
+                    .ok_or_else(|| CommandError::input("`exercises add` requires --name"))?;
+                let exercise_type = args
+                    .value("type")
+                    .ok_or_else(|| CommandError::input("`exercises add` requires --type"))?;
+                let primary_muscles = split_csv(&args.values("primary"));
+                if primary_muscles.is_empty() {
+                    return Err(CommandError::input("`exercises add` requires --primary"));
+                }
+                commands::exercises_add(
+                    vault,
+                    ExerciseAdd {
+                        name: name.to_string(),
+                        exercise_type: exercise_type.to_string(),
+                        primary_muscles,
+                        secondary_muscles: split_csv(&args.values("secondary")),
+                        equipment: split_csv(&args.values("equipment")),
+                        update: args.flag("update"),
+                    },
+                )
+            }
+            Some("rm") => {
+                args.allow("exercises rm", &["name"], &[]).map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                let name = args
+                    .value("name")
+                    .ok_or_else(|| CommandError::input("`exercises rm` requires --name"))?;
+                commands::exercises_rm(vault, name)
+            }
+            Some(other) => Err(input(format!(
+                "unknown `exercises` subcommand `{other}` (add, rm)"
+            ))),
+        },
+        "routine" => match args.positionals.get(1).map(String::as_str) {
+            Some("list") => {
+                args.allow("routine list", &[], &[]).map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                commands::routine_list(vault)
+            }
+            Some("show") => {
+                args.allow("routine show", &[], &[]).map_err(input)?;
+                no_extra(args, 3).map_err(input)?;
+                let name = args
+                    .positionals
+                    .get(2)
+                    .ok_or_else(|| CommandError::input("`routine show` requires a routine name or slug"))?;
+                commands::routine_show(vault, name)
+            }
+            Some("set") => {
+                args.allow("routine set", &["title", "exercise", "target"], &[])
+                    .map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                let title = args
+                    .value("title")
+                    .ok_or_else(|| CommandError::input("`routine set` requires --title"))?;
+                commands::routine_set(
+                    vault,
+                    RoutineSet {
+                        title: title.to_string(),
+                        exercises: args.values("exercise"),
+                        targets: args.values("target"),
+                    },
+                )
+            }
+            Some("rm") => {
+                args.allow("routine rm", &[], &[]).map_err(input)?;
+                no_extra(args, 3).map_err(input)?;
+                let name = args
+                    .positionals
+                    .get(2)
+                    .ok_or_else(|| CommandError::input("`routine rm` requires a routine name or slug"))?;
+                commands::routine_rm(vault, name)
+            }
+            Some(other) => Err(input(format!(
+                "unknown `routine` subcommand `{other}` (list, show, set, rm)"
+            ))),
+            None => Err(CommandError::input(
+                "`routine` needs a subcommand: list, show, set, rm",
+            )),
+        },
         "validate" => {
             args.allow(command, &[], &["strict"]).map_err(input)?;
             no_extra(args, 2).map_err(input)?;
@@ -218,4 +315,14 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
         },
         other => Err(input(format!("unknown command `{other}`"))),
     }
+}
+
+fn split_csv(values: &[String]) -> Vec<String> {
+    values
+        .iter()
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(str::to_string)
+        .collect()
 }

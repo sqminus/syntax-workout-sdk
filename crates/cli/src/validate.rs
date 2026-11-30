@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 use syntax_workout_markdown::{MarkdownDocument, Unpreserved};
 
+use crate::catalog;
 use crate::date::parse_date;
 use crate::plan::{Issue, Plan};
 use crate::vault::workout_date;
@@ -30,6 +31,7 @@ pub enum FileKind {
     Workout,
     Next,
     Program,
+    Exercises,
 }
 
 impl FileKind {
@@ -38,6 +40,7 @@ impl FileKind {
             FileKind::Workout => "workout",
             FileKind::Next => "next",
             FileKind::Program => "program",
+            FileKind::Exercises => "exercises",
         }
     }
 }
@@ -128,6 +131,9 @@ pub fn classify(path: &Path) -> Option<FileKind> {
     }
     if name == "next.md" {
         return Some(FileKind::Next);
+    }
+    if name == "exercises.json" {
+        return Some(FileKind::Exercises);
     }
     if name.ends_with(".md")
         && path
@@ -221,6 +227,9 @@ pub fn validate_file(path: &Path, display: String, kind: FileKind) -> FileReport
     };
     match kind {
         FileKind::Workout => check_workout(path, &source, &mut report),
+        FileKind::Exercises => {
+            report.errors.extend(catalog::validate_source(&source));
+        }
         FileKind::Next | FileKind::Program => {
             let plan = Plan::parse(&source);
             report.errors.extend(plan.errors);
@@ -349,6 +358,7 @@ mod tests {
         assert_eq!(classify(Path::new("workouts/a.workout.md")), Some(FileKind::Workout));
         assert_eq!(classify(Path::new("next.md")), Some(FileKind::Next));
         assert_eq!(classify(Path::new("programs/p.md")), Some(FileKind::Program));
+        assert_eq!(classify(Path::new("exercises.json")), Some(FileKind::Exercises));
         assert_eq!(classify(Path::new("coach.md")), None);
         assert_eq!(classify(Path::new("README.md")), None);
     }

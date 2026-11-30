@@ -11,9 +11,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde::Deserialize;
 use syntax_workout_markdown::{MarkdownDocument, MassUnit, SetBody, SetUnit};
 
+use crate::catalog::{CatalogExercise, load_catalog};
 use crate::date::parse_date;
 use crate::plan::{Plan, collapse_ws};
 
@@ -105,13 +105,6 @@ pub struct ProgramRecord {
     pub plan: Plan,
 }
 
-#[derive(Debug, Deserialize)]
-struct CustomExercise {
-    name: String,
-    #[serde(default)]
-    aliases: Vec<String>,
-}
-
 /// Case- and whitespace-insensitive key for an exercise name.
 pub fn exercise_key(name: &str) -> String {
     collapse_ws(name).to_lowercase()
@@ -128,6 +121,14 @@ impl Vault {
 
     pub fn next_path(&self) -> PathBuf {
         self.path("next.md")
+    }
+
+    pub fn exercises_path(&self) -> PathBuf {
+        self.path("exercises.json")
+    }
+
+    pub fn programs_dir(&self) -> PathBuf {
+        self.path("programs")
     }
 
     pub fn rel(&self, path: &Path) -> String {
@@ -181,30 +182,17 @@ impl Vault {
 
     /// `exercises.json` alias key → canonical custom name.
     pub fn aliases(&self) -> HashMap<String, String> {
-        let mut map = HashMap::new();
-        let Ok(text) = fs::read_to_string(self.path("exercises.json")) else {
-            return map;
-        };
-        let Ok(list) = serde_json::from_str::<Vec<CustomExercise>>(&text) else {
-            return map;
-        };
-        for exercise in list {
-            let canonical = collapse_ws(&exercise.name);
-            if canonical.is_empty() {
-                continue;
-            }
-            for alias in exercise.aliases {
-                map.insert(exercise_key(&alias), canonical.clone());
-            }
-            map.insert(exercise_key(&canonical), canonical);
-        }
-        map
+        aliases_from_catalog(&load_catalog(&self.exercises_path()).unwrap_or_default())
     }
 
     pub fn exercise_index(&self) -> ExerciseIndex {
+        self.index_with_catalog(&load_catalog(&self.exercises_path()).unwrap_or_default())
+    }
+
+    pub fn index_with_catalog(&self, catalog: &[CatalogExercise]) -> ExerciseIndex {
         let (workouts, _) = self.workouts();
         let (programs, _) = self.programs();
-        ExerciseIndex::build(&workouts, &programs, self.aliases())
+        ExerciseIndex::build_with_catalog(&workouts, &programs, catalog)
     }
 }
 
@@ -319,6 +307,27 @@ pub struct ExerciseEntry {
     pub last_date: Option<String>,
     pub programs: Vec<String>,
     pub custom: bool,
+    pub id: Option<String>,
+    pub exercise_type: Option<String>,
+    pub primary_muscles: Option<Vec<String>>,
+    pub secondary_muscles: Option<Vec<String>>,
+    pub equipment: Option<Vec<String>>,
+    pub variants: Option<Vec<String>>,
+}
+
+pub fn aliases_from_catalog(catalog: &[CatalogExercise]) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    for exercise in catalog {
+        let canonical = collapse_ws(&exercise.name);
+        if canonical.is_empty() {
+            continue;
+        }
+        for alias in &exercise.aliases {
+            map.insert(exercise_key(alias), canonical.clone());
+        }
+        map.insert(exercise_key(&canonical), canonical);
+    }
+    map
 }
 
 /// Deduplicated exercise names across workouts, programs, and custom
@@ -330,6 +339,39 @@ pub struct ExerciseIndex {
 }
 
 impl ExerciseIndex {
+    pub fn build_with_catalog(
+        workouts: &[WorkoutRecord],
+        programs: &[ProgramRecord],
+        catalog: &[CatalogExercise],
+    ) -> Self {
+        let mut index = Self::build(workouts, programs, aliases_from_catalog(catalog));
+        for item in catalog {
+            let key = exercise_key(&item.name);
+            let entry = index.entries.entry(key).or_default();
+            entry.canonical = item.name.clone();
+            entry.custom = item.custom;
+            if !item.id.is_empty() {
+                entry.id = Some(item.id.clone());
+            }
+            if item.exercise_type.is_some() {
+                entry.exercise_type = item.exercise_type.clone();
+            }
+            if item.primary_muscles.is_some() {
+                entry.primary_muscles = item.primary_muscles.clone();
+            }
+            if item.secondary_muscles.is_some() {
+                entry.secondary_muscles = item.secondary_muscles.clone();
+            }
+            if item.equipment.is_some() {
+                entry.equipment = item.equipment.clone();
+            }
+            if item.variants.is_some() {
+                entry.variants = item.variants.clone();
+            }
+        }
+        index
+    }
+
     pub fn build(
         workouts: &[WorkoutRecord],
         programs: &[ProgramRecord],

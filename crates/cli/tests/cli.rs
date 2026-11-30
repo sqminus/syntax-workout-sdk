@@ -261,15 +261,26 @@ fn pr_ignores_warmups_and_filters_by_exercise() {
 fn exercises_are_deduplicated_with_counts() {
     let vault = TempVault::sample();
     let json = run(&vault.root, &["exercises", "--json"]).json();
-    assert_eq!(json["count"], 4);
+    assert_eq!(json["count"], 5);
     let list = json["exercises"].as_array().unwrap();
     let names: Vec<_> = list.iter().map(|e| e["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["Bench Press", "Dips", "Overhead Press", "Pull-ups"]);
+    assert_eq!(
+        names,
+        ["Bench Press", "Dips", "Lat Pulldown", "Overhead Press", "Pull-ups"]
+    );
     assert_eq!(list[0]["sessions"], 3);
     assert_eq!(list[0]["last_performed"], "2026-11-27");
     assert_eq!(list[0]["programs"], json!(["programs/push.md"]));
+    assert_eq!(list[0]["custom"], false);
     assert_eq!(list[1]["sessions"], 0);
     assert_eq!(list[1]["last_performed"], serde_json::Value::Null);
+    // Custom catalog entry from exercises.json is merged with metadata.
+    assert_eq!(list[2]["custom"], true);
+    assert_eq!(list[2]["id"], "x");
+    assert_eq!(list[2]["type"], "compound");
+    assert_eq!(list[2]["primary_muscles"], json!(["lats"]));
+    assert_eq!(list[2]["secondary_muscles"], json!(["biceps"]));
+    assert_eq!(list[2]["equipment"], json!(["cable"]));
 
     let text = run(&vault.root, &["exercises"]).stdout;
     assert!(text.contains("Bench Press"));
@@ -301,7 +312,7 @@ fn validate_clean_vault() {
     assert_eq!(out.code, 0, "{}", out.stdout);
     let json = out.json();
     assert_eq!(json["ok"], true);
-    assert_eq!(json["file_count"], 5);
+    assert_eq!(json["file_count"], 6);
     let kinds: Vec<_> = json["files"]
         .as_array()
         .unwrap()
@@ -568,4 +579,291 @@ fn stdin_is_ignored_outside_mcp() {
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0));
+}
+
+
+// ------------------------------------------------------------- exercises add/rm
+
+#[test]
+fn exercises_add_update_and_remove_round_trip() {
+    let vault = TempVault::sample();
+
+    // Add a new custom exercise.
+    let out = run(
+        &vault.root,
+        &[
+            "exercises", "add",
+            "--name", "Bulgarian Split Squat",
+            "--type", "compound",
+            "--primary", "quads,glutes",
+            "--secondary", "hamstrings,core",
+            "--equipment", "dumbbell,bench",
+            "--json",
+        ],
+    );
+    assert_eq!(out.code, 0, "{}", out.stderr);
+    let added = out.json();
+    assert_eq!(added["written"], true);
+    assert_eq!(added["updated"], false);
+    assert_eq!(added["exercise"]["id"], "bulgarian-split-squat");
+    assert_eq!(added["exercise"]["name"], "Bulgarian Split Squat");
+    assert_eq!(added["exercise"]["type"], "compound");
+    assert_eq!(added["exercise"]["primaryMuscles"], json!(["quads", "glutes"]));
+    assert_eq!(added["exercise"]["secondaryMuscles"], json!(["hamstrings", "core"]));
+    assert_eq!(added["exercise"]["equipment"], json!(["dumbbell", "bench"]));
+    assert_eq!(added["exercise"]["custom"], true);
+    assert!(!vault.root_entries().iter().any(|name| name.ends_with(".tmp")));
+
+    // Duplicate against exercises.json (case + whitespace insensitive) is rejected without --update.
+    let dup = run(
+        &vault.root,
+        &[
+            "exercises", "add",
+            "--name", "  bulgarian   split squat ",
+            "--type", "compound",
+            "--primary", "quads",
+        ],
+    );
+    assert_eq!(dup.code, 1);
+    assert!(dup.stderr.contains("Bulgarian Split Squat"), "{}", dup.stderr);
+
+    // Duplicate against workout history is also rejected without --update.
+    let dup_hist = run(
+        &vault.root,
+        &[
+            "exercises", "add",
+            "--name", "bench press",
+            "--type", "compound",
+            "--primary", "chest",
+        ],
+    );
+    assert_eq!(dup_hist.code, 1);
+    assert!(dup_hist.stderr.contains("Bench Press"), "{}", dup_hist.stderr);
+
+    // --update merges into existing entry and preserves unknown keys (like `aliases`).
+    let upd = run(
+        &vault.root,
+        &[
+            "exercises", "add",
+            "--name", "Lat Pulldown",
+            "--type", "compound",
+            "--primary", "lats,back",
+            "--secondary", "biceps",
+            "--equipment", "cable",
+            "--update",
+            "--json",
+        ],
+    );
+    assert_eq!(upd.code, 0, "{}", upd.stderr);
+    let upd_json = upd.json();
+    assert_eq!(upd_json["updated"], true);
+    assert_eq!(upd_json["exercise"]["aliases"], json!(["Pulldown"]));
+    assert_eq!(upd_json["exercise"]["primaryMuscles"], json!(["lats", "back"]));
+
+    // Validation passes on the updated exercises.json.
+    let val = run(&vault.root, &["validate", "--json"]);
+    assert_eq!(val.code, 0, "{}", val.stdout);
+
+    // Remove by id keeps other entries and their unknown keys intact.
+    let rm_by_id = run(
+        &vault.root,
+        &["exercises", "rm", "--name", "bulgarian-split-squat", "--json"],
+    );
+    assert_eq!(rm_by_id.code, 0, "{}", rm_by_id.stderr);
+    assert_eq!(rm_by_id.json()["removed"], true);
+    let raw: serde_json::Value = serde_json::from_str(&vault.read("exercises.json")).unwrap();
+    let arr = raw.as_array().unwrap();
+    assert_eq!(arr.len(), 1);
+    assert_eq!(arr[0]["name"], "Lat Pulldown");
+    assert_eq!(arr[0]["aliases"], json!(["Pulldown"]));
+
+    // Remove by name (case-insensitive).
+    let rm_by_name = run(
+        &vault.root,
+        &["exercises", "rm", "--name", "lat pulldown", "--json"],
+    );
+    assert_eq!(rm_by_name.code, 0);
+    assert_eq!(rm_by_name.json()["removed"], true);
+
+    // Removing again is idempotent.
+    let rm_again = run(
+        &vault.root,
+        &["exercises", "rm", "--name", "lat pulldown", "--json"],
+    );
+    assert_eq!(rm_again.code, 0);
+    assert_eq!(rm_again.json()["removed"], false);
+}
+
+#[test]
+fn exercises_add_validates_inputs() {
+    let vault = TempVault::empty();
+    for args in [
+        &["exercises", "add", "--type", "compound", "--primary", "chest"][..],
+        &["exercises", "add", "--name", "Fly", "--primary", "chest"],
+        &["exercises", "add", "--name", "Fly", "--type", "isolation"],
+        &["exercises", "add", "--name", "Fly", "--type", "bogus", "--primary", "chest"],
+        &["exercises", "add", "--name", "Fly", "--type", "isolation", "--primary", " , "],
+        &["exercises", "add", "--name", "!!!", "--type", "isolation", "--primary", "chest"],
+    ] {
+        let out = run(&vault.root, args);
+        assert_eq!(out.code, 2, "{args:?}: {}", out.stderr);
+    }
+    assert!(!vault.exists("exercises.json"));
+}
+
+#[test]
+fn validate_checks_exercises_json_errors() {
+    let vault = TempVault::empty();
+    vault.write("exercises.json", "{not valid json");
+    let out = run(&vault.root, &["validate", "--json"]);
+    assert_eq!(out.code, 1);
+    let json = out.json();
+    assert_eq!(json["ok"], false);
+    assert_eq!(json["files"][0]["kind"], "exercises");
+    let list = run(&vault.root, &["exercises", "--json"]);
+    assert_eq!(list.code, 1);
+    assert!(list.json()["error"].as_str().unwrap().contains("not valid JSON"));
+
+    vault.write(
+        "exercises.json",
+        r#"[{"name":"","primaryMuscles":["chest"]},{"name":"Row","primaryMuscles":[1]}]"#,
+    );
+    let out = run(&vault.root, &["validate", "--json"]);
+    assert_eq!(out.code, 1);
+    let errors = out.json()["files"][0]["errors"].as_array().unwrap().clone();
+    assert_eq!(errors.len(), 2);
+}
+
+#[test]
+fn legacy_catalog_entries_with_empty_muscles_are_read_and_preserved() {
+    let vault = TempVault::empty();
+    let source = json!([
+        {
+            "id": "erg-row",
+            "name": "Erg Row",
+            "type": "compound",
+            "primaryMuscles": [],
+            "secondaryMuscles": [],
+            "equipment": [],
+            "custom": true,
+            "variants": ["Wide Grip Row"],
+        },
+        {"name": "Legacy Squat", "aliases": ["Old Squat"]},
+    ]);
+    vault.write("exercises.json", &source.to_string());
+
+    let validation = run(&vault.root, &["validate", "--json"]);
+    assert_eq!(validation.code, 0, "{}", validation.stdout);
+    let listed = run(&vault.root, &["exercises", "--json"]).json();
+    assert_eq!(listed["count"], 2);
+    assert_eq!(listed["exercises"][0]["id"], "erg-row");
+    assert_eq!(listed["exercises"][0]["primary_muscles"], json!([]));
+    assert_eq!(listed["exercises"][0]["variants"], json!(["Wide Grip Row"]));
+
+    let updated = run(
+        &vault.root,
+        &[
+            "exercises", "add", "--name", "Erg Row", "--type", "cardio",
+            "--primary", "back", "--update", "--json",
+        ],
+    );
+    assert_eq!(updated.code, 0, "{}", updated.stdout);
+    let written: serde_json::Value = serde_json::from_str(&vault.read("exercises.json")).unwrap();
+    assert_eq!(written[0]["variants"], source[0]["variants"]);
+    assert_eq!(written[1], source[1]);
+}
+
+// ------------------------------------------------------------- routine
+
+#[test]
+fn routine_remove_prefers_exact_slug_and_rejects_ambiguous_titles() {
+    let vault = TempVault::empty();
+    vault.write("programs/a.md", "# Pull Day\n\n## Exercises\n- Row\n");
+    vault.write("programs/b.md", "# Pull Day\n\n## Exercises\n- Curl\n");
+    vault.write("programs/pull-day.md", "# Pull Day\n\n## Exercises\n- Pull-up\n");
+
+    let ambiguous = run(&vault.root, &["routine", "rm", "Pull Day", "--json"]);
+    assert_eq!(ambiguous.code, 2);
+    assert!(ambiguous.json()["error"].as_str().unwrap().contains("exact slug"));
+    assert!(vault.exists("programs/pull-day.md"));
+
+    let removed = run(&vault.root, &["routine", "rm", "pull-day", "--json"]);
+    assert_eq!(removed.code, 0, "{}", removed.stdout);
+    assert_eq!(removed.json()["slug"], "pull-day");
+    assert!(!vault.exists("programs/pull-day.md"));
+    assert!(vault.exists("programs/a.md"));
+    assert!(vault.exists("programs/b.md"));
+}
+
+#[test]
+fn routine_list_show_set_and_rm() {
+    let vault = TempVault::sample();
+
+    // List existing sample routine.
+    let listed = run(&vault.root, &["routine", "list", "--json"]).json();
+    assert_eq!(listed["count"], 1);
+    assert_eq!(listed["routines"][0]["slug"], "push");
+    assert_eq!(listed["routines"][0]["title"], "Push Program");
+    assert_eq!(listed["routines"][0]["exercises"], json!(["BENCH PRESS", "Dips"]));
+    assert_eq!(listed["routines"][0]["targets"], json!([{ "muscle": "chest", "percent": 100 }]));
+
+    // Create a new routine with targets, normalization, and a new exercise warning.
+    let created = run(
+        &vault.root,
+        &[
+            "routine", "set",
+            "--title", "Upper Body (A)",
+            "--exercise", "bench press",
+            "--exercise", "pulldown",
+            "--exercise", "Face Pull",
+            "--target", "chest:60",
+            "--target", "back:40",
+            "--json",
+        ],
+    );
+    assert_eq!(created.code, 0, "{}", created.stderr);
+    let cj = created.json();
+    assert_eq!(cj["slug"], "upper-body-a");
+    assert_eq!(cj["path"], "programs/upper-body-a.md");
+    assert_eq!(cj["exercises"], json!(["Bench Press", "Lat Pulldown", "Face Pull"]));
+    assert_eq!(cj["new_exercises"], json!(["Face Pull"]));
+    assert_eq!(cj["warnings"].as_array().unwrap().len(), 1);
+    let expected_md = "# Upper Body (A)\n\n## Exercises\n- Bench Press\n- Lat Pulldown\n- Face Pull\n\n## Targets\n- chest: 60\n- back: 40\n";
+    assert_eq!(vault.read("programs/upper-body-a.md"), expected_md);
+
+    // Vault validates cleanly after writing the routine.
+    let val = run(&vault.root, &["validate", "--json"]);
+    assert_eq!(val.code, 0, "{}", val.stdout);
+
+    // Show by slug and by title.
+    let shown_slug = run(&vault.root, &["routine", "show", "upper-body-a", "--json"]).json();
+    assert_eq!(shown_slug["title"], "Upper Body (A)");
+    assert_eq!(shown_slug["markdown"], expected_md);
+    let shown_title = run(&vault.root, &["routine", "show", "Upper Body (A)", "--json"]).json();
+    assert_eq!(shown_title["slug"], "upper-body-a");
+
+    // Routine without targets matches RoutineFile.swift format exactly.
+    let simple = run(
+        &vault.root,
+        &["routine", "set", "--title", "Quick Legs", "--exercise", "Back Squat"],
+    );
+    assert_eq!(simple.code, 0, "{}", simple.stderr);
+    assert_eq!(
+        vault.read("programs/quick-legs.md"),
+        "# Quick Legs\n\n## Exercises\n- Back Squat\n"
+    );
+
+    // Remove by title and verify idempotency.
+    let rm = run(&vault.root, &["routine", "rm", "Upper Body (A)", "--json"]);
+    assert_eq!(rm.code, 0, "{}", rm.stderr);
+    assert_eq!(rm.json()["removed"], true);
+    assert!(!vault.exists("programs/upper-body-a.md"));
+
+    let rm_again = run(&vault.root, &["routine", "rm", "upper-body-a", "--json"]);
+    assert_eq!(rm_again.code, 0);
+    assert_eq!(rm_again.json()["removed"], false);
+
+    // Show missing routine returns error.
+    let missing = run(&vault.root, &["routine", "show", "nope"]);
+    assert_eq!(missing.code, 1);
 }

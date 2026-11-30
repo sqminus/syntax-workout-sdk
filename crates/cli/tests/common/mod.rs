@@ -42,7 +42,7 @@ impl TempVault {
         vault.write("programs/push.md", PROGRAM);
         vault.write(
             "exercises.json",
-            r#"[{"id":"x","name":"Lat Pulldown","aliases":["Pulldown"],"custom":true}]"#,
+            r#"[{"id":"x","name":"Lat Pulldown","type":"compound","primaryMuscles":["lats"],"secondaryMuscles":["biceps"],"equipment":["cable"],"aliases":["Pulldown"],"custom":true}]"#,
         );
         vault.write("coach.md", "# Coach\n\nFocus on bench.\n");
         vault.write("body.md", "weight: 80kg\n");

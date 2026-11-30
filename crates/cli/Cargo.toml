@@ -8,7 +8,6 @@ publish = false
 description = "`syntax` CLI and stdio MCP server for a Syntax workout vault"
 
 [dependencies]
-serde = { workspace = true }
 serde_json = { workspace = true }
 syntax-workout-markdown = { path = "../markdown" }
 

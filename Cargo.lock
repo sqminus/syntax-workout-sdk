@@ -1155,6 +1155,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "syntax-cli"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "syntax-workout-markdown",
+]
+
+[[package]]
 name = "syntax-workout-core"
 version = "0.2.0"
 dependencies = [

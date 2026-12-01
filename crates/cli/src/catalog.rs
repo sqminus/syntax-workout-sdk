@@ -5,9 +5,11 @@
 //! `secondaryMuscles`, `equipment`, and `custom: true`. Unknown keys
 //! (such as `aliases` and `variants`) are preserved on update and removal.
 
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::sync::LazyLock;
 
 use serde_json::{Map, Value, json};
 
@@ -15,6 +17,66 @@ use crate::plan::{Issue, collapse_ws};
 use crate::vault::exercise_key;
 
 pub const VALID_TYPES: &[&str] = &["compound", "isolation", "cardio", "timed"];
+
+static STANDARD: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../catalog/exercise-catalog.json"))
+        .expect("embedded exercise catalog must be valid JSON")
+});
+
+static STANDARD_NAMES: LazyLock<HashMap<String, &'static str>> = LazyLock::new(|| {
+    let mut names = HashMap::new();
+    for row in standard_exercises() {
+        let name = row["name"]
+            .as_str()
+            .expect("standard exercise must have a name");
+        names.insert(match_key(name), name);
+        if let Some(aliases) = row["aliases"].as_array() {
+            for alias in aliases.iter().filter_map(Value::as_str) {
+                names.insert(match_key(alias), name);
+            }
+        }
+    }
+    names
+});
+
+pub fn standard_exercises() -> &'static [Value] {
+    STANDARD["exercises"]
+        .as_array()
+        .expect("embedded exercise catalog must contain an exercises array")
+}
+
+pub fn match_key(name: &str) -> String {
+    name.to_lowercase()
+        .chars()
+        .filter(|ch| ch.is_alphanumeric())
+        .collect()
+}
+
+pub fn standard_match(name: &str) -> Option<&'static str> {
+    STANDARD_NAMES.get(&match_key(name)).copied()
+}
+
+pub fn custom_match_keys(row: &Map<String, Value>) -> impl Iterator<Item = String> + '_ {
+    row.get("name")
+        .and_then(Value::as_str)
+        .into_iter()
+        .chain(
+            row.get("aliases")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str),
+        )
+        .map(match_key)
+}
+
+pub fn custom_names(path: &Path) -> HashSet<String> {
+    load_rows(path)
+        .unwrap_or_default()
+        .iter()
+        .flat_map(custom_match_keys)
+        .collect()
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogExercise {
@@ -36,14 +98,16 @@ pub struct CatalogDraft {
     pub primary_muscles: Vec<String>,
     pub secondary_muscles: Vec<String>,
     pub equipment: Vec<String>,
+    pub instructions: Vec<String>,
+    pub base_exercise: Option<String>,
 }
 
 pub fn is_valid_type(raw: &str) -> bool {
     VALID_TYPES.contains(&raw)
 }
 
-/// Matches `CustomExerciseStore.identifier(for:)`: lowercase, collapse each
-/// run that is not an ASCII letter or digit into one `-`, strip trailing `-`.
+/// Uses the iOS identifier format for Latin names and Unicode code points
+/// when the name has no ASCII letters or digits.
 pub fn identifier(name: &str) -> String {
     let mut output = String::new();
     let mut dash = false;
@@ -58,6 +122,15 @@ pub fn identifier(name: &str) -> String {
     }
     if output.ends_with('-') {
         output.pop();
+    }
+    if output.is_empty() {
+        return name
+            .to_lowercase()
+            .chars()
+            .filter(|ch| ch.is_alphanumeric())
+            .map(|ch| format!("u{:x}", u32::from(ch)))
+            .collect::<Vec<_>>()
+            .join("-");
     }
     output
 }
@@ -168,6 +241,14 @@ pub fn row_matches_query(row: &Map<String, Value>, query: &str) -> bool {
         .is_some_and(|name| exercise_key(name) == query_key)
 }
 
+pub fn custom_identity(row: &Map<String, Value>, name: &str) -> bool {
+    row_identifier(row) == identifier(name)
+        || row
+            .get("name")
+            .and_then(Value::as_str)
+            .is_some_and(|stored| match_key(stored) == match_key(name))
+}
+
 /// Inserts or merges `draft` into `rows`. Returns `(stored_object, updated_existing)`.
 /// Merging overwrites the known schema fields and preserves any unknown keys.
 pub fn upsert_row(
@@ -175,7 +256,6 @@ pub fn upsert_row(
     draft: &CatalogDraft,
 ) -> (Map<String, Value>, bool) {
     let id = identifier(&draft.name);
-    let name_key = exercise_key(&draft.name);
     let mut incoming = Map::new();
     incoming.insert("custom".into(), Value::Bool(true));
     incoming.insert("equipment".into(), json!(draft.equipment));
@@ -185,16 +265,20 @@ pub fn upsert_row(
     incoming.insert("secondaryMuscles".into(), json!(draft.secondary_muscles));
     incoming.insert("type".into(), Value::String(draft.exercise_type.clone()));
 
-    let existing_index = rows.iter().position(|row| {
-        row_identifier(row) == id
-            || row
-                .get("name")
-                .and_then(Value::as_str)
-                .is_some_and(|name| exercise_key(name) == name_key)
-    });
+    if !draft.instructions.is_empty() {
+        incoming.insert("instructions".into(), json!(draft.instructions));
+    }
+    if let Some(base) = &draft.base_exercise {
+        incoming.insert("baseExercise".into(), json!(base));
+    }
+
+    let existing_index = rows
+        .iter()
+        .position(|row| custom_identity(row, &draft.name));
 
     if let Some(index) = existing_index {
         let target = &mut rows[index];
+        incoming.insert("id".into(), json!(row_identifier(target)));
         for (key, value) in incoming {
             target.insert(key, value);
         }
@@ -334,6 +418,8 @@ mod tests {
             primary_muscles: vec!["back".into(), "lats".into()],
             secondary_muscles: vec!["biceps".into()],
             equipment: vec!["cable".into()],
+            instructions: Vec::new(),
+            base_exercise: None,
         };
         let (stored, updated) = upsert_row(&mut rows, &draft);
         assert!(updated);

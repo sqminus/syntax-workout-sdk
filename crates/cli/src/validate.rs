@@ -10,6 +10,7 @@
 //! stats. Fenced streams and laps are preserved data, not findings.
 //! `--strict` turns warnings into failures.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -146,6 +147,24 @@ pub fn classify(path: &Path) -> Option<FileKind> {
 }
 
 pub fn validate_path(target: &Path, options: &ValidateOptions) -> Report {
+    let vault = if target.is_dir() && target.file_name().is_some_and(|name| name != "programs") {
+        target
+    } else {
+        target
+            .ancestors()
+            .skip(1)
+            .find(|path| path.join("exercises.json").is_file())
+            .unwrap_or(target)
+    };
+    validate_path_with_catalog(target, options, &vault.join("exercises.json"))
+}
+
+pub fn validate_path_with_catalog(
+    target: &Path,
+    options: &ValidateOptions,
+    catalog_path: &Path,
+) -> Report {
+    let known = catalog::custom_names(catalog_path);
     let mut files = Vec::new();
     if target.is_dir() {
         let mut found = Vec::new();
@@ -160,14 +179,19 @@ pub fn validate_path(target: &Path, options: &ValidateOptions) -> Report {
             let kind = classify(Path::new(&rel))
                 .or_else(|| (in_programs && rel.ends_with(".md")).then_some(FileKind::Program));
             if let Some(kind) = kind {
-                files.push(validate_file(&path, rel, kind));
+                files.push(validate_file_with_catalog(&path, rel, kind, &known));
             }
         }
     } else {
         // An explicit Markdown file that is not a workout or next.md is
         // checked as a program.
         let kind = classify(target).unwrap_or(FileKind::Program);
-        files.push(validate_file(target, target.display().to_string(), kind));
+        files.push(validate_file_with_catalog(
+            target,
+            target.display().to_string(),
+            kind,
+            &known,
+        ));
     }
     Report {
         root: target.display().to_string(),
@@ -206,6 +230,21 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
 }
 
 pub fn validate_file(path: &Path, display: String, kind: FileKind) -> FileReport {
+    let known = path
+        .ancestors()
+        .skip(1)
+        .map(|parent| parent.join("exercises.json"))
+        .find(|catalog| catalog.is_file())
+        .map_or_else(HashSet::new, |path| catalog::custom_names(&path));
+    validate_file_with_catalog(path, display, kind, &known)
+}
+
+fn validate_file_with_catalog(
+    path: &Path,
+    display: String,
+    kind: FileKind,
+    known: &HashSet<String>,
+) -> FileReport {
     let mut report = FileReport {
         path: display,
         kind,
@@ -234,6 +273,22 @@ pub fn validate_file(path: &Path, display: String, kind: FileKind) -> FileReport
             let plan = Plan::parse(&source);
             report.errors.extend(plan.errors);
             report.warnings.extend(plan.warnings);
+            let mut warned = HashSet::new();
+            for exercise in &plan.exercises {
+                let key = catalog::match_key(&exercise.name);
+                if !known.contains(&key)
+                    && catalog::standard_match(&exercise.name).is_none()
+                    && warned.insert(key)
+                {
+                    report.warnings.push(Issue::new(
+                        None,
+                        format!(
+                            "unknown exercise `{}`; register it with `syntax exercises add`",
+                            exercise.name
+                        ),
+                    ));
+                }
+            }
             // The workout parser still catches structural problems that a
             // plan shares with a workout file.
             let doc = MarkdownDocument::parse(&source);

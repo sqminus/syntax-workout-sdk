@@ -533,21 +533,30 @@ fn exercises_and_routine_tools_round_trip() {
             "type": "isolation",
             "primary_muscles": ["core"],
             "equipment": ["cable"],
+            "force": true,
+            "instructions": ["Brace.", "Rotate through the upper back."],
+            "base_exercise": "Banded Woodchop",
         }),
     ));
     assert_eq!(added["exercise"]["id"], "cable-woodchop");
+    assert_eq!(added["exercise"]["baseExercise"], "Banded Woodchop");
+    assert_eq!(
+        added["exercise"]["instructions"],
+        json!(["Brace.", "Rotate through the upper back."])
+    );
     assert_eq!(added["updated"], false);
 
     // Duplicate without update returns tool error.
-    let dup_err = tool_error(&client.call(
+    let duplicate = client.call(
         "syntax_exercises_add",
         json!({
             "name": "cable woodchop",
             "type": "isolation",
             "primary_muscles": ["core"],
         }),
-    ));
-    assert!(dup_err.contains("Cable Woodchop"), "{dup_err}");
+    );
+    assert!(tool_error(&duplicate).contains("Cable Woodchop"));
+    assert_eq!(duplicate["structuredContent"]["matched"], "Cable Woodchop");
 
     // Update with update: true succeeds.
     let updated = structured(&client.call(
@@ -559,6 +568,7 @@ fn exercises_and_routine_tools_round_trip() {
             "secondary_muscles": ["shoulders"],
             "equipment": ["cable"],
             "update": true,
+            "force": true,
         }),
     ));
     assert_eq!(updated["updated"], true);

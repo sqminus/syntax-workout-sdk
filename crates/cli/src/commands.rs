@@ -42,6 +42,7 @@ pub struct CommandError {
     pub message: String,
     /// 1 for runtime failures, 2 for bad input.
     pub code: i32,
+    pub matched: Option<String>,
 }
 
 impl CommandError {
@@ -49,13 +50,31 @@ impl CommandError {
         Self {
             message: message.into(),
             code: 2,
+            matched: None,
         }
+    }
+
+    pub fn to_json(&self) -> Value {
+        let mut body = json!({ "error": self.message });
+        if let Some(matched) = &self.matched {
+            body["matched"] = json!(matched);
+        }
+        body
+    }
+
+    fn duplicate(name: &str, matched: &str, option: &str) -> Self {
+        let mut error = Self::runtime(format!(
+            "exercise `{name}` already exists as `{matched}` (pass {option} to continue)"
+        ));
+        error.matched = Some(matched.to_string());
+        error
     }
 
     pub fn runtime(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
             code: 1,
+            matched: None,
         }
     }
 }
@@ -456,7 +475,11 @@ pub fn exercises(vault: &Vault) -> CommandResult {
         );
     }
     Ok(Output::ok(
-        json!({ "count": items.len(), "exercises": items }),
+        json!({
+            "count": items.len(),
+            "exercises": items,
+            "builtin_exercises": catalog::standard_exercises(),
+        }),
         text,
     ))
 }
@@ -468,6 +491,9 @@ pub struct ExerciseAdd {
     pub secondary_muscles: Vec<String>,
     pub equipment: Vec<String>,
     pub update: bool,
+    pub force: bool,
+    pub instructions: Vec<String>,
+    pub base_exercise: Option<String>,
 }
 
 fn clean_tokens(field: &str, values: &[String]) -> Result<Vec<String>, CommandError> {
@@ -489,10 +515,9 @@ pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
     if name.is_empty() {
         return Err(CommandError::input("name must not be empty"));
     }
-    let id = catalog::identifier(&name);
-    if id.is_empty() {
+    if catalog::identifier(&name).is_empty() {
         return Err(CommandError::input(format!(
-            "name `{name}` must contain at least one ASCII letter or digit"
+            "name `{name}` must contain at least one letter or digit"
         )));
     }
     let exercise_type = request.exercise_type.trim().to_ascii_lowercase();
@@ -510,22 +535,59 @@ pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
     let secondary_muscles = clean_tokens("secondary", &request.secondary_muscles)?;
     let equipment = clean_tokens("equipment", &request.equipment)?;
 
-    let path = vault.exercises_path();
-    let mut rows = catalog::load_rows(&path).map_err(CommandError::runtime)?;
+    let instructions = request
+        .instructions
+        .iter()
+        .map(|step| single_line("instructions", step))
+        .collect::<Result<Vec<_>, _>>()?;
+    if instructions.iter().any(String::is_empty) {
+        return Err(CommandError::input(
+            "instructions must not contain empty steps",
+        ));
+    }
+    let base_exercise = request
+        .base_exercise
+        .as_deref()
+        .map(|base| single_line("base-exercise", base))
+        .transpose()?;
+    if base_exercise.as_deref() == Some("") {
+        return Err(CommandError::input("base-exercise must not be empty"));
+    }
 
-    if !request.update {
-        let index = vault.exercise_index();
-        if let Some(existing) = index.canonical(&name) {
-            return Err(CommandError::runtime(format!(
-                "exercise `{name}` already exists as `{existing}` (pass --update to overwrite)"
-            )));
-        }
-        if let Some(row) = rows.iter().find(|row| catalog::row_identifier(row) == id) {
-            let existing = catalog::row_name(row).unwrap_or_else(|| id.clone());
-            return Err(CommandError::runtime(format!(
-                "exercise `{name}` conflicts with existing entry `{existing}` (id `{id}`; pass --update to overwrite)"
-            )));
-        }
+    if !request.force
+        && let Some(matched) = catalog::standard_match(&name)
+    {
+        return Err(CommandError::duplicate(&name, matched, "--force"));
+    }
+
+    let path = vault.exercises_path();
+    let _lock = lock_exercises(vault)?;
+    let mut rows = catalog::load_rows(&path).map_err(CommandError::runtime)?;
+    let key = catalog::match_key(&name);
+    for row in &rows {
+        let identity = catalog::custom_identity(row, &name);
+        let option = if identity && !request.update {
+            "--update"
+        } else if !identity
+            && !request.force
+            && catalog::custom_match_keys(row).any(|alias| alias == key)
+        {
+            "--force"
+        } else {
+            continue;
+        };
+        let matched = catalog::row_name(row).unwrap_or_else(|| catalog::row_identifier(row));
+        return Err(CommandError::duplicate(&name, &matched, option));
+    }
+    if !request.force
+        && !request.update
+        && let Some(existing) = vault.exercise_index().canonical(&name)
+    {
+        return Err(CommandError::duplicate(
+            &name,
+            &existing,
+            "--update or --force",
+        ));
     }
 
     let draft = CatalogDraft {
@@ -534,6 +596,8 @@ pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
         primary_muscles,
         secondary_muscles,
         equipment,
+        instructions,
+        base_exercise,
     };
     let (stored, updated) = catalog::upsert_row(&mut rows, &draft);
     let rendered = catalog::format_rows(&rows).map_err(CommandError::runtime)?;
@@ -541,6 +605,7 @@ pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
         .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
 
     let verb = if updated { "Updated" } else { "Added" };
+    let id = catalog::row_identifier(&stored);
     let text = format!("{verb} {name} ({id}) in {}\n", path.display());
     Ok(Output::ok(
         json!({
@@ -551,6 +616,21 @@ pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
         }),
         text,
     ))
+}
+
+fn lock_exercises(vault: &Vault) -> Result<fs::File, CommandError> {
+    let path = vault.path(".exercises.json.lock");
+    let lock = fs::File::options()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&path)
+        .and_then(|file| {
+            file.lock()?;
+            Ok(file)
+        })
+        .map_err(|err| CommandError::runtime(format!("lock {}: {err}", path.display())))?;
+    Ok(lock)
 }
 
 pub fn exercises_rm(vault: &Vault, name: &str) -> CommandResult {
@@ -565,6 +645,7 @@ pub fn exercises_rm(vault: &Vault, name: &str) -> CommandResult {
             "No exercises.json in this vault.\n".into(),
         ));
     }
+    let _lock = lock_exercises(vault)?;
     let mut rows = catalog::load_rows(&path).map_err(CommandError::runtime)?;
     let Some((removed_id, removed_name)) = catalog::remove_rows(&mut rows, &query) else {
         return Ok(Output::ok(
@@ -596,7 +677,11 @@ pub fn validate(vault: &Vault, path: Option<&Path>, strict: bool) -> CommandResu
             target.display()
         )));
     }
-    let report = validate::validate_path(&target, &ValidateOptions { strict });
+    let report = validate::validate_path_with_catalog(
+        &target,
+        &ValidateOptions { strict },
+        &vault.exercises_path(),
+    );
     let json = report.to_json();
     let text = report.render();
     Ok(Output {

@@ -1,0 +1,876 @@
+{
+  "illustrationCorrections": {
+    "Machine Shoulder Press": "machine-shoulder-press",
+    "Machine Hip Thrust": null,
+    "Glute Bridge": "barbell-glute-bridge",
+    "Barbell Curl": null,
+    "Preacher Curl": null,
+    "Overhead Tricep Extension": "dumbbell-overhead-tricep-extension",
+    "Wrist Curl": null,
+    "Machine Fly": null,
+    "Cable Crossover": null,
+    "T-Bar Row": null
+  },
+  "guideNames": {
+    "glute-bridge": "Bodyweight Glute Bridge",
+    "preacher-curl": "Machine Preacher Curl",
+    "overhead-tricep-extension": "Cable Overhead Tricep Extension",
+    "wrist-curl": "Barbell Wrist Curl",
+    "farmer-carry": "Farmers Carry",
+    "t-bar-row": "Machine T-Bar Row"
+  },
+  "aliases": {
+    "Bench Press": [
+      "卧推",
+      "杠铃卧推",
+      "Barbell Bench Press",
+      "Flat Barbell Bench Press"
+    ],
+    "Incline Bench Press": [
+      "上斜卧推",
+      "Incline Barbell Bench Press"
+    ],
+    "Dumbbell Bench Press": [
+      "哑铃卧推",
+      "DB Bench",
+      "DB Bench Press",
+      "Flat DB Press"
+    ],
+    "Squat": [
+      "深蹲",
+      "杠铃深蹲",
+      "Back Squat",
+      "Barbell Squat"
+    ],
+    "Front Squat": [
+      "前蹲",
+      "Front Barbell Squat"
+    ],
+    "Deadlift": [
+      "硬拉",
+      "传统硬拉",
+      "Conventional Deadlift",
+      "Barbell Deadlift"
+    ],
+    "Romanian Deadlift": [
+      "罗马尼亚硬拉",
+      "RDL",
+      "Barbell Romanian Deadlift"
+    ],
+    "Lat Pulldown": [
+      "高位下拉",
+      "Pulldown"
+    ],
+    "Pull-up": [
+      "引体向上",
+      "Pull-ups",
+      "Pullup",
+      "Pullups"
+    ],
+    "Chin-up": [
+      "反手引体",
+      "Chin-ups",
+      "Chinup"
+    ],
+    "Overhead Press": [
+      "推举",
+      "杠铃肩推",
+      "OHP",
+      "Military Press",
+      "Standing Barbell Press"
+    ],
+    "Dumbbell Shoulder Press": [
+      "哑铃肩推",
+      "DB Shoulder Press"
+    ],
+    "Lateral Raise": [
+      "侧平举",
+      "Dumbbell Lateral Raise",
+      "DB Lateral Raise"
+    ],
+    "Barbell Curl": [
+      "杠铃弯举",
+      "Standing Barbell Curl"
+    ],
+    "Dumbbell Curl": [
+      "二头弯举",
+      "哑铃弯举",
+      "DB Curl",
+      "Dumbbell Bicep Curl"
+    ],
+    "Tricep Pushdown": [
+      "三头下压",
+      "Triceps Pushdown",
+      "Cable Pushdown"
+    ],
+    "Leg Press": [
+      "腿举",
+      "倒蹬"
+    ],
+    "Hack Squat": [
+      "哈克深蹲",
+      "Machine Hack Squat"
+    ],
+    "Hip Thrust": [
+      "臀推",
+      "Barbell Hip Thrust"
+    ],
+    "Machine Hip Thrust": [
+      "器械臀推",
+      "Glute Drive"
+    ],
+    "Plank": [
+      "平板支撑",
+      "Forearm Plank"
+    ],
+    "Seated Cable Row": [
+      "坐姿划船",
+      "Cable Row"
+    ],
+    "Push-up": [
+      "俯卧撑",
+      "Push-ups",
+      "Pushup",
+      "Pushups"
+    ],
+    "Dip": [
+      "双杠臂屈伸",
+      "Dips",
+      "Parallel Bar Dip"
+    ],
+    "Rowing": [
+      "划船机",
+      "RowErg",
+      "Indoor Rowing"
+    ],
+    "SkiErg": [
+      "滑雪机",
+      "Ski Erg"
+    ],
+    "Farmers Carry": [
+      "农夫走路",
+      "Farmer's Walk",
+      "Dumbbell Farmer Walk"
+    ],
+    "Run": [
+      "跑步",
+      "Jogging"
+    ],
+    "Sled Push": [
+      "推雪橇",
+      "Prowler Push"
+    ],
+    "Sled Pull": [
+      "拉雪橇",
+      "Rope Sled Pull"
+    ],
+    "Burpee Broad Jump": [
+      "波比跳远",
+      "Burpee Long Jump"
+    ],
+    "Sandbag Lunges": [
+      "沙袋弓步",
+      "Sandbag Walking Lunge"
+    ],
+    "Wall Balls": [
+      "药球砸墙",
+      "Wall Ball Shot",
+      "Wall Ball"
+    ]
+  },
+  "tags": {
+    "hyrox": [
+      "SkiErg",
+      "Sled Push",
+      "Sled Pull",
+      "Burpee Broad Jump",
+      "Rowing",
+      "Farmers Carry",
+      "Sandbag Lunges",
+      "Wall Balls"
+    ],
+    "olympic": [
+      "Block Snatch",
+      "Block Clean",
+      "Tall Clean",
+      "Tall Snatch",
+      "Jerk Balance",
+      "Snatch Balance"
+    ],
+    "powerlifting": [
+      "Paused Bench Press",
+      "Spoto Press",
+      "Pin Bench Press",
+      "Paused Squat",
+      "Tempo Squat",
+      "Paused Deadlift"
+    ],
+    "mobility": [
+      "Banded Ankle Dorsiflexion Mobilization",
+      "90/90 Hip Switch",
+      "Open Book Stretch",
+      "Knee-to-Wall Ankle Mobilization",
+      "Quadruped Adductor Rockback",
+      "Seated Pike Compression"
+    ],
+    "stretching": [
+      "Open Book Stretch"
+    ]
+  },
+  "exercises": [
+    {
+      "name": "Sled Push",
+      "equipment": "sled",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "calves",
+        "core"
+      ],
+      "trackingMode": "distance_duration",
+      "instructions": [
+        "Grip the uprights and lean into the sled with a braced trunk.",
+        "Drive through short, continuous steps to move the sled."
+      ]
+    },
+    {
+      "name": "Sled Pull",
+      "equipment": "sled",
+      "primary": [
+        "lats",
+        "upper-back"
+      ],
+      "secondary": [
+        "biceps",
+        "quads",
+        "core"
+      ],
+      "trackingMode": "distance_duration",
+      "instructions": [
+        "Face the sled with a staggered stance and grip the rope.",
+        "Pull the rope hand over hand, keeping the slack out of your footpath."
+      ]
+    },
+    {
+      "name": "Burpee Broad Jump",
+      "equipment": "bodyweight",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "chest",
+        "core"
+      ],
+      "trackingMode": "distance_duration",
+      "instructions": [
+        "Lower your chest to the floor, then step or jump your feet underneath you.",
+        "Jump forward from both feet and land softly before the next burpee."
+      ]
+    },
+    {
+      "name": "Sandbag Lunges",
+      "equipment": "sandbag",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "core"
+      ],
+      "trackingMode": "distance_duration",
+      "instructions": [
+        "Rest the sandbag across your shoulders and brace.",
+        "Step forward and lower your rear knee, then drive forward into the next lunge."
+      ]
+    },
+    {
+      "name": "Wall Balls",
+      "equipment": "medicine ball",
+      "primary": [
+        "quads",
+        "glutes",
+        "front-delts"
+      ],
+      "secondary": [
+        "triceps",
+        "core"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Hold the ball at chest height and squat.",
+        "Extend your legs and throw the ball to the target, then catch it into the next squat."
+      ]
+    },
+    {
+      "name": "Block Snatch",
+      "equipment": "barbell",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "traps",
+        "upper-back"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Set the bar on blocks and take a wide snatch grip.",
+        "Extend through the hips and knees, then receive the bar overhead and stand."
+      ]
+    },
+    {
+      "name": "Block Clean",
+      "equipment": "barbell",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "traps",
+        "upper-back"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Start with the bar on blocks and your shoulders slightly over it.",
+        "Extend and pull under the bar into a front rack, then stand."
+      ]
+    },
+    {
+      "name": "Tall Clean",
+      "equipment": "barbell",
+      "primary": [
+        "quads",
+        "traps"
+      ],
+      "secondary": [
+        "glutes",
+        "upper-back"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Stand tall with the bar at mid-thigh.",
+        "Pull under quickly, receive the bar in a front rack and stand."
+      ]
+    },
+    {
+      "name": "Tall Snatch",
+      "equipment": "barbell",
+      "primary": [
+        "quads",
+        "traps"
+      ],
+      "secondary": [
+        "glutes",
+        "upper-back"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Stand tall with the bar at mid-thigh in a wide grip.",
+        "Pull yourself under the bar and receive it overhead in a stable squat."
+      ]
+    },
+    {
+      "name": "Jerk Balance",
+      "equipment": "barbell",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Start in a short split stance with the bar in the front rack.",
+        "Dip and drive as you step the lead foot forward and lock the bar overhead."
+      ]
+    },
+    {
+      "name": "Snatch Balance",
+      "equipment": "barbell",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "side-delts",
+        "core"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Start with a wide grip and the bar on your upper back.",
+        "Dip, drive, then drop into an overhead squat as you lock your elbows."
+      ]
+    },
+    {
+      "name": "Paused Bench Press",
+      "equipment": "barbell",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "triceps",
+        "front-delts"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Lower the bar to your chest with your upper back set.",
+        "Pause without relaxing, then press the bar to lockout."
+      ]
+    },
+    {
+      "name": "Spoto Press",
+      "equipment": "barbell",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "triceps",
+        "front-delts"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Lower the bar to just above your chest.",
+        "Hold it motionless briefly and press it back to lockout."
+      ]
+    },
+    {
+      "name": "Pin Bench Press",
+      "equipment": "barbell",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "triceps",
+        "front-delts"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Set the rack pins to the desired starting height above your chest.",
+        "Press from the pins, then lower the bar to a full stop on each rep."
+      ]
+    },
+    {
+      "name": "Paused Squat",
+      "equipment": "barbell",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "core",
+        "adductors"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Squat to your intended depth with your trunk braced.",
+        "Pause while holding tension, then drive through your feet to stand."
+      ]
+    },
+    {
+      "name": "Tempo Squat",
+      "equipment": "barbell",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "core",
+        "adductors"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Brace and lower at a deliberate, even tempo.",
+        "Keep your balance over midfoot as you stand."
+      ]
+    },
+    {
+      "name": "Paused Deadlift",
+      "equipment": "barbell",
+      "primary": [
+        "glutes",
+        "hamstrings"
+      ],
+      "secondary": [
+        "lower-back",
+        "upper-back"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Break the bar off the floor while keeping it close.",
+        "Pause at the intended height, then extend the knees and hips to finish."
+      ]
+    },
+    {
+      "name": "Plate-Loaded Iso-Lateral Chest Press",
+      "equipment": "machine",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Adjust the seat so the handles align with your chest.",
+        "Press the independent handles forward and lower them under control."
+      ]
+    },
+    {
+      "name": "Plate-Loaded High Row",
+      "equipment": "machine",
+      "primary": [
+        "lats",
+        "upper-back"
+      ],
+      "secondary": [
+        "biceps",
+        "rear-delts"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Set the seat and brace against the chest pad.",
+        "Pull the handles down toward your ribs and return slowly."
+      ]
+    },
+    {
+      "name": "Pendulum Squat",
+      "equipment": "machine",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "adductors",
+        "core"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Set your feet on the platform and brace against the pads.",
+        "Lower by bending your hips and knees, then push the platform away."
+      ]
+    },
+    {
+      "name": "Belt Squat March",
+      "equipment": "machine",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hip-flexors",
+        "calves"
+      ],
+      "trackingMode": "duration",
+      "instructions": [
+        "Attach the belt and stand tall with the load suspended.",
+        "Alternate lifting one knee at a time without shifting your trunk."
+      ]
+    },
+    {
+      "name": "Reverse Nordic Curl",
+      "equipment": "bodyweight",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "core"
+      ],
+      "trackingMode": "bodyweight",
+      "instructions": [
+        "Kneel upright and brace with your hips extended.",
+        "Lean back as one unit, then use your quads to return upright."
+      ]
+    },
+    {
+      "name": "Smith Machine Kas Glute Bridge",
+      "equipment": "smith machine",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "core"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Set your upper back on a bench and the padded bar across your hips.",
+        "Lower through a short range, then squeeze your glutes to lift to neutral."
+      ]
+    },
+    {
+      "name": "Smith Machine Standing Calf Raise",
+      "equipment": "smith machine",
+      "primary": [
+        "calves"
+      ],
+      "secondary": [],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Set the bar on your upper back and stand with the balls of your feet on a block.",
+        "Lower your heels under control, then rise onto your toes."
+      ]
+    },
+    {
+      "name": "Smith Machine Split-Stance Romanian Deadlift",
+      "equipment": "smith machine",
+      "primary": [
+        "hamstrings",
+        "glutes"
+      ],
+      "secondary": [
+        "lower-back",
+        "core"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Stagger your feet with most of your weight on the front leg.",
+        "Hinge back with a soft front knee, then extend the front hip to stand."
+      ]
+    },
+    {
+      "name": "Kettlebell Bottoms-Up Press",
+      "equipment": "kettlebell",
+      "primary": [
+        "front-delts",
+        "triceps"
+      ],
+      "secondary": [
+        "forearms",
+        "core"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Hold the kettlebell upside down over your fist with your wrist stacked.",
+        "Press overhead without letting the bell tilt, then lower to the rack."
+      ]
+    },
+    {
+      "name": "Double Kettlebell Front Squat",
+      "equipment": "kettlebell",
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "core",
+        "upper-back"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Rack two kettlebells and brace with your elbows close.",
+        "Squat between your hips and press through your feet to stand."
+      ]
+    },
+    {
+      "name": "Kettlebell Around the World",
+      "equipment": "kettlebell",
+      "primary": [
+        "core",
+        "forearms"
+      ],
+      "secondary": [
+        "obliques"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Hold a kettlebell in front of your hips.",
+        "Pass it from hand to hand around your body without rotating your trunk."
+      ]
+    },
+    {
+      "name": "Banded Spanish Squat",
+      "equipment": "resistance band",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "glutes",
+        "core"
+      ],
+      "trackingMode": "bodyweight",
+      "instructions": [
+        "Loop a securely anchored band behind both knees.",
+        "Sit back against the band and keep your trunk upright as you rise."
+      ]
+    },
+    {
+      "name": "Banded Overhead Tricep Extension",
+      "equipment": "resistance band",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "core"
+      ],
+      "trackingMode": "weight_reps",
+      "instructions": [
+        "Stand on the band and hold the other end behind your head.",
+        "Straighten your elbows overhead, then lower your hands under control."
+      ]
+    },
+    {
+      "name": "Banded Ankle Dorsiflexion Mobilization",
+      "equipment": "resistance band",
+      "primary": [
+        "calves"
+      ],
+      "secondary": [
+        "quads"
+      ],
+      "trackingMode": "duration",
+      "instructions": [
+        "Anchor the band low behind you and loop it across the front of your ankle.",
+        "Drive your knee forward over your toes while your heel stays down."
+      ]
+    },
+    {
+      "name": "90/90 Hip Switch",
+      "equipment": "bodyweight",
+      "primary": [
+        "glutes",
+        "hip-flexors"
+      ],
+      "secondary": [
+        "adductors",
+        "core"
+      ],
+      "trackingMode": "bodyweight",
+      "instructions": [
+        "Sit with both knees bent and feet spaced apart.",
+        "Rotate both knees to the other side under control."
+      ]
+    },
+    {
+      "name": "Open Book Stretch",
+      "equipment": "bodyweight",
+      "primary": [
+        "upper-back"
+      ],
+      "secondary": [
+        "chest",
+        "obliques"
+      ],
+      "trackingMode": "duration",
+      "instructions": [
+        "Lie on your side with bent knees and your arms reaching together.",
+        "Sweep your top arm open and rotate through your upper back while keeping the knees stacked."
+      ]
+    },
+    {
+      "name": "Knee-to-Wall Ankle Mobilization",
+      "equipment": "wall",
+      "primary": [
+        "calves"
+      ],
+      "secondary": [
+        "quads"
+      ],
+      "trackingMode": "bodyweight",
+      "instructions": [
+        "Place one foot near a wall with your heel planted.",
+        "Touch your knee to the wall over your toes, then return with control."
+      ]
+    },
+    {
+      "name": "Quadruped Adductor Rockback",
+      "equipment": "bodyweight",
+      "primary": [
+        "adductors"
+      ],
+      "secondary": [
+        "glutes"
+      ],
+      "trackingMode": "bodyweight",
+      "instructions": [
+        "Start on hands and knees with one leg extended to the side.",
+        "Rock your hips back while keeping your trunk steady, then return."
+      ]
+    },
+    {
+      "name": "Seated Pike Compression",
+      "equipment": "bodyweight",
+      "primary": [
+        "hip-flexors",
+        "core"
+      ],
+      "secondary": [
+        "quads"
+      ],
+      "trackingMode": "bodyweight",
+      "instructions": [
+        "Sit with your legs straight and hands beside your knees.",
+        "Press into the floor and lift your heels briefly without leaning back."
+      ]
+    }
+  ],
+  "guideMobilityMuscles": {
+    "cat-cow-stretch": "upper-back",
+    "worlds-greatest-stretch": "hip-flexors",
+    "leg-swings-stretch": "hip-flexors",
+    "torso-twist-stretch": "obliques"
+  },
+  "databaseMatches": {
+    "Bench_Dips": "Bench Dip",
+    "Front_Cable_Raise": "Cable Front Raise",
+    "Concentration_Curls": "Concentration Curl",
+    "Crunches": "Crunch",
+    "Dumbbell_Flyes": "Dumbbell Fly",
+    "Hammer_Curls": "Hammer Curl",
+    "Incline_Cable_Flye": "Incline Cable Fly",
+    "Leg_Extensions": "Leg Extension",
+    "Lying_Leg_Curls": "Lying Leg Curl",
+    "Machine_Preacher_Curls": "Machine Preacher Curl",
+    "Push-Up_Wide": "Wide Push-up",
+    "Seated_Cable_Rows": "Seated Cable Row",
+    "Standing_Calf_Raises": "Standing Calf Raise",
+    "Barbell_Bench_Press_-_Medium_Grip": "Bench Press",
+    "Barbell_Incline_Bench_Press_-_Medium_Grip": "Incline Bench Press",
+    "Barbell_Shoulder_Press": "Overhead Press",
+    "Close-Grip_Barbell_Bench_Press": "Close-Grip Bench Press",
+    "Close-Grip_Front_Lat_Pulldown": "Close-Grip Lat Pulldown",
+    "Decline_Barbell_Bench_Press": "Decline Bench Press",
+    "Decline_Dumbbell_Bench_Press": "Decline Dumbbell Press",
+    "Dips_-_Chest_Version": "Chest Dip",
+    "Dips_-_Triceps_Version": "Dip",
+    "Calf_Press_On_The_Leg_Press_Machine": "Leg Press Calf Raise",
+    "Reverse_Flyes": "Rear Delt Fly",
+    "Reverse_Machine_Flyes": "Reverse Pec Deck",
+    "Rowing_Stationary": "Rowing",
+    "Machine_Bench_Press": "Machine Chest Press",
+    "Leverage_Shoulder_Press": "Machine Shoulder Press"
+  },
+  "instructions": {
+    "SkiErg": [
+      "Stand tall with the handles overhead and a soft bend in your knees.",
+      "Brace and hinge as you pull both handles toward your thighs.",
+      "Return to standing as the handles rise under control."
+    ],
+    "Rowing": [
+      "Start with your shins roughly vertical, arms straight and torso inclined slightly forward.",
+      "Drive with your legs, then open your hips and draw the handle toward your lower ribs.",
+      "Extend your arms, hinge forward and bend your knees to slide back to the catch."
+    ],
+    "Farmers Carry": [
+      "Pick up a weight in each hand and stand tall.",
+      "Walk forward with controlled steps while keeping the weights clear of your legs.",
+      "Set the weights down with a controlled hip hinge."
+    ],
+    "Machine Hip Thrust": [
+      "Adjust the lap pad or belt across your hips and place both feet on the platform.",
+      "Brace and drive through your feet until your hips reach neutral.",
+      "Lower the load under control."
+    ],
+    "Machine Shoulder Press": [
+      "Adjust the seat so the grips start near shoulder height.",
+      "Press the handles upward with your back against the pad.",
+      "Lower the handles under control to the starting position."
+    ]
+  }
+}

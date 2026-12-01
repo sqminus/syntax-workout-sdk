@@ -262,6 +262,15 @@ fn exercises_are_deduplicated_with_counts() {
     let vault = TempVault::sample();
     let json = run(&vault.root, &["exercises", "--json"]).json();
     assert_eq!(json["count"], 5);
+    assert!(
+        json["builtin_exercises"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|exercise| {
+                exercise["name"] == "Bench Press" && exercise["illustration"] == "bench-press"
+            })
+    );
     let list = json["exercises"].as_array().unwrap();
     let names: Vec<_> = list.iter().map(|e| e["name"].as_str().unwrap()).collect();
     assert_eq!(
@@ -594,6 +603,7 @@ fn exercises_add_update_and_remove_round_trip() {
         &[
             "exercises", "add",
             "--name", "Bulgarian Split Squat",
+            "--force",
             "--type", "compound",
             "--primary", "quads,glutes",
             "--secondary", "hamstrings,core",
@@ -651,6 +661,7 @@ fn exercises_add_update_and_remove_round_trip() {
             "--secondary", "biceps",
             "--equipment", "cable",
             "--update",
+            "--force",
             "--json",
         ],
     );
@@ -692,6 +703,109 @@ fn exercises_add_update_and_remove_round_trip() {
     );
     assert_eq!(rm_again.code, 0);
     assert_eq!(rm_again.json()["removed"], false);
+}
+
+#[test]
+fn exercises_add_guards_standard_and_custom_aliases_and_keeps_metadata() {
+    let vault = TempVault::empty();
+    let add = |name: &str, extra: &[&str]| {
+        let mut args = vec![
+            "exercises",
+            "add",
+            "--name",
+            name,
+            "--type",
+            "compound",
+            "--primary",
+            "chest",
+            "--json",
+        ];
+        args.extend_from_slice(extra);
+        run(&vault.root, &args)
+    };
+
+    for alias in ["卧推", " DB-BENCH "] {
+        let blocked = add(alias, &["--update"]);
+        assert_eq!(blocked.code, 1);
+        let expected = if alias == "卧推" {
+            "Bench Press"
+        } else {
+            "Dumbbell Bench Press"
+        };
+        assert_eq!(blocked.json()["matched"], expected);
+    }
+    assert!(!vault.path("exercises.json").exists());
+
+    let added = add(
+        "卧推",
+        &[
+            "--force",
+            "--instructions",
+            "Brace.",
+            "--instructions",
+            "Press.",
+            "--base-exercise",
+            "Bench Press",
+        ],
+    );
+    assert_eq!(added.code, 0, "{}", added.stdout);
+    assert_eq!(
+        added.json()["exercise"]["instructions"],
+        json!(["Brace.", "Press."])
+    );
+    assert_eq!(added.json()["exercise"]["baseExercise"], "Bench Press");
+
+    let updated = add("卧推", &["--force", "--update"]);
+    assert_eq!(updated.code, 0, "{}", updated.stdout);
+    assert_eq!(updated.json()["exercise"]["baseExercise"], "Bench Press");
+
+    vault.write(
+        "exercises.json",
+        r#"[{"name":"Custom Bench","aliases":["Custom B.P."],"unrecognized":true}]"#,
+    );
+    let blocked = add("custom bp", &["--update"]);
+    assert_eq!(blocked.code, 1);
+    assert_eq!(blocked.json()["matched"], "Custom Bench");
+    let updated = add("Custom Bench", &["--update"]);
+    assert_eq!(updated.code, 0, "{}", updated.stdout);
+    assert_eq!(updated.json()["exercise"]["unrecognized"], true);
+}
+
+#[test]
+fn validate_warns_about_unregistered_plan_exercises() {
+    let vault = TempVault::empty();
+    vault.write(
+        "exercises.json",
+        r#"[{"name":"Custom Bench","aliases":["Custom B.P."]}]"#,
+    );
+    vault.write(
+        "next.md",
+        "# Next\n\n## Exercises\n- 卧推\n- Custom BP\n- Unregistered Lift\n",
+    );
+    vault.write(
+        "programs/push.md",
+        "# Push\n\n## Exercises\n- DB Bench\n- Another Unregistered Lift\n",
+    );
+    let out = run(&vault.root, &["validate", "--json"]);
+    assert_eq!(out.code, 0, "{}", out.stdout);
+    let json = out.json();
+    assert_eq!(json["warning_count"], 2);
+    for (path, name) in [
+        ("next.md", "Unregistered Lift"),
+        ("programs/push.md", "Another Unregistered Lift"),
+    ] {
+        let report = json["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|file| file["path"] == path)
+            .unwrap();
+        let warning = report["warnings"][0]["message"].as_str().unwrap();
+        assert!(
+            warning.contains(name) && warning.contains("syntax exercises add"),
+            "{warning}"
+        );
+    }
 }
 
 #[test]

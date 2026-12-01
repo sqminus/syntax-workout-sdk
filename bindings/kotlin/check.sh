@@ -26,18 +26,22 @@ check_kotlin() {
 }
 
 check_kotlin '^package com\.yuanjiasu\.syntax\.sdk$'
-for function in applyCommand parseDocument probePanicIsInternal; do
+for function in applyCommand editHeading parseDocument probePanicIsInternal writeRoutine; do
   check_kotlin '^[[:space:]]*@Throws\(BoundaryException::class\)[[:space:]]+fun `'"$function"'`\('
 done
+check_kotlin '[[:space:]]fun `readPlan`\('
 for type in ApplyResult CardioLoadView DiagnosticRecord DocumentView ExerciseRecord \
-  HeadingView MetadataRecord SetRecord SetSpec; do
+  HeadingView MetadataRecord PlanExercise PlanView RoutineWrite SetRecord SetSpec; do
   check_kotlin "^data class $type[[:space:]]*\("
 done
 for type in EditabilityView MassUnitSpec SetLabelView SetUnitView; do
   check_kotlin "^enum class $type[[:space:]]*[{(]"
 done
-for type in BoundaryException SetBodyView WorkoutCommand; do
+for type in BoundaryException HeadingEdit SetBodyView WorkoutCommand; do
   check_kotlin "^sealed class $type([[:space:]:({]|$)"
+done
+for edit in AppendExercises RenameExercise RemoveEmptyExercise RenameWorkout SetDuration; do
+  check_kotlin '^[[:space:]]+data class '"$edit"'[[:space:]]*\('
 done
 
 if [[ $(grep -Ec '^[[:space:]]+val `errorMessage`: kotlin\.String$' "$kotlin") -ne 2 ]]; then

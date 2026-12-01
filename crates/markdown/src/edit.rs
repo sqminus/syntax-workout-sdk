@@ -1,8 +1,9 @@
 use crate::grammar::{canonical_distance, format_num, is_duration_token, parse_set_body};
 use crate::model::{
-    BlockKind, Diagnostic, Editability, ExerciseRef, MarkdownDocument, MassUnit, ParsedSet,
+    Block, BlockKind, Diagnostic, Editability, ExerciseRef, MarkdownDocument, MassUnit, ParsedSet,
     SetBody, SetUnit, Span,
 };
+use crate::parse::is_date;
 
 /// One new set, addressed by the exercise index in this parse of this source.
 #[derive(Debug, Clone, PartialEq)]
@@ -248,6 +249,179 @@ impl MarkdownDocument {
         *self = parsed;
         Ok(())
     }
+
+    /// Append headings before any trailing footer, as one atomic edit.
+    pub fn append_exercises(&mut self, names: Vec<String>) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        let names: Vec<String> = names
+            .into_iter()
+            .map(heading_name)
+            .collect::<Result<_, _>>()?;
+        if names.is_empty() {
+            return Ok(());
+        }
+        let original_count = self.exercises().len();
+        let at = self
+            .blocks
+            .iter()
+            .rev()
+            .find(|block| {
+                !matches!(
+                    block.kind,
+                    BlockKind::Blank | BlockKind::Rule | BlockKind::Watermark
+                )
+            })
+            .map_or(0, |block| block.span.end);
+        let newline = preferred_newline(&self.source);
+        let mut headings = String::new();
+        if at > 0 {
+            headings.push_str(newline);
+        }
+        for (index, name) in names.iter().enumerate() {
+            if index > 0 {
+                headings.push_str(newline);
+                headings.push_str(newline);
+            }
+            headings.push_str("## ");
+            headings.push_str(name);
+        }
+        let parsed = parse_committed(&insert_line(&self.source, at, &headings))?;
+        if !parsed
+            .exercises()
+            .iter()
+            .skip(original_count)
+            .map(|ex| &ex.name)
+            .eq(&names)
+        {
+            return Err(invalid_heading("Exercise name would change when read back"));
+        }
+        *self = parsed;
+        Ok(())
+    }
+
+    /// Rename by index, preserving heading level, numbering, and logged sets.
+    pub fn rename_exercise(
+        &mut self,
+        exercise: ExerciseRef,
+        name: String,
+    ) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        let name = heading_name(name)?;
+        let block = exercise_block(self, exercise)?;
+        let BlockKind::Exercise {
+            level,
+            raw_heading,
+            name: former,
+        } = &block.kind
+        else {
+            unreachable!()
+        };
+        let numbering = &raw_heading[..raw_heading.len() - former.len()];
+        let line = format!("{} {numbering}{name}", "#".repeat(*level as usize));
+        let parsed = parse_committed(&replace_line_text(&self.source, block.span, &line))?;
+        if !parsed
+            .exercises()
+            .get(exercise.0)
+            .is_some_and(|ex| ex.name == name)
+        {
+            return Err(invalid_heading("Exercise name would change when read back"));
+        }
+        *self = parsed;
+        Ok(())
+    }
+
+    /// Remove just the heading when the exercise has no sets or notes.
+    pub fn remove_empty_exercise(&mut self, exercise: ExerciseRef) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        let block = exercise_block(self, exercise)?;
+        let mut following = self
+            .blocks
+            .iter()
+            .skip_while(|item| item.span != block.span)
+            .skip(1)
+            .take_while(|item| !matches!(item.kind, BlockKind::Exercise { .. }));
+        if following.any(|item| matches!(item.kind, BlockKind::Set { .. } | BlockKind::Note { .. }))
+        {
+            return Err(invalid_heading(
+                "Remove the exercise's logged sets and notes first",
+            ));
+        }
+        *self = parse_committed(&delete_span(&self.source, block.span))?;
+        Ok(())
+    }
+
+    /// Change the workout title while preserving its date.
+    pub fn rename_workout(&mut self, title: String) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        let title = heading_name(title)?;
+        let block = self
+            .blocks
+            .iter()
+            .find(|block| matches!(block.kind, BlockKind::Heading { .. }))
+            .ok_or(EditError::NotStarted)?;
+        let BlockKind::Heading { date, .. } = &block.kind else {
+            unreachable!()
+        };
+        let line = match date {
+            Some(date) => format!("# {date} {title}"),
+            None => format!("# {title}"),
+        };
+        let parsed = parse_committed(&replace_line_text(&self.source, block.span, &line))?;
+        if !parsed
+            .heading()
+            .is_some_and(|value| value.title == title && value.date == *date)
+        {
+            return Err(invalid_heading("Workout title would change when read back"));
+        }
+        *self = parsed;
+        Ok(())
+    }
+
+    /// Add elapsed seconds when duration metadata is absent.
+    pub fn set_duration(&mut self, seconds: u32) -> Result<(), EditError> {
+        ensure_editable(self)?;
+        if self
+            .metadata()
+            .iter()
+            .any(|entry| entry.key.eq_ignore_ascii_case("duration"))
+        {
+            return Ok(());
+        }
+        let at = self
+            .blocks
+            .iter()
+            .find(|block| matches!(block.kind, BlockKind::Heading { .. }))
+            .ok_or(EditError::NotStarted)?
+            .span
+            .end;
+        *self = parse_committed(&insert_line(
+            &self.source,
+            at,
+            &format!("duration: {seconds}s"),
+        ))?;
+        Ok(())
+    }
+}
+
+fn heading_name(name: String) -> Result<String, EditError> {
+    normalize_title(Some(name))?.ok_or_else(|| invalid_heading("A name is required"))
+}
+
+fn invalid_heading(reason: &str) -> EditError {
+    EditError::InvalidHeading {
+        reason: reason.into(),
+    }
+}
+
+fn exercise_block(doc: &MarkdownDocument, exercise: ExerciseRef) -> Result<&Block, EditError> {
+    doc.blocks
+        .iter()
+        .filter(|block| matches!(block.kind, BlockKind::Exercise { .. }))
+        .nth(exercise.0)
+        .ok_or_else(|| EditError::UnknownExercise {
+            index: exercise.0,
+            exercise_count: doc.exercises().len(),
+        })
 }
 
 fn apply_add_set(doc: &mut MarkdownDocument, command: AddSet) -> Result<(), EditError> {
@@ -448,7 +622,7 @@ fn normalize_date(date: Option<String>) -> Result<Option<String>, EditError> {
         return Ok(None);
     }
     // Same 10-character pattern as the heading parser, not a calendar check.
-    if !is_iso_date(date) {
+    if !is_date(date) {
         return Err(EditError::InvalidHeading {
             reason: "date must be YYYY-MM-DD".into(),
         });
@@ -470,16 +644,6 @@ fn normalize_title(title: Option<String>) -> Result<Option<String>, EditError> {
         });
     }
     Ok(Some(title.to_string()))
-}
-
-fn is_iso_date(value: &str) -> bool {
-    let bytes = value.as_bytes();
-    bytes.len() == 10
-        && bytes[4] == b'-'
-        && bytes[7] == b'-'
-        && bytes[..4].iter().all(u8::is_ascii_digit)
-        && bytes[5..7].iter().all(u8::is_ascii_digit)
-        && bytes[8..10].iter().all(u8::is_ascii_digit)
 }
 
 fn insert_line(source: &str, at: usize, line: &str) -> String {
@@ -766,6 +930,28 @@ fn invalid(reason: impl Into<String>) -> EditError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn append_exercises_rejects_a_batch_that_would_change_a_name() {
+        let source = "# Workout\n## Squat\n";
+        let mut document = MarkdownDocument::parse(source);
+        assert!(matches!(
+            document.append_exercises(vec!["Row".into(), "2. Lunge".into()]),
+            Err(EditError::InvalidHeading { .. })
+        ));
+        assert_eq!(document.format(), source);
+    }
+
+    #[test]
+    fn remove_empty_exercise_keeps_a_heading_with_notes() {
+        let source = "# Workout\n## Squat\n> Adjust stance\n";
+        let mut document = MarkdownDocument::parse(source);
+        assert!(matches!(
+            document.remove_empty_exercise(ExerciseRef(0)),
+            Err(EditError::InvalidHeading { .. })
+        ));
+        assert_eq!(document.format(), source);
+    }
 
     #[test]
     fn rejects_a_duration_that_reads_back_as_meters() {

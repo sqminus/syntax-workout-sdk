@@ -296,5 +296,78 @@
   {
     "name": "panic_stays_inside_boundary",
     "op": "probe_panic"
+  },
+  {
+    "name": "parse_undated_multibyte",
+    "op": "parse",
+    "markdown": "# 全身力量訓練\r\n\r\n### 1. Squat\r\n- 80kg × 5\r\n\r\n## Row\r\n\r\n---\r\n*syntax*\r\n"
+  },
+  {
+    "name": "read_plan_with_metadata",
+    "op": "read_plan",
+    "markdown": "# Day / 力量🏋️\nnote: heavy\nscheduled: 2026-12-01\n## Exercises\n- Back Squat | 5×5\n- Row\n"
+  },
+  {
+    "name": "write_routine_normalized",
+    "op": "write_routine",
+    "title": "  Upper / Lower  ",
+    "names": [
+      " Bench   Press ",
+      "划船"
+    ]
+  },
+  {
+    "name": "write_routine_invalid_name",
+    "op": "write_routine",
+    "title": "Leg Day",
+    "names": [
+      "Squat | 5×5"
+    ]
+  },
+  {
+    "name": "append_exercises_before_footer",
+    "op": "append_exercises",
+    "markdown": "# 全身力量訓練\r\n\r\n### 1. Squat\r\n- 80kg × 5\r\n\r\n## Row\r\n\r\n---\r\n*syntax*\r\n",
+    "names": [
+      "划船",
+      "Squat"
+    ]
+  },
+  {
+    "name": "rename_numbered_logged_exercise",
+    "op": "rename_exercise",
+    "markdown": "# 全身力量訓練\r\n\r\n### 1. Squat\r\n- 80kg × 5\r\n\r\n## Row\r\n\r\n---\r\n*syntax*\r\n",
+    "exercise_index": 0,
+    "exercise_name": "深蹲"
+  },
+  {
+    "name": "remove_empty_exercise",
+    "op": "remove_empty_exercise",
+    "markdown": "# 全身力量訓練\r\n\r\n### 1. Squat\r\n- 80kg × 5\r\n\r\n## Row\r\n\r\n---\r\n*syntax*\r\n",
+    "exercise_index": 1
+  },
+  {
+    "name": "remove_logged_exercise_rejected",
+    "op": "remove_empty_exercise",
+    "markdown": "# 全身力量訓練\r\n\r\n### 1. Squat\r\n- 80kg × 5\r\n\r\n## Row\r\n\r\n---\r\n*syntax*\r\n",
+    "exercise_index": 0
+  },
+  {
+    "name": "rename_workout_with_date",
+    "op": "rename_workout",
+    "markdown": "# 2026-12-01 Workout\n## Squat\n",
+    "title": "Morning 🏋️ session"
+  },
+  {
+    "name": "set_duration_missing",
+    "op": "set_duration",
+    "markdown": "# 全身力量訓練\r\n\r\n### 1. Squat\r\n- 80kg × 5\r\n\r\n## Row\r\n\r\n---\r\n*syntax*\r\n",
+    "seconds": 180
+  },
+  {
+    "name": "set_duration_existing",
+    "op": "set_duration",
+    "markdown": "# Run\nDuration: 1:45\n## Run\n",
+    "seconds": 180
   }
 ]

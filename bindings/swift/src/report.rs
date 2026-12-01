@@ -9,6 +9,7 @@
 //! `case`, `status` ("ok"), `editability` ("editable"|"read_only"),
 //! `formatted`, `diagnostics`, `heading`, `metadata`, `exercises`,
 //! `candidate_markdown` (null for parse).
+//! Plan and routine successes contain `case`, `status`, and `plan` or `routine`.
 //!
 //! Error:
 //! `case`, `status` ("error"), `kind`
@@ -28,12 +29,12 @@
 use std::fs;
 use std::path::Path;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{
-    ApplyResult, BoundaryError, DocumentView, ExerciseRecord, MassUnitSpec, SetBodyView,
-    SetLabelView, SetRecord, SetSpec, SetUnitView, WorkoutCommand, apply_command, f64_bits,
-    parse_document, probe_panic_is_internal,
+    ApplyResult, BoundaryError, DocumentView, ExerciseRecord, HeadingEdit, MassUnitSpec,
+    SetBodyView, SetLabelView, SetRecord, SetSpec, SetUnitView, WorkoutCommand, apply_command,
+    edit_heading, f64_bits, parse_document, probe_panic_is_internal, read_plan, write_routine,
 };
 
 pub fn comparison_report(repo_root: &Path) -> Result<String, String> {
@@ -71,7 +72,34 @@ fn render_case(repo_root: &Path, name: &str, case: &Value) -> Result<String, Str
             Err(error) => error_line(name, &error),
         });
     }
+    if op == "write_routine" {
+        let title = required_string(case, "title")?;
+        return Ok(match write_routine(title, names(case)?) {
+            Ok(routine) => json!({
+                "case": name, "status": "ok", "routine": {
+                    "slug": routine.slug, "markdown": routine.markdown,
+                }
+            })
+            .to_string(),
+            Err(error) => error_line(name, &error),
+        });
+    }
     let markdown = case_markdown(repo_root, case)?;
+    if op == "read_plan" {
+        let plan = read_plan(markdown);
+        let exercises: Vec<_> = plan
+            .exercises
+            .into_iter()
+            .map(|exercise| json!({ "name": exercise.name, "target": exercise.target }))
+            .collect();
+        return Ok(json!({
+            "case": name, "status": "ok", "plan": {
+                "title": plan.title, "note": plan.note, "scheduled": plan.scheduled,
+                "exercises": exercises,
+            }
+        })
+        .to_string());
+    }
     let result = match op {
         "parse" => parse_document(markdown).map(|view| Outcome::Parsed(view)),
         "add_set" => apply_command(
@@ -110,7 +138,7 @@ fn render_case(repo_root: &Path, name: &str, case: &Value) -> Result<String, Str
         "finish_workout" => {
             apply_command(markdown, WorkoutCommand::FinishWorkout).map(Outcome::Applied)
         }
-        other => return Err(format!("unknown op {other}")),
+        other => edit_heading(markdown, heading_edit(other, case)?).map(Outcome::Applied),
     };
     Ok(match result {
         Ok(Outcome::Parsed(view)) => success_line(name, &view, None),
@@ -119,6 +147,41 @@ fn render_case(repo_root: &Path, name: &str, case: &Value) -> Result<String, Str
         }
         Err(error) => error_line(name, &error),
     })
+}
+
+fn heading_edit(op: &str, case: &Value) -> Result<HeadingEdit, String> {
+    Ok(match op {
+        "append_exercises" => HeadingEdit::AppendExercises {
+            names: names(case)?,
+        },
+        "rename_exercise" => HeadingEdit::RenameExercise {
+            exercise_index: required_u32(case, "exercise_index")?,
+            name: required_string(case, "exercise_name")?,
+        },
+        "remove_empty_exercise" => HeadingEdit::RemoveEmptyExercise {
+            exercise_index: required_u32(case, "exercise_index")?,
+        },
+        "rename_workout" => HeadingEdit::RenameWorkout {
+            title: required_string(case, "title")?,
+        },
+        "set_duration" => HeadingEdit::SetDuration {
+            seconds: required_u32(case, "seconds")?,
+        },
+        other => return Err(format!("unknown op {other}")),
+    })
+}
+
+fn names(case: &Value) -> Result<Vec<String>, String> {
+    case.get("names")
+        .and_then(Value::as_array)
+        .ok_or("names must be an array")?
+        .iter()
+        .map(|value| optional_string(Some(value))?.ok_or_else(|| "expected name".into()))
+        .collect()
+}
+
+fn required_string(case: &Value, key: &str) -> Result<String, String> {
+    optional_string(case.get(key))?.ok_or_else(|| format!("{key} must be a string"))
 }
 
 enum Outcome {
@@ -496,6 +559,75 @@ mod tests {
             .iter()
             .find(|value| value["case"] == name)
             .unwrap_or_else(|| panic!("missing {name}"))
+    }
+
+    #[test]
+    fn report_covers_plan_routine_and_heading_edits() {
+        let parsed = cases(&comparison_report(&repo_root()).unwrap());
+        let original = case(&parsed, "parse_undated_multibyte");
+        let source = original["formatted"].as_str().unwrap();
+        assert_eq!(
+            original["heading"],
+            json!({ "date": null, "title": "全身力量訓練" })
+        );
+
+        let plan = &case(&parsed, "read_plan_with_metadata")["plan"];
+        assert_eq!(
+            *plan,
+            json!({
+                "title": "Day / 力量🏋️", "note": "heavy", "scheduled": "2026-12-01",
+                "exercises": [{"name":"Back Squat", "target":"5×5"}, {"name":"Row", "target":null}]
+            })
+        );
+        let routine = &case(&parsed, "write_routine_normalized")["routine"];
+        assert_eq!(
+            *routine,
+            json!({
+                "slug": "upper-lower", "markdown": "# Upper / Lower\n\n## Exercises\n- Bench Press\n- 划船\n"
+            })
+        );
+        assert_eq!(
+            case(&parsed, "write_routine_invalid_name")["code"],
+            "invalid_routine"
+        );
+
+        let appended = case(&parsed, "append_exercises_before_footer");
+        assert_eq!(
+            appended["candidate_markdown"],
+            source.replace("## Row\r\n", "## Row\r\n\r\n## 划船\r\n\r\n## Squat\r\n")
+        );
+        let renamed = case(&parsed, "rename_numbered_logged_exercise");
+        assert_eq!(
+            renamed["candidate_markdown"],
+            source.replace("### 1. Squat", "### 1. 深蹲")
+        );
+        assert_eq!(
+            renamed["exercises"][0]["sets"],
+            original["exercises"][0]["sets"]
+        );
+        let removed = case(&parsed, "remove_empty_exercise");
+        assert_eq!(
+            removed["candidate_markdown"],
+            source.replace("## Row\r\n", "")
+        );
+        assert_eq!(
+            case(&parsed, "remove_logged_exercise_rejected")["code"],
+            "invalid_heading"
+        );
+        assert_eq!(
+            case(&parsed, "rename_workout_with_date")["heading"],
+            json!({
+                "date": "2026-12-01", "title": "Morning 🏋️ session"
+            })
+        );
+        assert_eq!(
+            case(&parsed, "set_duration_missing")["candidate_markdown"],
+            source.replacen("\r\n", "\r\nduration: 180s\r\n", 1)
+        );
+        assert_eq!(
+            case(&parsed, "set_duration_existing")["candidate_markdown"],
+            "# Run\nDuration: 1:45\n## Run\n"
+        );
     }
 
     #[test]

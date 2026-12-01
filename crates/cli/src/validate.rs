@@ -19,7 +19,7 @@ use syntax_workout_markdown::{MarkdownDocument, Unpreserved};
 
 use crate::catalog;
 use crate::date::parse_date;
-use crate::plan::{Issue, Plan};
+use crate::plan::{Issue, Plan, issue_json};
 use crate::vault::workout_date;
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -83,8 +83,8 @@ impl Report {
                     "path": file.path,
                     "kind": file.kind.as_str(),
                     "ok": file.errors.is_empty() && (!self.strict || file.warnings.is_empty()),
-                    "errors": file.errors.iter().map(Issue::to_json).collect::<Vec<_>>(),
-                    "warnings": file.warnings.iter().map(Issue::to_json).collect::<Vec<_>>(),
+                    "errors": file.errors.iter().map(issue_json).collect::<Vec<_>>(),
+                    "warnings": file.warnings.iter().map(issue_json).collect::<Vec<_>>(),
                 })
             })
             .collect();

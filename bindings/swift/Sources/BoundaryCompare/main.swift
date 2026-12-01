@@ -38,8 +38,20 @@ func render(repoRoot: URL, name: String, op: String, item: [String: Any]) throws
         try probePanicIsInternal()
         die("\(name): probe returned success")
     }
+    if op == "write_routine" {
+        let routine = try writeRoutine(title: item["title"] as! String, names: item["names"] as! [String])
+        return try valueLine(name: name, key: "routine", value: ["slug": routine.slug, "markdown": routine.markdown])
+    }
     let markdown = try caseMarkdown(repoRoot: repoRoot, item: item)
     switch op {
+    case "read_plan":
+        let plan = readPlan(markdown: markdown)
+        return try valueLine(name: name, key: "plan", value: [
+            "title": plan.title as Any? ?? NSNull(),
+            "note": plan.note as Any? ?? NSNull(),
+            "scheduled": plan.scheduled as Any? ?? NSNull(),
+            "exercises": plan.exercises.map { ["name": $0.name, "target": $0.target as Any? ?? NSNull()] },
+        ])
     case "parse":
         let view = try parseDocument(markdown: markdown)
         return successLine(name: name, view: view, candidate: nil)
@@ -78,8 +90,35 @@ func render(repoRoot: URL, name: String, op: String, item: [String: Any]) throws
         let applied = try applyCommand(markdown: markdown, command: .finishWorkout)
         return successLine(name: name, view: applied.view, candidate: applied.candidateMarkdown)
     default:
-        die("\(name): unknown op \(op)")
+        let applied = try editHeading(markdown: markdown, edit: headingEdit(op: op, item: item))
+        return successLine(name: name, view: applied.view, candidate: applied.candidateMarkdown)
     }
+}
+
+func headingEdit(op: String, item: [String: Any]) -> HeadingEdit {
+    switch op {
+    case "append_exercises":
+        return .appendExercises(names: item["names"] as! [String])
+    case "rename_exercise":
+        return .renameExercise(exerciseIndex: requiredU32(item, "exercise_index"), name: item["exercise_name"] as! String)
+    case "remove_empty_exercise":
+        return .removeEmptyExercise(exerciseIndex: requiredU32(item, "exercise_index"))
+    case "rename_workout":
+        return .renameWorkout(title: item["title"] as! String)
+    case "set_duration":
+        return .setDuration(seconds: requiredU32(item, "seconds"))
+    default:
+        die("unknown op \(op)")
+    }
+}
+
+func valueLine(name: String, key: String, value: [String: Any]) throws -> String {
+    let data = try JSONSerialization.data(
+        withJSONObject: ["case": name, "status": "ok", key: value],
+        options: [.sortedKeys]
+    )
+    // Match serde_json's slash encoding on the package's macOS deployment target.
+    return String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\\/", with: "/")
 }
 
 func caseMarkdown(repoRoot: URL, item: [String: Any]) throws -> String {

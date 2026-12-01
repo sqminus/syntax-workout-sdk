@@ -14,8 +14,8 @@ use serde_json::{Value, json};
 
 use crate::catalog::{self, CatalogDraft};
 use crate::date::{format_date, parse_date, today};
-use crate::plan::{Plan, PlanExercise, collapse_ws, parse_spec};
-use crate::routine::{self, RoutineTarget};
+use crate::plan::{Plan, PlanExercise, collapse_ws, issue_json, parse_spec, plan_json};
+use crate::routine::{self, RoutineTarget, target_json};
 use crate::validate::{self, ValidateOptions};
 use crate::vault::{ExerciseIndex, SetRecord, Vault, WorkoutRecord, exercise_key};
 
@@ -706,11 +706,11 @@ pub fn next_show(vault: &Vault) -> CommandResult {
         Err(err) => return Err(CommandError::runtime(format!("next.md: {err}"))),
     };
     let plan = Plan::parse(&source);
-    let mut json = plan.to_json();
+    let mut json = plan_json(&plan);
     json["exists"] = json!(true);
     json["path"] = json!("next.md");
-    json["errors"] = json!(plan.errors.iter().map(|i| i.to_json()).collect::<Vec<_>>());
-    json["warnings"] = json!(plan.warnings.iter().map(|i| i.to_json()).collect::<Vec<_>>());
+    json["errors"] = json!(plan.errors.iter().map(issue_json).collect::<Vec<_>>());
+    json["warnings"] = json!(plan.warnings.iter().map(issue_json).collect::<Vec<_>>());
     json["markdown"] = json!(source);
     let mut text = source;
     if !text.ends_with('\n') {
@@ -768,7 +768,7 @@ pub fn next_set(vault: &Vault, request: NextSet) -> CommandResult {
     write_atomic(&path, markdown.as_bytes())
         .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
 
-    let mut json = plan.to_json();
+    let mut json = plan_json(&plan);
     json["path"] = json!("next.md");
     json["written"] = json!(true);
     json["normalized"] = json!(normalized);
@@ -982,7 +982,7 @@ pub fn routine_list(vault: &Vault) -> CommandResult {
                 "path": r.path,
                 "title": r.title,
                 "exercises": r.exercises,
-                "targets": r.targets.iter().map(RoutineTarget::to_json).collect::<Vec<_>>(),
+                "targets": r.targets.iter().map(target_json).collect::<Vec<_>>(),
             })
         })
         .collect();
@@ -1027,7 +1027,7 @@ pub fn routine_show(vault: &Vault, query: &str) -> CommandResult {
             "path": r.path,
             "title": r.title,
             "exercises": r.exercises,
-            "targets": r.targets.iter().map(RoutineTarget::to_json).collect::<Vec<_>>(),
+            "targets": r.targets.iter().map(target_json).collect::<Vec<_>>(),
             "markdown": r.markdown,
         }),
         text,
@@ -1081,7 +1081,7 @@ pub fn routine_set(vault: &Vault, request: RoutineSet) -> CommandResult {
             "path": rel,
             "title": title,
             "exercises": exercise_names,
-            "targets": targets.iter().map(RoutineTarget::to_json).collect::<Vec<_>>(),
+            "targets": targets.iter().map(target_json).collect::<Vec<_>>(),
             "written": true,
             "normalized": normalized,
             "new_exercises": new_names,

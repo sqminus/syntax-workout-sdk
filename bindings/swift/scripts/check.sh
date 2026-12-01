@@ -80,7 +80,7 @@ import sys
 for line in open(sys.argv[1], encoding="utf-8"):
     item = json.loads(line)
     if item["status"] == "ok":
-        print(f"ok   {item['case']:40} {item['editability']}")
+        print(f"ok   {item['case']:40} {item.get('editability', '')}")
     else:
         code = item["code"] if item["code"] is not None else "-"
         print(f"err  {item['case']:40} {item['kind']:22} {code}")

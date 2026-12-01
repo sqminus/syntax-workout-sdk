@@ -304,14 +304,15 @@ fn strip_numbering(name: &str) -> &str {
 }
 
 fn split_date(heading: &str) -> (Option<String>, String) {
-    if heading.len() >= 10 && is_date(&heading[..10]) {
-        let title = heading[10..].trim().to_string();
-        return (Some(heading[..10].to_string()), title);
+    if let Some((date, title)) = heading.split_at_checked(10)
+        && is_date(date)
+    {
+        return (Some(date.to_string()), title.trim().to_string());
     }
     (None, heading.to_string())
 }
 
-fn is_date(value: &str) -> bool {
+pub(crate) fn is_date(value: &str) -> bool {
     let bytes = value.as_bytes();
     bytes.len() == 10
         && bytes[4] == b'-'
@@ -407,6 +408,28 @@ fn newline_style(source: &str) -> Result<(), ()> {
 mod tests {
     use super::*;
     use crate::model::SetBody;
+
+    #[test]
+    fn undated_multibyte_titles_round_trip() {
+        for title in ["全身力量訓練", "Morning 🏋️ session", "2026-12-🏃 intervals"] {
+            assert!(!title.is_char_boundary(10));
+            let source = format!("# {title}\n\n## Squat\n");
+            let doc = MarkdownDocument::parse(&source);
+            let heading = doc.heading().unwrap();
+            assert_eq!(heading.date, None);
+            assert_eq!(heading.title, title);
+            assert_eq!(doc.format(), source);
+        }
+    }
+
+    #[test]
+    fn dated_multibyte_title_keeps_its_date() {
+        let heading = MarkdownDocument::parse("# 2026-12-01 全身力量🏋️\n")
+            .heading()
+            .unwrap();
+        assert_eq!(heading.date.as_deref(), Some("2026-12-01"));
+        assert_eq!(heading.title, "全身力量🏋️");
+    }
 
     #[test]
     fn empty_document_round_trips() {

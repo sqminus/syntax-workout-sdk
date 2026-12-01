@@ -248,6 +248,11 @@ typedef void (*UniffiForeignFutureCompleteVoid)(uint64_t, UniffiForeignFutureRes
 RustBuffer uniffi_syntax_workout_uniffi_fn_func_apply_command(RustBuffer markdown, RustBuffer command, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_EDIT_HEADING
+#define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_EDIT_HEADING
+RustBuffer uniffi_syntax_workout_uniffi_fn_func_edit_heading(RustBuffer markdown, RustBuffer edit, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_PARSE_DOCUMENT
 #define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_PARSE_DOCUMENT
 RustBuffer uniffi_syntax_workout_uniffi_fn_func_parse_document(RustBuffer markdown, RustCallStatus *_Nonnull out_status
@@ -257,6 +262,16 @@ RustBuffer uniffi_syntax_workout_uniffi_fn_func_parse_document(RustBuffer markdo
 #define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_PROBE_PANIC_IS_INTERNAL
 void uniffi_syntax_workout_uniffi_fn_func_probe_panic_is_internal(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_READ_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_READ_PLAN
+RustBuffer uniffi_syntax_workout_uniffi_fn_func_read_plan(RustBuffer markdown, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_WRITE_ROUTINE
+#define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_WRITE_ROUTINE
+RustBuffer uniffi_syntax_workout_uniffi_fn_func_write_routine(RustBuffer title, RustBuffer names, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_SYNTAX_WORKOUT_UNIFFI_RUSTBUFFER_ALLOC
@@ -525,6 +540,12 @@ uint16_t uniffi_syntax_workout_uniffi_checksum_func_apply_command(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_EDIT_HEADING
+#define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_EDIT_HEADING
+uint16_t uniffi_syntax_workout_uniffi_checksum_func_edit_heading(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_PARSE_DOCUMENT
 #define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_PARSE_DOCUMENT
 uint16_t uniffi_syntax_workout_uniffi_checksum_func_parse_document(void
@@ -534,6 +555,18 @@ uint16_t uniffi_syntax_workout_uniffi_checksum_func_parse_document(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_PROBE_PANIC_IS_INTERNAL
 #define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_PROBE_PANIC_IS_INTERNAL
 uint16_t uniffi_syntax_workout_uniffi_checksum_func_probe_panic_is_internal(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_READ_PLAN
+#define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_READ_PLAN
+uint16_t uniffi_syntax_workout_uniffi_checksum_func_read_plan(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_WRITE_ROUTINE
+#define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_WRITE_ROUTINE
+uint16_t uniffi_syntax_workout_uniffi_checksum_func_write_routine(void
     
 );
 #endif

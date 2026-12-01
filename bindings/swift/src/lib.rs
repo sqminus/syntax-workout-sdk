@@ -1,9 +1,9 @@
 //! Narrow value API over the source-preserving Markdown prototype.
 //!
-//! Swift receives owned records and enums. This crate does not export a
-//! `uniffi::Object`, and it does not hand Swift a live `MarkdownDocument`.
+//! Swift and Kotlin receive owned records and enums through UniFFI.
 //! `parse_document` and `apply_command` take a markdown string and return a
-//! new value. File I/O stays outside the boundary.
+//! new value. Heading edits and plan/routine operations also work on values.
+//! File I/O stays outside the boundary.
 //!
 //! [`BoundaryError`] separates three outcomes:
 //! - [`BoundaryError::UnsupportedSyntax`]: the file contains a construct this
@@ -21,6 +21,8 @@ mod report;
 
 pub use report::comparison_report;
 
+use syntax_workout_markdown::plan::{Plan, collapse_ws, parse_spec};
+use syntax_workout_markdown::routine;
 use syntax_workout_markdown::{
     AddSet, CardioLoad, EditError, Editability, ExerciseRef, MarkdownDocument, MassUnit, SetBody,
     SetDraft, SetLabel, SetUnit, Unpreserved,
@@ -156,6 +158,47 @@ pub struct ApplyResult {
     pub view: DocumentView,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlanExercise {
+    pub name: String,
+    pub target: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlanView {
+    pub title: Option<String>,
+    pub note: Option<String>,
+    pub scheduled: Option<String>,
+    pub exercises: Vec<PlanExercise>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RoutineWrite {
+    pub slug: String,
+    pub markdown: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum HeadingEdit {
+    AppendExercises {
+        names: Vec<String>,
+    },
+    RenameExercise {
+        exercise_index: u32,
+        name: String,
+    },
+    RemoveEmptyExercise {
+        exercise_index: u32,
+    },
+    RenameWorkout {
+        title: String,
+    },
+    /// Add elapsed seconds when duration metadata is absent.
+    SetDuration {
+        seconds: u32,
+    },
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum WorkoutCommand {
     StartWorkout {
@@ -199,6 +242,81 @@ pub fn apply_command(
     command: WorkoutCommand,
 ) -> Result<ApplyResult, BoundaryError> {
     catch_boundary(move || apply_command_inner(markdown, command))
+}
+
+/// Read the title, metadata, and exercises from `next.md` or a program.
+#[uniffi::export]
+pub fn read_plan(markdown: String) -> PlanView {
+    let plan = Plan::parse(&markdown);
+    PlanView {
+        title: plan.title,
+        note: plan.note,
+        scheduled: plan.scheduled,
+        exercises: plan
+            .exercises
+            .into_iter()
+            .map(|exercise| PlanExercise {
+                name: exercise.name,
+                target: exercise.target,
+            })
+            .collect(),
+    }
+}
+
+/// Return the slug and Markdown for a routine with the given exercise names.
+#[uniffi::export]
+pub fn write_routine(title: String, names: Vec<String>) -> Result<RoutineWrite, BoundaryError> {
+    catch_boundary(move || {
+        let invalid = |message: String| BoundaryError::Validation {
+            code: "invalid_routine".into(),
+            message,
+        };
+        let title = collapse_ws(&title);
+        let slug = routine::slug(&title);
+        if slug.is_empty() || names.is_empty() {
+            return Err(invalid(
+                "Enter a routine name with letters or numbers and at least one exercise.".into(),
+            ));
+        }
+        if names.iter().any(|name| name.contains('|')) {
+            return Err(invalid(
+                "Routine exercise names cannot contain a vertical bar.".into(),
+            ));
+        }
+        let exercises = names
+            .iter()
+            .map(|name| parse_spec(name).map_err(invalid))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(RoutineWrite {
+            slug,
+            markdown: routine::render(&title, &exercises, &[]),
+        })
+    })
+}
+
+#[uniffi::export]
+pub fn edit_heading(markdown: String, edit: HeadingEdit) -> Result<ApplyResult, BoundaryError> {
+    catch_boundary(move || {
+        let mut document = MarkdownDocument::parse(&markdown);
+        let edited = match edit {
+            HeadingEdit::AppendExercises { names } => document.append_exercises(names),
+            HeadingEdit::RenameExercise {
+                exercise_index,
+                name,
+            } => document.rename_exercise(
+                ExerciseRef(fit_usize(exercise_index, "exercise index")?),
+                name,
+            ),
+            HeadingEdit::RemoveEmptyExercise { exercise_index } => document
+                .remove_empty_exercise(ExerciseRef(fit_usize(exercise_index, "exercise index")?)),
+            HeadingEdit::RenameWorkout { title } => document.rename_workout(title),
+            HeadingEdit::SetDuration { seconds } => document.set_duration(seconds),
+        };
+        if let Err(error) = edited {
+            return Err(map_edit_error(error)?);
+        }
+        apply_result(&document)
+    })
 }
 
 /// Catches a panic and returns [`BoundaryError::InternalFailure`].
@@ -276,8 +394,12 @@ fn apply_command_inner(
     if let Err(error) = edited {
         return Err(map_edit_error(error)?);
     }
+    apply_result(&document)
+}
+
+fn apply_result(document: &MarkdownDocument) -> Result<ApplyResult, BoundaryError> {
     let candidate_markdown = document.format().to_string();
-    let view = document_view(&document)?;
+    let view = document_view(document)?;
     Ok(ApplyResult {
         candidate_markdown,
         view,

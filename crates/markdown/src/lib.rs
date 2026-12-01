@@ -16,10 +16,13 @@
 //!
 //! The human-readable list is `evidence/SYN-N05/unpreserved-constructs.md`.
 
+pub mod date;
 mod edit;
 mod grammar;
 mod model;
 mod parse;
+pub mod plan;
+pub mod routine;
 
 pub use edit::{AddSet, EditError, SetDraft};
 pub use model::{

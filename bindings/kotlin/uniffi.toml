@@ -1,0 +1,7 @@
+[crates.syntax_workout_uniffi.bindings.kotlin]
+package_name = "com.yuanjiasu.syntax.sdk"
+
+# Generated exceptions already override Throwable.message.
+[crates.syntax_workout_uniffi.bindings.kotlin.rename]
+"BoundaryError.Validation.message" = "error_message"
+"BoundaryError.InternalFailure.message" = "error_message"

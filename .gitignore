@@ -9,5 +9,6 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 *.so
+/bindings/kotlin/dist/
 .gstack/
 docs/

@@ -213,10 +213,16 @@ fn tool_result(result: CommandResult) -> Value {
             "structuredContent": output.json,
             "isError": false,
         }),
-        Err(err) => json!({
-            "content": [{ "type": "text", "text": err.message }],
-            "isError": true,
-        }),
+        Err(err) => {
+            let mut result = json!({
+                "content": [{ "type": "text", "text": err.message }],
+                "isError": true,
+            });
+            if err.matched.is_some() {
+                result["structuredContent"] = err.to_json();
+            }
+            result
+        }
     }
 }
 
@@ -314,19 +320,22 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "syntax_exercises",
-            "description": "Deduplicated canonical exercise names from exercises.json, workouts, and programs, with session counts, last performed date, and custom catalog metadata.",
+            "description": "Vault exercise usage and custom metadata in exercises, plus the standard catalog in builtin_exercises.",
             "inputSchema": schema(json!({}), &[]),
         }),
         json!({
             "name": "syntax_exercises_add",
-            "description": "Add (or with `update: true`, update) a custom exercise in exercises.json. Rejects duplicates against existing exercises unless `update` is true.",
+            "description": "Add (or with `update: true`, update) a custom exercise in exercises.json. Matches names and aliases against the standard and custom catalogs. Set force to override a standard name or alias match.",
             "inputSchema": schema(json!({
                 "name": { "type": "string", "description": "Canonical exercise name." },
                 "type": { "type": "string", "enum": ["compound", "isolation", "cardio", "timed"], "description": "Exercise kind." },
                 "primary_muscles": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Primary muscles targeted." },
                 "secondary_muscles": { "type": "array", "items": { "type": "string" }, "description": "Secondary muscles targeted." },
                 "equipment": { "type": "array", "items": { "type": "string" }, "description": "Equipment used." },
-                "update": { "type": "boolean", "description": "Allow updating an existing entry (preserves unknown keys)." }
+                "update": { "type": "boolean", "description": "Allow updating an existing entry (preserves unknown keys)." },
+                "force": { "type": "boolean", "description": "Allow a standard exercise name or alias match." },
+                "instructions": { "type": "array", "items": { "type": "string" }, "description": "Ordered exercise instructions." },
+                "base_exercise": { "type": "string", "description": "Name of the exercise this variation is based on." }
             }), &["name", "type", "primary_muscles"]),
         }),
         json!({
@@ -596,6 +605,9 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args) -> Option<CommandResult>
                         "secondary_muscles",
                         "equipment",
                         "update",
+                        "force",
+                        "instructions",
+                        "base_exercise",
                     ],
                 )?;
                 let name = opt_str(args, "name")?
@@ -617,6 +629,9 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args) -> Option<CommandResult>
                         secondary_muscles: opt_string_array(args, "secondary_muscles")?,
                         equipment: opt_string_array(args, "equipment")?,
                         update: opt_bool(args, "update")?,
+                        force: opt_bool(args, "force")?,
+                        instructions: opt_string_array(args, "instructions")?,
+                        base_exercise: opt_str(args, "base_exercise")?,
                     },
                 )
             }

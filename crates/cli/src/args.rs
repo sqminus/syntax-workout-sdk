@@ -21,9 +21,11 @@ const VALUE_OPTIONS: &[&str] = &[
     "primary",
     "secondary",
     "equipment",
+    "instructions",
+    "base-exercise",
     "target",
 ];
-const FLAGS: &[&str] = &["json", "strict", "help", "version", "update"];
+const FLAGS: &[&str] = &["json", "strict", "help", "version", "update", "force"];
 
 impl Args {
     pub fn parse<I, S>(argv: I) -> Result<Self, String>

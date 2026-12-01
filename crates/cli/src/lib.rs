@@ -32,7 +32,7 @@ Usage:
   syntax history   [--exercise NAME] [--limit N]
   syntax pr        [--exercise NAME]
   syntax exercises
-  syntax exercises add --name NAME --type TYPE --primary M1,M2 [--secondary M3] [--equipment E1,E2] [--update]
+  syntax exercises add --name NAME --type TYPE --primary M1,M2 [--secondary M3] [--equipment E1,E2] [--instructions STEP]... [--base-exercise NAME] [--update] [--force]
   syntax exercises rm  --name NAME
   syntax routine list
   syntax routine show <NAME_OR_SLUG>
@@ -125,7 +125,7 @@ fn emit(result: CommandResult, json: bool, stdout: &mut dyn Write, stderr: &mut 
         }
         Err(error) => {
             if json {
-                let body = serde_json::json!({ "error": error.message });
+                let body = error.to_json();
                 let _ = writeln!(stdout, "{body}");
             } else {
                 let _ = writeln!(stderr, "syntax: {}", error.message);
@@ -176,8 +176,16 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             Some("add") => {
                 args.allow(
                     "exercises add",
-                    &["name", "type", "primary", "secondary", "equipment"],
-                    &["update"],
+                    &[
+                        "name",
+                        "type",
+                        "primary",
+                        "secondary",
+                        "equipment",
+                        "instructions",
+                        "base-exercise",
+                    ],
+                    &["update", "force"],
                 )
                 .map_err(input)?;
                 no_extra(args, 2).map_err(input)?;
@@ -200,6 +208,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                         secondary_muscles: split_csv(&args.values("secondary")),
                         equipment: split_csv(&args.values("equipment")),
                         update: args.flag("update"),
+                        force: args.flag("force"),
+                        instructions: args.values("instructions"),
+                        base_exercise: args.value("base-exercise").map(str::to_string),
                     },
                 )
             }

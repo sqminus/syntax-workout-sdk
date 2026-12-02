@@ -22,16 +22,23 @@ use crate::date::parse_date;
 use crate::plan::{Issue, Plan, issue_json};
 use crate::vault::workout_date;
 
+/// Options for a validation run.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ValidateOptions {
+    /// Treat warnings as failures.
     pub strict: bool,
 }
 
+/// Which grammar a file is checked against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileKind {
+    /// `*.workout.md`.
     Workout,
+    /// `next.md`.
     Next,
+    /// `programs/**/*.md`.
     Program,
+    /// `exercises.json`.
     Exercises,
 }
 
@@ -46,34 +53,47 @@ impl FileKind {
     }
 }
 
+/// Findings for one file.
 #[derive(Debug, Clone)]
 pub struct FileReport {
+    /// Path as displayed.
     pub path: String,
+    /// Grammar the file was checked against.
     pub kind: FileKind,
+    /// Findings that fail validation.
     pub errors: Vec<Issue>,
+    /// Findings that fail only with `--strict`.
     pub warnings: Vec<Issue>,
 }
 
+/// Findings for a validation run.
 #[derive(Debug, Clone)]
 pub struct Report {
+    /// Target path as displayed.
     pub root: String,
+    /// Whether warnings fail the run.
     pub strict: bool,
+    /// One report per checked file.
     pub files: Vec<FileReport>,
 }
 
 impl Report {
+    /// Total errors.
     pub fn error_count(&self) -> usize {
         self.files.iter().map(|file| file.errors.len()).sum()
     }
 
+    /// Total warnings.
     pub fn warning_count(&self) -> usize {
         self.files.iter().map(|file| file.warnings.len()).sum()
     }
 
+    /// No errors, and no warnings when strict.
     pub fn ok(&self) -> bool {
         self.error_count() == 0 && (!self.strict || self.warning_count() == 0)
     }
 
+    /// JSON report with per-file results and totals.
     pub fn to_json(&self) -> Value {
         let files: Vec<Value> = self
             .files
@@ -99,6 +119,7 @@ impl Report {
         })
     }
 
+    /// `path:line: level: message` lines and a summary line.
     pub fn render(&self) -> String {
         let mut out = String::new();
         for file in &self.files {
@@ -127,6 +148,7 @@ impl Report {
     }
 }
 
+/// The file kind from its name and location, or `None` to skip it.
 pub fn classify(path: &Path) -> Option<FileKind> {
     let name = path.file_name()?.to_str()?;
     if name.ends_with(".workout.md") {
@@ -144,6 +166,8 @@ pub fn classify(path: &Path) -> Option<FileKind> {
     None
 }
 
+/// Validates a file or directory, finding `exercises.json` in the target
+/// or its nearest ancestor.
 pub fn validate_path(target: &Path, options: &ValidateOptions) -> Report {
     let vault = if target.is_dir() && target.file_name().is_some_and(|name| name != "programs") {
         target
@@ -157,6 +181,7 @@ pub fn validate_path(target: &Path, options: &ValidateOptions) -> Report {
     validate_path_with_catalog(target, options, &vault.join("exercises.json"))
 }
 
+/// Validates a file or directory against the custom exercises in `catalog_path`.
 pub fn validate_path_with_catalog(
     target: &Path,
     options: &ValidateOptions,
@@ -227,6 +252,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     }
 }
 
+/// Validates one file; `display` is the path shown in findings.
 pub fn validate_file(path: &Path, display: String, kind: FileKind) -> FileReport {
     let known = path
         .ancestors()

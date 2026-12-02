@@ -1,20 +1,45 @@
-//! Source-preserving `.workout.md` prototype (SYN-N05).
+//! Source-preserving parser and editor for Syntax `.workout.md` files.
+//!
+//! [`MarkdownDocument::parse`] never fails and never rewrites: without an
+//! edit, [`MarkdownDocument::format`] returns the input byte for byte. Edit
+//! commands change only the target line or insert one line:
+//!
+//! - [`MarkdownDocument::apply`] with [`AddSet`] appends one canonical set line;
+//! - [`MarkdownDocument::edit_set`] and [`MarkdownDocument::delete_set`]
+//!   replace or remove one set line;
+//! - [`MarkdownDocument::start_workout`] inserts the `#` heading;
+//! - [`MarkdownDocument::finish_workout`] writes `status: finished`.
+//!
+//! A document containing a construct listed in [`UNPRESERVED`] is
+//! [`Editability::ReadOnly`]: every command is rejected and the text stays
+//! byte-identical (the list is also in
+//! `evidence/SYN-N05/unpreserved-constructs.md`). [`plan`] and [`routine`]
+//! read and render `next.md` and `programs/*.md`.
 //!
 //! This crate does not depend on `syntax-workout-core`. The SDK workout tree
-//! stays separate until a conversion is shown to be lossless. Nothing here
-//! builds a `Workout` or a `Node`.
+//! stays separate until a conversion is shown to be lossless.
 //!
-//! [`MarkdownDocument::format`] returns the current source. Parsing a file
-//! and formatting it without an edit is byte-identical. [`AddSet`] inserts
-//! one canonical set line. [`MarkdownDocument::edit_set`] replaces one set
-//! line, [`MarkdownDocument::delete_set`] removes one, [`MarkdownDocument::start_workout`]
-//! inserts a heading, and [`MarkdownDocument::finish_workout`] writes
-//! `status: finished`. A distance × time set may include one trailing
-//! `@<number>kg` or `@<number>lbs`. A document that contains a construct
-//! listed in [`UNPRESERVED`] is read-only: the command is rejected and the
-//! text stays byte-identical.
+//! # Example
 //!
-//! The human-readable list is `evidence/SYN-N05/unpreserved-constructs.md`.
+//! ```
+//! use syntax_workout_markdown::{AddSet, Editability, ExerciseRef, MarkdownDocument, SetDraft};
+//!
+//! let source = "# 2026-03-29 Push\n\n## Bench Press\n- 80kg × 5\n";
+//! let mut doc = MarkdownDocument::parse(source);
+//! assert_eq!(doc.format(), source);
+//! assert_eq!(doc.editability(), &Editability::Editable);
+//!
+//! doc.apply(AddSet {
+//!     exercise: ExerciseRef(0),
+//!     set: SetDraft::kg(80.0, 5).rpe(8.0),
+//! })
+//! .unwrap();
+//!
+//! let bench = &doc.exercises()[0];
+//! assert_eq!(bench.name, "Bench Press");
+//! assert_eq!(bench.sets.len(), 2);
+//! assert!(doc.format().starts_with(source));
+//! ```
 
 pub mod date;
 mod edit;

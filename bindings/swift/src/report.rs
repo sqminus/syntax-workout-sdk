@@ -101,7 +101,7 @@ fn render_case(repo_root: &Path, name: &str, case: &Value) -> Result<String, Str
         .to_string());
     }
     let result = match op {
-        "parse" => parse_document(markdown).map(|view| Outcome::Parsed(view)),
+        "parse" => parse_document(markdown).map(Outcome::Parsed),
         "add_set" => apply_command(
             markdown,
             WorkoutCommand::AddSet {
@@ -534,8 +534,7 @@ fn push_opt_bits(out: &mut String, value: Option<f64>) {
 }
 
 pub(crate) fn json_string(value: &str) -> String {
-    let encoded = serde_json::to_string(value).expect("string encoding");
-    encoded
+    serde_json::to_string(value).expect("string encoding")
 }
 
 #[cfg(test)]
@@ -651,10 +650,7 @@ mod tests {
             push["exercises"][2]["sets"][0]["body"]["unit"],
             "bodyweight"
         );
-        assert_eq!(
-            push["formatted"].as_str().unwrap().contains("Bench Press"),
-            true
-        );
+        assert!(push["formatted"].as_str().unwrap().contains("Bench Press"));
 
         let added = case(&parsed, "add_set_annotated");
         let formatted = added["formatted"].as_str().unwrap();

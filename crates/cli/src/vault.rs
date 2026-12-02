@@ -17,29 +17,41 @@ use crate::catalog::{CatalogExercise, load_catalog};
 use crate::date::parse_date;
 use crate::plan::{Plan, collapse_ws};
 
+/// Pounds to kilograms.
 pub const LBS_TO_KG: f64 = 0.453_592_37;
 
+/// A vault on disk.
 #[derive(Debug, Clone)]
 pub struct Vault {
+    /// Vault root directory.
     pub root: PathBuf,
 }
 
 /// A file that could not be read as a workout or program.
 #[derive(Debug, Clone)]
 pub struct LoadIssue {
+    /// Vault-relative path.
     pub path: String,
+    /// Why the file could not be read.
     pub message: String,
 }
 
+/// One set of a logged workout.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SetRecord {
+    /// Position within the exercise, from 0.
     pub index: usize,
+    /// Set line text after `- `.
     pub raw: String,
+    /// Marked `*warmup*`.
     pub warmup: bool,
+    /// `@RPE` value.
     pub rpe: Option<f64>,
     /// Kilograms. `None` for bodyweight, timed, distance, and labeled sets.
     pub weight_kg: Option<f64>,
+    /// Repetitions, for load and bodyweight sets.
     pub reps: Option<u32>,
+    /// Bodyweight (`BW`) set.
     pub bodyweight: bool,
 }
 
@@ -61,27 +73,37 @@ impl SetRecord {
     }
 }
 
+/// Estimated one-rep max: `weight × (1 + reps / 30)`.
 pub fn epley(weight: f64, reps: u32) -> f64 {
     weight * (1.0 + f64::from(reps) / 30.0)
 }
 
+/// One exercise of a logged workout.
 #[derive(Debug, Clone)]
 pub struct ExerciseRecord {
+    /// Name with heading numbering removed.
     pub name: String,
+    /// Sets the parser could read.
     pub sets: Vec<SetRecord>,
 }
 
+/// One `.workout.md` file.
 #[derive(Debug, Clone)]
 pub struct WorkoutRecord {
     /// Vault-relative path with `/` separators.
     pub path: String,
+    /// `YYYY-MM-DD` from the heading or file name.
     pub date: Option<String>,
+    /// `date` as days since the Unix epoch.
     pub day: Option<i64>,
+    /// Heading title, or the file stem when empty.
     pub title: String,
+    /// Exercises in source order.
     pub exercises: Vec<ExerciseRecord>,
 }
 
 impl WorkoutRecord {
+    /// Sets that are not warmups.
     pub fn working_sets(&self) -> usize {
         self.exercises
             .iter()
@@ -90,6 +112,7 @@ impl WorkoutRecord {
             .count()
     }
 
+    /// Working volume in kilograms.
     pub fn volume_kg(&self) -> f64 {
         self.exercises
             .iter()
@@ -99,9 +122,12 @@ impl WorkoutRecord {
     }
 }
 
+/// One `programs/**/*.md` file.
 #[derive(Debug, Clone)]
 pub struct ProgramRecord {
+    /// Vault-relative path.
     pub path: String,
+    /// Parsed plan.
     pub plan: Plan,
 }
 
@@ -111,26 +137,32 @@ pub fn exercise_key(name: &str) -> String {
 }
 
 impl Vault {
+    /// A vault rooted at `root`.
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
     }
 
+    /// `root/name`.
     pub fn path(&self, name: &str) -> PathBuf {
         self.root.join(name)
     }
 
+    /// `root/next.md`.
     pub fn next_path(&self) -> PathBuf {
         self.path("next.md")
     }
 
+    /// `root/exercises.json`.
     pub fn exercises_path(&self) -> PathBuf {
         self.path("exercises.json")
     }
 
+    /// `root/programs`.
     pub fn programs_dir(&self) -> PathBuf {
         self.path("programs")
     }
 
+    /// `path` relative to the root, with `/` separators.
     pub fn rel(&self, path: &Path) -> String {
         let rel = path.strip_prefix(&self.root).unwrap_or(path);
         rel.components()
@@ -159,6 +191,7 @@ impl Vault {
         (records, issues)
     }
 
+    /// Every program in file-name order, plus files that could not be read.
     pub fn programs(&self) -> (Vec<ProgramRecord>, Vec<LoadIssue>) {
         let mut files = Vec::new();
         collect_files(&self.path("programs"), ".md", &mut files);
@@ -185,10 +218,12 @@ impl Vault {
         aliases_from_catalog(&load_catalog(&self.exercises_path()).unwrap_or_default())
     }
 
+    /// Exercise index over workouts, programs, and `exercises.json`.
     pub fn exercise_index(&self) -> ExerciseIndex {
         self.index_with_catalog(&load_catalog(&self.exercises_path()).unwrap_or_default())
     }
 
+    /// Exercise index over workouts, programs, and `catalog`.
     pub fn index_with_catalog(&self, catalog: &[CatalogExercise]) -> ExerciseIndex {
         let (workouts, _) = self.workouts();
         let (programs, _) = self.programs();
@@ -231,6 +266,7 @@ pub fn workout_date(doc: &MarkdownDocument, file: &Path) -> Option<String> {
     parse_date(prefix).map(|_| prefix.to_string())
 }
 
+/// Reads one workout. Never fails; lines the parser cannot read are skipped.
 pub fn workout_from_source(path: String, file: &Path, source: &str) -> WorkoutRecord {
     let doc = MarkdownDocument::parse(source);
     let date = workout_date(&doc, file);
@@ -298,24 +334,38 @@ pub fn workout_from_source(path: String, file: &Path, source: &str) -> WorkoutRe
     }
 }
 
+/// One deduplicated exercise in an [`ExerciseIndex`].
 #[derive(Debug, Clone, Default)]
 pub struct ExerciseEntry {
+    /// Display spelling: the custom name, else the most-used spelling.
     pub canonical: String,
     /// Spelling → (occurrences in workouts, latest day seen).
     spellings: BTreeMap<String, (usize, Option<i64>)>,
+    /// Workouts that include the exercise.
     pub sessions: usize,
+    /// Day of the most recent such workout.
     pub last_day: Option<i64>,
+    /// Date of the most recent such workout.
     pub last_date: Option<String>,
+    /// Programs that list the exercise.
     pub programs: Vec<String>,
+    /// Defined in `exercises.json` as custom.
     pub custom: bool,
+    /// Catalog `id`.
     pub id: Option<String>,
+    /// Catalog `type`.
     pub exercise_type: Option<String>,
+    /// Catalog primary muscles.
     pub primary_muscles: Option<Vec<String>>,
+    /// Catalog secondary muscles.
     pub secondary_muscles: Option<Vec<String>>,
+    /// Catalog equipment.
     pub equipment: Option<Vec<String>>,
+    /// Catalog variants.
     pub variants: Option<Vec<String>>,
 }
 
+/// Alias key → canonical name, for every catalog name and alias.
 pub fn aliases_from_catalog(catalog: &[CatalogExercise]) -> HashMap<String, String> {
     let mut map = HashMap::new();
     for exercise in catalog {
@@ -335,11 +385,13 @@ pub fn aliases_from_catalog(catalog: &[CatalogExercise]) -> HashMap<String, Stri
 /// exercises.
 #[derive(Debug, Clone, Default)]
 pub struct ExerciseIndex {
+    /// Entries by [`exercise_key`].
     pub entries: BTreeMap<String, ExerciseEntry>,
     aliases: HashMap<String, String>,
 }
 
 impl ExerciseIndex {
+    /// Builds the index and merges catalog fields into it.
     pub fn build_with_catalog(
         workouts: &[WorkoutRecord],
         programs: &[ProgramRecord],
@@ -373,6 +425,7 @@ impl ExerciseIndex {
         index
     }
 
+    /// Builds the index from workouts and programs, resolving `aliases`.
     pub fn build(
         workouts: &[WorkoutRecord],
         programs: &[ProgramRecord],
@@ -443,6 +496,7 @@ impl ExerciseIndex {
         }
     }
 
+    /// The entry for `name`, following aliases.
     pub fn get(&self, name: &str) -> Option<&ExerciseEntry> {
         self.entries.get(&self.key_for(name))
     }

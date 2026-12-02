@@ -16,15 +16,23 @@ use serde_json::{Map, Value, json};
 use crate::commands::{self, CommandError, CommandResult, ExerciseAdd, NextSet, RoutineSet};
 use crate::vault::Vault;
 
+/// MCP protocol versions this server accepts, newest first.
 pub const PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 
+/// JSON-RPC: invalid JSON.
 pub const PARSE_ERROR: i64 = -32700;
+/// JSON-RPC: not a valid request object.
 pub const INVALID_REQUEST: i64 = -32600;
+/// JSON-RPC: unknown method.
 pub const METHOD_NOT_FOUND: i64 = -32601;
+/// JSON-RPC: invalid method parameters.
 pub const INVALID_PARAMS: i64 = -32602;
+/// MCP: unknown resource URI.
 pub const RESOURCE_NOT_FOUND: i64 = -32002;
 
+/// Resource URI for `next.md`.
 pub const NEXT_URI: &str = "syntax://vault/next";
+/// Resource URI for the coach profile.
 pub const COACH_URI: &str = "syntax://vault/coach";
 
 /// Reads newline-delimited JSON-RPC from `input` until EOF.
@@ -47,8 +55,10 @@ pub fn serve(vault: &Vault, input: &mut dyn BufRead, output: &mut dyn Write) -> 
     }
 }
 
+/// MCP session state for one stdio connection.
 pub struct Server {
     vault: Vault,
+    /// Whether `initialize` has completed.
     pub initialized: bool,
 }
 
@@ -69,6 +79,7 @@ fn success(id: Value, result: Value) -> Value {
 }
 
 impl Server {
+    /// Creates an uninitialized server for `vault`.
     pub fn new(vault: Vault) -> Self {
         Self {
             vault,
@@ -313,6 +324,7 @@ fn schema(properties: Value, required: &[&str]) -> Value {
     })
 }
 
+/// JSON schemas of every tool, as returned by `tools/list`.
 pub fn tool_definitions() -> Vec<Value> {
     let exercise_name =
         json!({ "type": "string", "description": "Exercise name, matched case-insensitively." });
@@ -474,7 +486,7 @@ pub fn tool_definitions() -> Vec<Value> {
 
 type Args<'a> = &'a Map<String, Value>;
 
-fn check_keys(args: Args, allowed: &[&str]) -> Result<(), CommandError> {
+fn check_keys(args: Args<'_>, allowed: &[&str]) -> Result<(), CommandError> {
     for key in args.keys() {
         if !allowed.contains(&key.as_str()) {
             return Err(CommandError::input(format!("unknown argument `{key}`")));
@@ -483,7 +495,7 @@ fn check_keys(args: Args, allowed: &[&str]) -> Result<(), CommandError> {
     Ok(())
 }
 
-fn opt_str(args: Args, key: &str) -> Result<Option<String>, CommandError> {
+fn opt_str(args: Args<'_>, key: &str) -> Result<Option<String>, CommandError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(value)) => Ok(Some(value.clone())),
@@ -491,7 +503,7 @@ fn opt_str(args: Args, key: &str) -> Result<Option<String>, CommandError> {
     }
 }
 
-fn opt_uint(args: Args, key: &str) -> Result<Option<u64>, CommandError> {
+fn opt_uint(args: Args<'_>, key: &str) -> Result<Option<u64>, CommandError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(value) => value
@@ -501,7 +513,7 @@ fn opt_uint(args: Args, key: &str) -> Result<Option<u64>, CommandError> {
     }
 }
 
-fn opt_bool(args: Args, key: &str) -> Result<bool, CommandError> {
+fn opt_bool(args: Args<'_>, key: &str) -> Result<bool, CommandError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(false),
         Some(Value::Bool(value)) => Ok(*value),
@@ -550,7 +562,7 @@ fn exercise_specs(value: Option<&Value>) -> Result<Vec<String>, CommandError> {
         .collect()
 }
 
-fn opt_string_array(args: Args, key: &str) -> Result<Vec<String>, CommandError> {
+fn opt_string_array(args: Args<'_>, key: &str) -> Result<Vec<String>, CommandError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(Vec::new()),
         Some(Value::Array(items)) => items
@@ -567,7 +579,7 @@ fn opt_string_array(args: Args, key: &str) -> Result<Vec<String>, CommandError> 
     }
 }
 
-fn target_specs(args: Args, key: &str) -> Result<Vec<String>, CommandError> {
+fn target_specs(args: Args<'_>, key: &str) -> Result<Vec<String>, CommandError> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(Vec::new()),
         Some(Value::Array(items)) => items
@@ -592,7 +604,7 @@ fn target_specs(args: Args, key: &str) -> Result<Vec<String>, CommandError> {
 }
 
 /// Runs a tool. `None` when the tool does not exist.
-pub fn call_tool(vault: &Vault, name: &str, args: Args) -> Option<CommandResult> {
+pub fn call_tool(vault: &Vault, name: &str, args: Args<'_>) -> Option<CommandResult> {
     let run = || -> CommandResult {
         match name {
             "syntax_summary" => {

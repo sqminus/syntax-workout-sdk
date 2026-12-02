@@ -1,3 +1,5 @@
+//! Distance × time sets with a trailing `@<number>kg|lbs` load (`syn-n29` fixtures).
+
 use std::fs;
 use std::path::PathBuf;
 

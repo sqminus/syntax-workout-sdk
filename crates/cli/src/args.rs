@@ -1,10 +1,13 @@
 //! A small std-only argument parser.
 
+/// Parsed command line: positionals, `--name value` options, and flags.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Args {
+    /// Non-option arguments, in order. The first is the command.
     pub positionals: Vec<String>,
     /// `(name, value)` in order; repeated options keep every value.
     pub options: Vec<(String, String)>,
+    /// Boolean flags that were present, without `--`.
     pub flags: Vec<String>,
 }
 
@@ -28,6 +31,12 @@ const VALUE_OPTIONS: &[&str] = &[
 const FLAGS: &[&str] = &["json", "strict", "help", "version", "update", "force"];
 
 impl Args {
+    /// Splits `argv` (without the program name) into positionals, options,
+    /// and flags. `--name=value` and `--name value` are both accepted.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message for an unknown option or a missing value.
     pub fn parse<I, S>(argv: I) -> Result<Self, String>
     where
         I: IntoIterator<Item = S>,
@@ -84,10 +93,12 @@ impl Args {
         Ok(args)
     }
 
+    /// Whether `--name` was passed.
     pub fn flag(&self, name: &str) -> bool {
         self.flags.iter().any(|flag| flag == name)
     }
 
+    /// The last value of `--name`.
     pub fn value(&self, name: &str) -> Option<&str> {
         self.options
             .iter()
@@ -96,6 +107,7 @@ impl Args {
             .map(|(_, value)| value.as_str())
     }
 
+    /// Every value of `--name`, in order.
     pub fn values(&self, name: &str) -> Vec<String> {
         self.options
             .iter()
@@ -104,6 +116,11 @@ impl Args {
             .collect()
     }
 
+    /// The last value of `--name`, parsed.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message when the value does not parse as `T`.
     pub fn number<T: std::str::FromStr>(&self, name: &str) -> Result<Option<T>, String> {
         match self.value(name) {
             Some(value) => value

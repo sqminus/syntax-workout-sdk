@@ -17,19 +17,26 @@
 
 use crate::date::parse_date;
 
+/// One `- Name` or `- Name | Target` item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlanExercise {
+    /// Exercise name with whitespace collapsed.
     pub name: String,
+    /// Free-text target after `|`, e.g. `5x5 @ 100kg`.
     pub target: Option<String>,
 }
 
+/// A parse error or warning.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Issue {
+    /// 1-based line number; `None` for document-level issues.
     pub line: Option<usize>,
+    /// Human-readable description.
     pub message: String,
 }
 
 impl Issue {
+    /// Creates an issue.
     pub fn new(line: Option<usize>, message: impl Into<String>) -> Self {
         Self {
             line,
@@ -38,18 +45,27 @@ impl Issue {
     }
 }
 
+/// A parsed plan document.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
+    /// Text of the first `#` heading.
     pub title: Option<String>,
+    /// `note:` value.
     pub note: Option<String>,
+    /// `scheduled:` value, validated as `YYYY-MM-DD`.
     pub scheduled: Option<String>,
+    /// Items under `## Exercises`, in order.
     pub exercises: Vec<PlanExercise>,
+    /// Whether a `## Exercises` heading was seen.
     pub has_exercises_section: bool,
+    /// Problems that make the plan invalid.
     pub errors: Vec<Issue>,
+    /// Lines that were ignored.
     pub warnings: Vec<Issue>,
 }
 
 impl Plan {
+    /// Parses a plan. Never fails; problems go to `errors` and `warnings`.
     pub fn parse(source: &str) -> Self {
         let mut plan = Plan::default();
         // None: before any `##`; Some(true): inside `## Exercises`.
@@ -203,6 +219,7 @@ pub fn parse_spec(spec: &str) -> Result<PlanExercise, String> {
     })
 }
 
+/// Trims and collapses each whitespace run to one space.
 pub fn collapse_ws(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
 }

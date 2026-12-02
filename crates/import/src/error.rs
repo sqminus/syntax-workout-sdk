@@ -1,3 +1,5 @@
+//! [`ImportError`] and [`FieldFault`].
+
 use std::fmt;
 
 use crate::Layout;
@@ -5,63 +7,96 @@ use crate::Layout;
 /// One cell the importer refused. Import is atomic: any fault rejects the file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldFault {
+    /// 1-based CSV line number.
     pub line: usize,
+    /// Header name of the column.
     pub column: String,
+    /// Why the cell was refused.
     pub reason: String,
 }
 
+/// Why an import was rejected. A rejected import produces no files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImportError {
+    /// The bytes are not valid UTF-8.
     NotUtf8,
+    /// The file is empty.
     Empty,
     /// The file has a recognized header and no data rows.
     NoWorkoutRows,
     /// A quote opened and never closed. `line` is the line where the record started.
     UnclosedQuote {
+        /// 1-based line number.
         line: usize,
     },
+    /// The CSV reader failed.
     Csv {
+        /// 1-based line number.
         line: usize,
+        /// Reader error message.
         message: String,
     },
+    /// The header matches no known layout.
     UnknownLayout {
+        /// Header row as read.
         header: String,
+        /// Detected delimiter.
         delimiter: char,
     },
-    /// A header we recognize and deliberately do not map in this slice.
+    /// A recognized header this crate deliberately does not map (Strong A).
     UnsupportedLayout {
+        /// Layout name, e.g. `strong-a`.
         layout: &'static str,
+        /// Why it is not mapped.
         reason: &'static str,
     },
+    /// [`ImportOptions::timezone`](crate::ImportOptions::timezone) is empty.
     TimezoneRequired,
+    /// The timezone is not a known IANA name.
     InvalidTimezone {
+        /// Name as passed.
         name: String,
     },
+    /// The layout needs [`ImportOptions::weight_unit`](crate::ImportOptions::weight_unit).
     WeightUnitRequired {
+        /// Detected layout.
         layout: Layout,
     },
+    /// The layout names its weight unit, so none may be passed.
     WeightUnitUnexpected {
+        /// Detected layout.
         layout: Layout,
     },
+    /// The layout needs [`ImportOptions::distance_unit`](crate::ImportOptions::distance_unit).
     DistanceUnitRequired {
+        /// Detected layout.
         layout: Layout,
     },
+    /// The layout names its distance unit, so none may be passed.
     DistanceUnitUnexpected {
+        /// Detected layout.
         layout: Layout,
     },
+    /// One or more cells could not be read.
     InvalidFields {
+        /// Every refused cell.
         faults: Vec<FieldFault>,
     },
     /// Generated markdown was not `Editable`. This is a writer bug, not user data.
     NotEditable {
+        /// Parser diagnostics, joined.
         diagnostics: String,
     },
+    /// Internal invariant failed, or [`crate::project`] found markdown and
+    /// manifest that disagree.
     Inconsistent {
+        /// What disagreed.
         message: String,
     },
 }
 
 impl ImportError {
+    /// Always `true`: import is atomic, so any error means no file is written.
     pub fn produces_no_files(&self) -> bool {
         true
     }

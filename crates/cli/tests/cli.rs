@@ -1,3 +1,5 @@
+//! End-to-end tests for the `syntax` binary against temporary vaults.
+
 mod common;
 
 use std::process::Stdio;

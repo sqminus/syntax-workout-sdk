@@ -4,14 +4,23 @@
 /// reading is incomplete, so the document stays read-only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unpreserved {
+    /// A ```` ```streams:* ```` fenced block.
     Streams,
+    /// A ```` ```laps ```` fenced block.
     Laps,
+    /// Any other fenced block.
     OtherFence,
+    /// A fence with no closing ```` ``` ````.
     UnclosedFence,
+    /// A list item that is not a supported set form.
     UnparsedSet,
+    /// A list item before the first exercise heading.
     UnattachedList,
+    /// A second `#` heading.
     ExtraHeading,
+    /// A line that matches no preserved construct.
     UnknownLine,
+    /// The file mixes `\n` and `\r\n` line endings.
     MixedNewlines,
 }
 
@@ -22,10 +31,13 @@ pub enum Unpreserved {
 /// mapping, so this crate does not convert into the workout tree at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnpreservedNote {
+    /// Stable kebab-case identifier.
     pub id: &'static str,
+    /// Why the construct is not preserved.
     pub reason: &'static str,
 }
 
+/// Every construct this crate does not preserve, with the reason.
 pub static UNPRESERVED: &[UnpreservedNote] = &[
     UnpreservedNote {
         id: "fenced-streams",
@@ -89,44 +101,69 @@ pub static UNPRESERVED: &[UnpreservedNote] = &[
     },
 ];
 
+/// One unpreserved construct found while parsing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Diagnostic {
+    /// 1-based line number.
     pub line: usize,
+    /// What was found.
     pub construct: Unpreserved,
+    /// Human-readable explanation.
     pub message: String,
 }
 
+/// Whether edit commands may change the document.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Editability {
+    /// Every line was understood; edits are allowed.
     Editable,
-    ReadOnly { diagnostics: Vec<Diagnostic> },
+    /// At least one construct is not preserved; edits are rejected.
+    ReadOnly {
+        /// The constructs that made the document read-only.
+        diagnostics: Vec<Diagnostic>,
+    },
 }
 
+/// The `# [YYYY-MM-DD] Title` line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Heading {
+    /// Leading `YYYY-MM-DD`, if present.
     pub date: Option<String>,
+    /// Title text after the date.
     pub title: String,
 }
 
+/// One `key: value` metadata line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MetaEntry {
+    /// Key as written.
     pub key: String,
+    /// Value as written, trimmed.
     pub value: String,
 }
 
+/// Index of an exercise in [`MarkdownDocument::exercises`] for this parse of
+/// this source. It is not a stable id across edits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExerciseRef(pub usize);
 
+/// Unit of an explicit mass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MassUnit {
+    /// Kilograms.
     Kg,
+    /// Pounds.
     Lbs,
 }
 
+/// Unit of a [`SetBody::Load`] set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SetUnit {
+    /// Kilograms.
     Kg,
+    /// Pounds.
     Lbs,
+    /// Bodyweight (`BW`); no external load.
     Bodyweight,
 }
 
@@ -134,68 +171,106 @@ pub enum SetUnit {
 /// never an implicit kilogram.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CardioLoad {
+    /// Mass in `unit`.
     pub weight: f64,
+    /// Unit as written.
     pub unit: MassUnit,
 }
 
+/// Label of a `label: value` set line, matched case-insensitively.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SetLabel {
+    /// `distance:`
     Distance,
+    /// `pace:`
     Pace,
+    /// `target:`
     Target,
+    /// `time:`
     Time,
+    /// `duration:`
     Duration,
 }
 
+/// The measured part of a set line.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SetBody {
+    /// `weight × reps`, e.g. `80kg × 5` or `BW × 10`.
     Load {
+        /// Mass; `None` for bodyweight.
         weight: Option<f64>,
+        /// Unit of `weight`.
         unit: SetUnit,
         /// False when the line omitted kg, which is read as kilograms.
         unit_explicit: bool,
+        /// Repetitions.
         reps: u32,
     },
+    /// A duration alone, e.g. `60s` or `1:30`.
     Timed {
+        /// Duration token as written.
         duration: String,
     },
+    /// A distance alone, e.g. `400m`.
     Distance {
+        /// Distance token as written.
         distance: String,
     },
     /// Distance × time. `load` is set only when `@<number>kg` or `@<number>lbs`
     /// is the rest of the line after that pair.
     Cardio {
+        /// Distance token as written.
         distance: String,
+        /// Duration token as written.
         duration: String,
+        /// Optional trailing mass.
         load: Option<CardioLoad>,
     },
+    /// `label: value`, e.g. `pace: 5:30/km`.
     Labeled {
+        /// Which label.
         label: SetLabel,
+        /// Value text, trimmed.
         value: String,
     },
 }
 
+/// A set line read into its parts.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParsedSet {
+    /// Marked `*warmup*`.
     pub warmup: bool,
+    /// Quoted note (`"..."`) without the quotes, if any.
     pub note: Option<String>,
+    /// `@RPE` value, if any.
     pub rpe: Option<f64>,
+    /// Measured part of the line.
     pub body: SetBody,
 }
 
+/// One set of an [`ExerciseView`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct SetView {
+    /// Position within the exercise, from 0.
     pub index: usize,
+    /// Line text after the `- ` marker, trimmed.
     pub raw: String,
+    /// Parsed reading of `raw`.
     pub parsed: ParsedSet,
 }
 
+/// One exercise heading and the sets under it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExerciseView {
+    /// Position in the document, from 0; see [`ExerciseRef`].
     pub index: usize,
+    /// Heading level: 2 for `##`, 3 for `###`.
     pub level: u8,
+    /// Heading text as written, including any `1.` numbering.
     pub raw_heading: String,
+    /// Heading text with leading numbering removed.
     pub name: String,
+    /// Sets in source order.
     pub sets: Vec<SetView>,
 }
 

@@ -1,3 +1,5 @@
+//! `syntax` binary entry point; see [`syntax_cli::run`].
+
 use std::io::{self, Write};
 
 fn main() {

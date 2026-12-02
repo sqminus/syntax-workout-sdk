@@ -646,11 +646,11 @@ fn sanitize(input: &str) -> String {
     let chars: Vec<char> = input.chars().collect();
     let mut index = 0;
     while index < chars.len() {
-        if chars[index] == '<' {
-            if let Some(end) = chars[index + 1..].iter().position(|ch| *ch == '>') {
-                index += end + 2;
-                continue;
-            }
+        if chars[index] == '<'
+            && let Some(end) = chars[index + 1..].iter().position(|ch| *ch == '>')
+        {
+            index += end + 2;
+            continue;
         }
         stripped.push(chars[index]);
         index += 1;

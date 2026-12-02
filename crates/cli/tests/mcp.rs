@@ -1,3 +1,5 @@
+//! JSON-RPC tests for `syntax mcp` over stdio.
+
 mod common;
 
 use std::io::{BufRead, BufReader, Write};

@@ -1,15 +1,49 @@
-//! Pure Strong CSV import planning.
+//! Plan a Strong or Hevy CSV import into Syntax `.workout.md` files.
 //!
-//! [`detect`], [`normalize`], [`plan`], [`preview`], and [`project`] do not
-//! touch the filesystem. [`plan`] returns the markdown, manifest, and optional
-//! source copy the app should write.
+//! The library is pure: [`detect`], [`normalize`], [`preview`], [`plan`], and
+//! [`project`] take bytes and return values, and never touch the filesystem.
+//! [`plan`] returns the markdown files, a `manifest.json` sidecar, and an
+//! optional byte-exact `source.csv` for the caller to write.
 //!
-//! Strong layouts B, C, and D and Hevy are mapped. Re-import uses
-//! [`VaultIndex`] to skip matching `import_id`s, report conflicts, and skip
-//! cross-source duplicates unless [`ImportOptions::import_cross_source`] is
-//! set. `syntax-import` is behind the `cli` feature.
-//! The crate does not depend on `syntax-workout-core` and does not change the
-//! `.workout.md` grammar.
+//! - Strong layouts B, C, and D and the four Hevy unit-column layouts are
+//!   mapped; Strong A is recognized and rejected.
+//! - Wall-clock times resolve in an explicit IANA timezone, including DST
+//!   folds and gaps ([`TzWarning`]).
+//! - Re-import is idempotent: [`VaultIndex`] skips matching `import_id`s,
+//!   reports conflicts instead of overwriting, and skips cross-source
+//!   duplicates unless [`ImportOptions::import_cross_source`] is set.
+//! - Any [`ImportError`] rejects the whole file.
+//!
+//! The `cli` feature builds the `syntax-import` binary, which does the file
+//! I/O. The crate does not depend on `syntax-workout-core` and does not change
+//! the `.workout.md` grammar.
+//!
+//! # Example
+//!
+//! ```
+//! use syntax_workout_import::{FileKind, ImportOptions, Layout, VaultIndex, detect, plan};
+//!
+//! let csv = concat!(
+//!     r#""Workout #";"Date";"Workout Name";"Duration (sec)";"Exercise Name";"Set Order";"#,
+//!     r#""Weight (kg)";"Reps";"RPE";"Distance (meters)";"Seconds";"Notes";"Workout Notes""#,
+//!     "\n",
+//!     r#""1";"2024-11-28 17:36:08";"Pull";"2134";"Bent Over Row (Barbell)";"1";"#,
+//!     r#""60.0";"8";"";"";"";"";"""#,
+//!     "\n",
+//! );
+//!
+//! assert_eq!(detect(csv.as_bytes())?.layout, Layout::StrongC);
+//!
+//! let opts = ImportOptions::new("Europe/London");
+//! let planned = plan(csv.as_bytes(), &opts, &VaultIndex::default())?;
+//! assert_eq!(planned.report.workout_count, 1);
+//!
+//! let workout = planned.files.iter().find(|f| f.kind == FileKind::Workout).unwrap();
+//! let markdown = String::from_utf8(workout.contents.clone()).unwrap();
+//! assert!(markdown.starts_with("# 2024-11-28 Pull\n"));
+//! assert!(markdown.contains("- 60kg × 8"));
+//! # Ok::<(), syntax_workout_import::ImportError>(())
+//! ```
 
 mod convert;
 mod error;
@@ -153,13 +187,13 @@ pub fn plan(
         manifest_workouts.push(manifest_workout(built, path));
     }
     if !manifest_workouts.is_empty() {
-        let manifest = manifest::Manifest {
+        let manifest = Manifest {
             importer_version: IMPORTER_VERSION.to_string(),
             source: source_label(outcome.detected.layout).to_string(),
             layout: outcome.detected.layout.as_str().to_string(),
             delimiter: (outcome.detected.delimiter as char).to_string(),
             bom: outcome.detected.bom,
-            options: manifest::ManifestOptions {
+            options: ManifestOptions {
                 timezone: opts.timezone.clone(),
                 weight_unit: opts.weight_unit,
                 distance_unit: opts.distance_unit,
@@ -220,8 +254,8 @@ pub fn plan(
     })
 }
 
-fn manifest_workout(built: &convert::Built, path: String) -> manifest::ManifestWorkout {
-    manifest::ManifestWorkout {
+fn manifest_workout(built: &convert::Built, path: String) -> ManifestWorkout {
+    ManifestWorkout {
         import_id: built.norm.import_id.clone(),
         occurrence: built.norm.occurrence,
         md_path: path,

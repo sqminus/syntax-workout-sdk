@@ -1,8 +1,27 @@
-//! `syntax`: read and plan a Syntax workout vault from the shell or an MCP
+//! `syntax`: query and plan a Syntax workout vault from the shell or an MCP
 //! client.
 //!
-//! The library exposes the same commands the binary runs, so the CLI and the
-//! MCP server share one implementation and one JSON shape.
+//! The binary is a thin wrapper over [`run`]. Each subcommand in [`commands`]
+//! returns JSON plus a text rendering, so `--json` output and the MCP server
+//! ([`mcp`]) share one implementation and one JSON shape. Workouts are read
+//! with `syntax-workout-markdown`; plans and routines go through [`plan`] and
+//! [`routine`].
+//!
+//! # Example
+//!
+//! ```
+//! let mut stdout = Vec::new();
+//! let mut stderr = Vec::new();
+//! let code = syntax_cli::run(
+//!     vec!["--version".into()],
+//!     None,
+//!     &mut std::io::empty(),
+//!     &mut stdout,
+//!     &mut stderr,
+//! );
+//! assert_eq!(code, 0);
+//! assert_eq!(String::from_utf8(stdout).unwrap(), format!("syntax {}\n", syntax_cli::VERSION));
+//! ```
 
 pub mod args;
 pub mod catalog;
@@ -21,9 +40,12 @@ use args::Args;
 use commands::{CommandError, CommandResult, ExerciseAdd, NextSet, RoutineSet};
 use vault::Vault;
 
+/// Environment variable that names the vault root.
 pub const VAULT_ENV: &str = "SYNTAX_VAULT";
+/// Crate version, printed by `syntax --version`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// `syntax --help` text.
 pub const USAGE: &str = "\
 syntax — query and plan a Syntax workout vault
 

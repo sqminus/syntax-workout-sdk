@@ -1,3 +1,5 @@
+//! Prints the canonical JSONL comparison report for the corpus under `<repo-root>`.
+
 use std::path::Path;
 use std::process::ExitCode;
 

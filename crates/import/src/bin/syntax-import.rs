@@ -1,3 +1,7 @@
+//! `syntax-import`: detect, plan, and write a Strong or Hevy CSV import into a vault.
+//!
+//! The library plans; this binary does the file I/O and refuses to follow symlinks.
+
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};

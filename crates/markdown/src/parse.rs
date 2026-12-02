@@ -5,6 +5,8 @@ use crate::model::{
 };
 
 impl MarkdownDocument {
+    /// Parses `source`. Never fails: constructs that are not preserved make
+    /// the document [`Editability::ReadOnly`] and are reported as diagnostics.
     pub fn parse(source: &str) -> Self {
         let newline = newline_style(source);
         let lines = split_lines(source);
@@ -113,18 +115,23 @@ impl MarkdownDocument {
         }
     }
 
+    /// The current source text. Without an edit this is the parsed input,
+    /// byte for byte.
     pub fn format(&self) -> &str {
         &self.source
     }
 
+    /// Whether edit commands are accepted.
     pub fn editability(&self) -> &Editability {
         &self.editability
     }
 
+    /// Every unpreserved construct, in source order.
     pub fn diagnostics(&self) -> &[Diagnostic] {
         &self.diagnostics
     }
 
+    /// The `#` workout heading, if present.
     pub fn heading(&self) -> Option<Heading> {
         self.blocks.iter().find_map(|block| match &block.kind {
             BlockKind::Heading { date, title } => Some(Heading {
@@ -135,6 +142,7 @@ impl MarkdownDocument {
         })
     }
 
+    /// `key: value` metadata lines, in source order.
     pub fn metadata(&self) -> Vec<MetaEntry> {
         self.blocks
             .iter()
@@ -160,6 +168,7 @@ impl MarkdownDocument {
             .collect()
     }
 
+    /// Exercise headings with their sets, in source order.
     pub fn exercises(&self) -> Vec<ExerciseView> {
         let mut exercises = Vec::new();
         for block in &self.blocks {

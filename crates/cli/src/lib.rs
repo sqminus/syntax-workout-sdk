@@ -1,8 +1,27 @@
-//! `syntax`: read and plan a Syntax workout vault from the shell or an MCP
+//! `syntax`: query and plan a Syntax workout vault from the shell or an MCP
 //! client.
 //!
-//! The library exposes the same commands the binary runs, so the CLI and the
-//! MCP server share one implementation and one JSON shape.
+//! The binary is a thin wrapper over [`run`]. Each subcommand in [`commands`]
+//! returns JSON plus a text rendering, so `--json` output and the MCP server
+//! ([`mcp`]) share one implementation and one JSON shape. Workouts are read
+//! with `syntax-workout-markdown`; plans and routines go through [`plan`] and
+//! [`routine`].
+//!
+//! # Example
+//!
+//! ```
+//! let mut stdout = Vec::new();
+//! let mut stderr = Vec::new();
+//! let code = syntax_cli::run(
+//!     vec!["--version".into()],
+//!     None,
+//!     &mut std::io::empty(),
+//!     &mut stdout,
+//!     &mut stderr,
+//! );
+//! assert_eq!(code, 0);
+//! assert_eq!(String::from_utf8(stdout).unwrap(), format!("syntax {}\n", syntax_cli::VERSION));
+//! ```
 
 pub mod args;
 pub mod catalog;
@@ -21,9 +40,12 @@ use args::Args;
 use commands::{CommandError, CommandResult, ExerciseAdd, NextSet, RoutineSet};
 use vault::Vault;
 
+/// Environment variable that names the vault root.
 pub const VAULT_ENV: &str = "SYNTAX_VAULT";
+/// Crate version, printed by `syntax --version`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// `syntax --help` text.
 pub const USAGE: &str = "\
 syntax — query and plan a Syntax workout vault
 
@@ -91,7 +113,10 @@ pub fn run(
     let vault = resolve_vault(args.value("vault"), env_vault);
 
     if args.positionals[0] == "mcp" {
-        if let Err(message) = args.allow("mcp", &[], &[]).and_then(|()| no_extra(&args, 1)) {
+        if let Err(message) = args
+            .allow("mcp", &[], &[])
+            .and_then(|()| no_extra(&args, 1))
+        {
             let _ = writeln!(stderr, "syntax: {message}");
             return 2;
         }
@@ -155,7 +180,8 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             commands::summary(vault, args.number("days").map_err(input)?)
         }
         "history" => {
-            args.allow(command, &["exercise", "limit"], &[]).map_err(input)?;
+            args.allow(command, &["exercise", "limit"], &[])
+                .map_err(input)?;
             no_extra(args, 1).map_err(input)?;
             commands::history(
                 vault,
@@ -235,10 +261,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             Some("show") => {
                 args.allow("routine show", &[], &[]).map_err(input)?;
                 no_extra(args, 3).map_err(input)?;
-                let name = args
-                    .positionals
-                    .get(2)
-                    .ok_or_else(|| CommandError::input("`routine show` requires a routine name or slug"))?;
+                let name = args.positionals.get(2).ok_or_else(|| {
+                    CommandError::input("`routine show` requires a routine name or slug")
+                })?;
                 commands::routine_show(vault, name)
             }
             Some("set") => {
@@ -260,10 +285,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             Some("rm") => {
                 args.allow("routine rm", &[], &[]).map_err(input)?;
                 no_extra(args, 3).map_err(input)?;
-                let name = args
-                    .positionals
-                    .get(2)
-                    .ok_or_else(|| CommandError::input("`routine rm` requires a routine name or slug"))?;
+                let name = args.positionals.get(2).ok_or_else(|| {
+                    CommandError::input("`routine rm` requires a routine name or slug")
+                })?;
                 commands::routine_rm(vault, name)
             }
             Some(other) => Err(input(format!(
@@ -312,7 +336,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                 Some(other) => Err(input(format!(
                     "unknown `next` subcommand `{other}` (show, set, clear)"
                 ))),
-                None => Err(CommandError::input("`next` needs a subcommand: show, set, clear")),
+                None => Err(CommandError::input(
+                    "`next` needs a subcommand: show, set, clear",
+                )),
             }
         }
         "coach" => match args.positionals.get(1).map(String::as_str) {
@@ -321,7 +347,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                 no_extra(args, 2).map_err(input)?;
                 commands::coach_show(vault)
             }
-            Some(other) => Err(input(format!("unknown `coach` subcommand `{other}` (show)"))),
+            Some(other) => Err(input(format!(
+                "unknown `coach` subcommand `{other}` (show)"
+            ))),
             None => Err(CommandError::input("`coach` needs a subcommand: show")),
         },
         other => Err(input(format!("unknown command `{other}`"))),

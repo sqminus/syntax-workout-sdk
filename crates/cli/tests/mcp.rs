@@ -1,3 +1,5 @@
+//! JSON-RPC tests for `syntax mcp` over stdio.
+
 mod common;
 
 use std::io::{BufRead, BufReader, Write};
@@ -80,7 +82,10 @@ impl Client {
     }
 
     fn call(&mut self, name: &str, arguments: Value) -> Value {
-        let response = self.request("tools/call", json!({ "name": name, "arguments": arguments }));
+        let response = self.request(
+            "tools/call",
+            json!({ "name": name, "arguments": arguments }),
+        );
         assert!(response.get("error").is_none(), "{response}");
         response["result"].clone()
     }
@@ -207,15 +212,27 @@ fn read_tools_match_cli_json() {
 
     let cases: Vec<(&str, Value, Vec<&str>)> = vec![
         ("syntax_summary", json!({}), vec!["summary"]),
-        ("syntax_summary", json!({ "days": 7 }), vec!["summary", "--days", "7"]),
-        ("syntax_history", json!({ "limit": 2 }), vec!["history", "--limit", "2"]),
+        (
+            "syntax_summary",
+            json!({ "days": 7 }),
+            vec!["summary", "--days", "7"],
+        ),
+        (
+            "syntax_history",
+            json!({ "limit": 2 }),
+            vec!["history", "--limit", "2"],
+        ),
         (
             "syntax_history",
             json!({ "exercise": "bench press" }),
             vec!["history", "--exercise", "bench press"],
         ),
         ("syntax_pr", json!({}), vec!["pr"]),
-        ("syntax_pr", json!({ "exercise": "OVERHEAD PRESS" }), vec!["pr", "--exercise", "OVERHEAD PRESS"]),
+        (
+            "syntax_pr",
+            json!({ "exercise": "OVERHEAD PRESS" }),
+            vec!["pr", "--exercise", "OVERHEAD PRESS"],
+        ),
         ("syntax_exercises", json!({}), vec!["exercises"]),
         ("syntax_coach_show", json!({}), vec!["coach", "show"]),
         ("syntax_next_show", json!({}), vec!["next", "show"]),
@@ -252,7 +269,10 @@ fn validate_tool_reports_and_confines_paths_to_the_vault() {
     assert_eq!(one["ok"], true);
     assert_eq!(one["file_count"], 1);
 
-    let programs = structured(&client.call("syntax_validate", json!({ "path": "programs", "strict": true })));
+    let programs = structured(&client.call(
+        "syntax_validate",
+        json!({ "path": "programs", "strict": true }),
+    ));
     assert_eq!(programs["ok"], true);
     assert_eq!(programs["files"][0]["kind"], "program");
 
@@ -300,7 +320,10 @@ fn next_set_show_clear_round_trip_with_resources() {
 
     let shown = structured(&client.call("syntax_next_show", json!({})));
     assert_eq!(shown["title"], "Push C");
-    assert_eq!(shown["exercises"][1], json!({ "name": "Overhead Press", "target": "3x8" }));
+    assert_eq!(
+        shown["exercises"][1],
+        json!({ "name": "Overhead Press", "target": "3x8" })
+    );
 
     let cleared = structured(&client.call("syntax_next_clear", json!({})));
     assert_eq!(cleared["cleared"], true);
@@ -321,13 +344,31 @@ fn next_set_tool_validates_arguments() {
         (json!({ "title": "T", "exercises": [] }), "exercise"),
         (json!({ "title": "T", "exercises": "Squat" }), "exercises"),
         (json!({ "title": "T", "exercises": [42] }), "string"),
-        (json!({ "title": "T", "exercises": [{ "target": "5x5" }] }), "name"),
-        (json!({ "title": "T", "exercises": [{ "name": "a|b" }] }), "|"),
-        (json!({ "title": "T", "exercises": [{ "name": "a", "sets": 3 }] }), "sets"),
-        (json!({ "title": "T", "note": "two\nlines", "exercises": ["Squat"] }), "single line"),
-        (json!({ "title": "T", "scheduled": "12/01/2026", "exercises": ["Squat"] }), "YYYY-MM-DD"),
+        (
+            json!({ "title": "T", "exercises": [{ "target": "5x5" }] }),
+            "name",
+        ),
+        (
+            json!({ "title": "T", "exercises": [{ "name": "a|b" }] }),
+            "|",
+        ),
+        (
+            json!({ "title": "T", "exercises": [{ "name": "a", "sets": 3 }] }),
+            "sets",
+        ),
+        (
+            json!({ "title": "T", "note": "two\nlines", "exercises": ["Squat"] }),
+            "single line",
+        ),
+        (
+            json!({ "title": "T", "scheduled": "12/01/2026", "exercises": ["Squat"] }),
+            "YYYY-MM-DD",
+        ),
         (json!({ "title": 5, "exercises": ["Squat"] }), "string"),
-        (json!({ "title": "T", "exercises": ["Squat"], "vault": "/tmp" }), "vault"),
+        (
+            json!({ "title": "T", "exercises": ["Squat"], "vault": "/tmp" }),
+            "vault",
+        ),
     ];
     for (arguments, needle) in cases {
         let message = tool_error(&client.call("syntax_next_set", arguments.clone()));
@@ -358,7 +399,10 @@ fn coach_resource_includes_body_and_preferences() {
     client.initialize();
     let read = client.request("resources/read", json!({ "uri": "syntax://vault/coach" }));
     let contents = read["result"]["contents"].as_array().unwrap().clone();
-    let uris: Vec<_> = contents.iter().map(|c| c["uri"].as_str().unwrap()).collect();
+    let uris: Vec<_> = contents
+        .iter()
+        .map(|c| c["uri"].as_str().unwrap())
+        .collect();
     assert_eq!(uris, ["syntax://vault/coach", "syntax://vault/body"]);
     assert_eq!(contents[0]["text"], "# Coach\n\nFocus on bench.\n");
 
@@ -412,7 +456,10 @@ fn json_rpc_errors() {
     let no_name = client.request("tools/call", json!({}));
     assert_eq!(no_name["error"]["code"], -32602);
 
-    let bad_args = client.request("tools/call", json!({ "name": "syntax_pr", "arguments": [1] }));
+    let bad_args = client.request(
+        "tools/call",
+        json!({ "name": "syntax_pr", "arguments": [1] }),
+    );
     assert_eq!(bad_args["error"]["code"], -32602);
 
     let no_uri = client.request("resources/read", json!({}));
@@ -479,7 +526,12 @@ fn piped_session_processes_every_line_then_exits() {
         .spawn()
         .unwrap();
     // No trailing newline on the last message.
-    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
     let output = child.wait_with_output().unwrap();
     assert_eq!(output.status.code(), Some(0));
     let lines: Vec<Value> = String::from_utf8(output.stdout)
@@ -517,7 +569,6 @@ fn mcp_rejects_extra_arguments() {
     let out = run_plain(&["mcp", "--days", "3"]);
     assert_eq!(out.code, 2);
 }
-
 
 #[test]
 fn exercises_and_routine_tools_round_trip() {
@@ -596,7 +647,10 @@ fn exercises_and_routine_tools_round_trip() {
         }),
     ));
     assert_eq!(r_set["slug"], "core-push");
-    assert_eq!(r_set["exercises"], json!(["Bench Press", "Cable Woodchop", "Ab Wheel"]));
+    assert_eq!(
+        r_set["exercises"],
+        json!(["Bench Press", "Cable Woodchop", "Ab Wheel"])
+    );
     assert_eq!(r_set["new_exercises"], json!(["Ab Wheel"]));
 
     let r_list = structured(&client.call("syntax_routine_list", json!({})));
@@ -611,7 +665,10 @@ fn exercises_and_routine_tools_round_trip() {
     assert!(!vault.exists("programs/core-push.md"));
 
     // Remove custom exercise via MCP.
-    let ex_rm = structured(&client.call("syntax_exercises_remove", json!({ "name": "cable-woodchop" })));
+    let ex_rm = structured(&client.call(
+        "syntax_exercises_remove",
+        json!({ "name": "cable-woodchop" }),
+    ));
     assert_eq!(ex_rm["removed"], true);
 
     let (rest, code) = client.finish();

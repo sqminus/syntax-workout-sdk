@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+rust-version.workspace = true
 publish = false
 description = "`syntax` CLI and stdio MCP server for a Syntax workout vault"
 
@@ -14,3 +15,6 @@ syntax-workout-markdown = { path = "../markdown" }
 [[bin]]
 name = "syntax"
 path = "src/main.rs"
+
+[lints]
+workspace = true

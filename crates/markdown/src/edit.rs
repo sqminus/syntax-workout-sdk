@@ -8,32 +8,52 @@ use crate::parse::is_date;
 /// One new set, addressed by the exercise index in this parse of this source.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AddSet {
+    /// Exercise to append the set to.
     pub exercise: ExerciseRef,
+    /// The set to write.
     pub set: SetDraft,
 }
 
+/// A set to write as one canonical set line.
+///
+/// Use the constructors ([`SetDraft::kg`], [`SetDraft::cardio`], ...) and the
+/// [`SetDraft::rpe`], [`SetDraft::warmup`], and [`SetDraft::note`] modifiers.
+/// A combination that has no set-line form is rejected with
+/// [`EditError::InvalidSet`] when written.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SetDraft {
+    /// Mass, with `unit`.
     pub weight: Option<f64>,
+    /// Unit of `weight`.
     pub unit: Option<MassUnit>,
+    /// Bodyweight set (`BW × reps`).
     pub bodyweight: bool,
+    /// Repetitions.
     pub reps: Option<u32>,
+    /// `@RPE` value.
     pub rpe: Option<f64>,
+    /// Write `*warmup*`.
     pub warmup: bool,
+    /// Quoted note text.
     pub note: Option<String>,
+    /// Duration token, e.g. `60s` or `2:40`.
     pub duration: Option<String>,
+    /// Distance token, e.g. `400m`.
     pub distance: Option<String>,
 }
 
 impl SetDraft {
+    /// `weight kg × reps`.
     pub fn kg(weight: f64, reps: u32) -> Self {
         Self::load(MassUnit::Kg, weight, reps)
     }
 
+    /// `weight lbs × reps`.
     pub fn lbs(weight: f64, reps: u32) -> Self {
         Self::load(MassUnit::Lbs, weight, reps)
     }
 
+    /// `BW × reps`.
     pub fn bodyweight(reps: u32) -> Self {
         Self {
             bodyweight: true,
@@ -42,6 +62,7 @@ impl SetDraft {
         }
     }
 
+    /// A duration-only set.
     pub fn duration(duration: impl Into<String>) -> Self {
         Self {
             duration: Some(duration.into()),
@@ -49,6 +70,7 @@ impl SetDraft {
         }
     }
 
+    /// A distance-only set.
     pub fn distance(distance: impl Into<String>) -> Self {
         Self {
             distance: Some(distance.into()),
@@ -56,6 +78,7 @@ impl SetDraft {
         }
     }
 
+    /// Distance × time.
     pub fn cardio(distance: impl Into<String>, duration: impl Into<String>) -> Self {
         Self {
             distance: Some(distance.into()),
@@ -80,16 +103,19 @@ impl SetDraft {
         }
     }
 
+    /// Adds `@RPE <rpe>`.
     pub fn rpe(mut self, rpe: f64) -> Self {
         self.rpe = Some(rpe);
         self
     }
 
+    /// Marks the set `*warmup*`.
     pub fn warmup(mut self) -> Self {
         self.warmup = true;
         self
     }
 
+    /// Adds a quoted note.
     pub fn note(mut self, note: impl Into<String>) -> Self {
         self.note = Some(note.into());
         self
@@ -119,25 +145,38 @@ impl SetDraft {
     }
 }
 
+/// Why an edit command was rejected. The document is unchanged.
 #[derive(Debug, Clone, PartialEq)]
 pub enum EditError {
+    /// The document contains an unpreserved construct.
     ReadOnly {
+        /// The constructs that made the document read-only.
         diagnostics: Vec<Diagnostic>,
     },
+    /// The [`ExerciseRef`] is out of range.
     UnknownExercise {
+        /// Requested exercise index.
         index: usize,
+        /// Number of exercises in the document.
         exercise_count: usize,
     },
     /// `set_index` is not a set of that exercise in this parse.
     UnknownSet {
+        /// Exercise that was addressed.
         exercise_index: usize,
+        /// Requested set index.
         set_index: usize,
+        /// Number of sets in that exercise.
         set_count: usize,
     },
+    /// The set has no supported set-line form.
     InvalidSet {
+        /// What is wrong with the set.
         reason: String,
     },
+    /// The heading date, title, or exercise name is not writable.
     InvalidHeading {
+        /// What is wrong with the heading.
         reason: String,
     },
     /// `FinishWorkout` on a document with no heading and no exercise.
@@ -148,11 +187,14 @@ pub enum EditError {
     AlreadyFinished,
     /// The write was built, then the reparse was read-only, so the source was left unchanged.
     Rejected {
+        /// Why the reparse was read-only.
         reason: String,
     },
 }
 
 impl MarkdownDocument {
+    /// Appends one canonical set line after the last set (or heading) of
+    /// the addressed exercise. Every other line stays byte-identical.
     pub fn apply(&mut self, command: AddSet) -> Result<(), EditError> {
         apply_add_set(self, command)
     }

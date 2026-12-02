@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+rust-version.workspace = true
 publish = false
 description = "Pure Strong CSV import planning for .workout.md"
 
@@ -15,7 +16,7 @@ csv = "1.3"
 jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
-# import_id, batch_id, and markdown sha256 (plan §5 and §6).
+# sha256 for import_id, batch_id, and the markdown digest.
 sha2 = "0.10"
 syntax-workout-markdown = { path = "../markdown" }
 clap = { version = "4.5", features = ["derive"], optional = true }
@@ -37,3 +38,6 @@ sha2 = "0.10"
 name = "cli"
 path = "tests/cli.rs"
 required-features = ["cli"]
+
+[lints]
+workspace = true

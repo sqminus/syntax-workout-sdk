@@ -22,6 +22,6 @@
   },
   "scripts": {
     "build": "napi build --release --platform",
-    "test": "node --test __tests__/sdk.test.mjs"
+    "test": "node --test __tests__/*.test.mjs"
   }
 }

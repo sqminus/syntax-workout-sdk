@@ -4,9 +4,12 @@
 
 use crate::plan::{PlanExercise, collapse_ws, render_exercises};
 
+/// One `## Targets` entry: share of the routine's emphasis on a muscle.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RoutineTarget {
+    /// Muscle name with whitespace collapsed.
     pub muscle: String,
+    /// Percentage weight.
     pub percent: u32,
 }
 

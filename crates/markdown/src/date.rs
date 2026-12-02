@@ -23,6 +23,7 @@ pub fn parse_date(value: &str) -> Option<i64> {
     Some(days_from_civil(year, month, day))
 }
 
+/// Formats days since the Unix epoch as `YYYY-MM-DD`.
 pub fn format_date(days: i64) -> String {
     let (year, month, day) = civil_from_days(days);
     format!("{year:04}-{month:02}-{day:02}")

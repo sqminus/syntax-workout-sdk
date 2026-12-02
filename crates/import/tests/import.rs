@@ -1,3 +1,5 @@
+//! Library tests: layout detection, normalization, planning, dedup, and projection.
+
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
@@ -849,7 +851,7 @@ fn hevy_kg_samples_round_trip_and_keep_superset_zero() {
         let detected = detect(&csv).unwrap();
         assert_eq!(
             detected.layout,
-            syntax_workout_import::Layout::Hevy {
+            Layout::Hevy {
                 weight: WeightUnit::Kg,
                 distance: DistUnit::Km,
             }
@@ -950,7 +952,7 @@ fn hevy_lb_fixture_rejects_illegal_set_type_then_round_trips_when_legal() {
     let detected = detect(&csv).unwrap();
     assert_eq!(
         detected.layout,
-        syntax_workout_import::Layout::Hevy {
+        Layout::Hevy {
             weight: WeightUnit::Lbs,
             distance: DistUnit::Mi,
         }
@@ -1040,7 +1042,7 @@ fn hevy_header_identification_is_independent_of_unit_options() {
         let detected = detect(header.as_bytes()).unwrap();
         assert_eq!(
             detected.layout,
-            syntax_workout_import::Layout::Hevy {
+            Layout::Hevy {
                 weight: weight_unit,
                 distance: distance_unit,
             }

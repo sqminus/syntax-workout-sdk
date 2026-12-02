@@ -9,9 +9,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub const TODAY: &str = "2026-11-30";
 
 pub const PUSH_A: &str = "# 2026-11-20 Push A\n\n## Bench Press\n- 40kg × 10 *warmup*\n- 80kg × 5\n- 85kg × 3 @RPE9\n\n## Pull-ups\n- BW × 10\n";
-pub const PUSH_B: &str = "# 2026-11-27 Push B\n\n## bench press\n- 80kg × 8\n\n## Overhead Press\n- 135lbs × 5\n";
+pub const PUSH_B: &str =
+    "# 2026-11-27 Push B\n\n## bench press\n- 80kg × 8\n\n## Overhead Press\n- 135lbs × 5\n";
 pub const OLD: &str = "# 2026-10-01 Old\n\n## Bench Press\n- 85kg × 3\n";
-pub const PROGRAM: &str = "# Push Program\n\n## Targets\n- chest: 100\n\n## Exercises\n- BENCH PRESS | 3x5\n- Dips\n";
+pub const PROGRAM: &str =
+    "# Push Program\n\n## Targets\n- chest: 100\n\n## Exercises\n- BENCH PRESS | 3x5\n- Dips\n";
 
 pub struct TempVault {
     pub root: PathBuf,
@@ -85,7 +87,9 @@ impl Drop for TempVault {
 
 pub fn bin() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_syntax"));
-    command.env_remove("SYNTAX_VAULT").env("SYNTAX_TODAY", TODAY);
+    command
+        .env_remove("SYNTAX_VAULT")
+        .env("SYNTAX_TODAY", TODAY);
     command
 }
 

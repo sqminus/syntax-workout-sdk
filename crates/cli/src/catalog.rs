@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 use crate::plan::{Issue, collapse_ws};
 use crate::vault::exercise_key;
 
+/// Accepted values of an exercise's `type`.
 pub const VALID_TYPES: &[&str] = &["compound", "isolation", "cardio", "timed"];
 
 static STANDARD: LazyLock<Value> = LazyLock::new(|| {
@@ -39,12 +40,14 @@ static STANDARD_NAMES: LazyLock<HashMap<String, &'static str>> = LazyLock::new(|
     names
 });
 
+/// Rows of the embedded standard catalog (`catalog/exercise-catalog.json`).
 pub fn standard_exercises() -> &'static [Value] {
     STANDARD["exercises"]
         .as_array()
         .expect("embedded exercise catalog must contain an exercises array")
 }
 
+/// Lowercase alphanumerics only; used for duplicate detection.
 pub fn match_key(name: &str) -> String {
     name.to_lowercase()
         .chars()
@@ -52,10 +55,12 @@ pub fn match_key(name: &str) -> String {
         .collect()
 }
 
+/// The standard catalog name whose name or alias has the same [`match_key`].
 pub fn standard_match(name: &str) -> Option<&'static str> {
     STANDARD_NAMES.get(&match_key(name)).copied()
 }
 
+/// [`match_key`] of a custom row's name and each alias.
 pub fn custom_match_keys(row: &Map<String, Value>) -> impl Iterator<Item = String> + '_ {
     row.get("name")
         .and_then(Value::as_str)
@@ -70,6 +75,8 @@ pub fn custom_match_keys(row: &Map<String, Value>) -> impl Iterator<Item = Strin
         .map(match_key)
 }
 
+/// Match keys of every custom exercise in `exercises.json` at `path`;
+/// empty when the file is missing or unreadable.
 pub fn custom_names(path: &Path) -> HashSet<String> {
     load_rows(path)
         .unwrap_or_default()
@@ -78,30 +85,49 @@ pub fn custom_names(path: &Path) -> HashSet<String> {
         .collect()
 }
 
+/// One exercise read from `exercises.json`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogExercise {
+    /// `id`, or empty when absent.
     pub id: String,
+    /// Display name.
     pub name: String,
+    /// `type`, if present.
     pub exercise_type: Option<String>,
+    /// `primaryMuscles`, if present.
     pub primary_muscles: Option<Vec<String>>,
+    /// `secondaryMuscles`, if present.
     pub secondary_muscles: Option<Vec<String>>,
+    /// `equipment`, if present.
     pub equipment: Option<Vec<String>>,
+    /// Alternative names that resolve to this exercise.
     pub aliases: Vec<String>,
+    /// `variants`, if present.
     pub variants: Option<Vec<String>>,
+    /// `custom`; defaults to `true`.
     pub custom: bool,
 }
 
+/// Fields written by `exercises add`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogDraft {
+    /// Display name.
     pub name: String,
+    /// One of [`VALID_TYPES`].
     pub exercise_type: String,
+    /// Primary muscles.
     pub primary_muscles: Vec<String>,
+    /// Secondary muscles.
     pub secondary_muscles: Vec<String>,
+    /// Equipment.
     pub equipment: Vec<String>,
+    /// Instruction steps.
     pub instructions: Vec<String>,
+    /// Catalog exercise this one is a variant of.
     pub base_exercise: Option<String>,
 }
 
+/// Whether `raw` is one of [`VALID_TYPES`].
 pub fn is_valid_type(raw: &str) -> bool {
     VALID_TYPES.contains(&raw)
 }
@@ -135,13 +161,19 @@ pub fn identifier(name: &str) -> String {
     output
 }
 
+/// The row's `id`, else the [`identifier`] of its name.
 pub fn row_identifier(row: &Map<String, Value>) -> String {
-    if let Some(id) = row.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    if let Some(id) = row
+        .get("id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
         return id.to_string();
     }
     identifier(row.get("name").and_then(Value::as_str).unwrap_or(""))
 }
 
+/// The row's name with whitespace collapsed, if non-empty.
 pub fn row_name(row: &Map<String, Value>) -> Option<String> {
     row.get("name")
         .and_then(Value::as_str)
@@ -163,7 +195,8 @@ fn opt_string_list(row: &Map<String, Value>, key: &str) -> Option<Vec<String>> {
 /// Reads catalog metadata, allowing legacy rows with incomplete metadata.
 pub fn load_catalog(path: &Path) -> Result<Vec<CatalogExercise>, String> {
     let rows = load_rows(path)?;
-    Ok(rows.iter()
+    Ok(rows
+        .iter()
         .filter_map(|row| {
             let name = row_name(row)?;
             let id = row_identifier(row);
@@ -214,11 +247,14 @@ pub fn load_rows(path: &Path) -> Result<Vec<Map<String, Value>>, String> {
         .enumerate()
         .map(|(index, item)| match item {
             Value::Object(map) => Ok(map),
-            _ => Err(format!("exercises.json entry {index} must be a JSON object")),
+            _ => Err(format!(
+                "exercises.json entry {index} must be a JSON object"
+            )),
         })
         .collect()
 }
 
+/// Whether `query` names this row by identifier, `id`, or name.
 pub fn row_matches_query(row: &Map<String, Value>, query: &str) -> bool {
     let trimmed = query.trim();
     if trimmed.is_empty() {
@@ -241,6 +277,7 @@ pub fn row_matches_query(row: &Map<String, Value>, query: &str) -> bool {
         .is_some_and(|name| exercise_key(name) == query_key)
 }
 
+/// Whether the row is the same exercise as `name` (same identifier or match key).
 pub fn custom_identity(row: &Map<String, Value>, name: &str) -> bool {
     row_identifier(row) == identifier(name)
         || row
@@ -308,6 +345,7 @@ pub fn remove_rows(rows: &mut Vec<Map<String, Value>>, query: &str) -> Option<(S
     removed
 }
 
+/// Pretty JSON with a trailing newline, as written to `exercises.json`.
 pub fn format_rows(rows: &[Map<String, Value>]) -> Result<String, String> {
     let mut text = serde_json::to_string_pretty(rows)
         .map_err(|err| format!("serialize exercises.json: {err}"))?;
@@ -354,25 +392,24 @@ pub fn validate_source(source: &str) -> Vec<Issue> {
         };
         // Legacy entries can have no muscle metadata. New drafts still
         // require at least one primary muscle.
-        if let Some(muscles) = map.get("primaryMuscles") {
-            if !muscles.as_array().is_some_and(|items| {
-                items.iter().all(|m| m.as_str().is_some_and(|s| !s.trim().is_empty()))
-            }) {
-                errors.push(Issue::new(
-                    None,
-                    format!("{label}: `primaryMuscles` must be an array of non-empty strings"),
-                ));
-            }
+        if let Some(muscles) = map.get("primaryMuscles")
+            && !muscles.as_array().is_some_and(|items| {
+                items
+                    .iter()
+                    .all(|m| m.as_str().is_some_and(|s| !s.trim().is_empty()))
+            })
+        {
+            errors.push(Issue::new(
+                None,
+                format!("{label}: `primaryMuscles` must be an array of non-empty strings"),
+            ));
         }
         if let Some(raw_type) = map.get("type") {
             match raw_type.as_str() {
                 Some(kind) if is_valid_type(kind) => {}
                 _ => errors.push(Issue::new(
                     None,
-                    format!(
-                        "{label}: `type` must be one of {}",
-                        VALID_TYPES.join(", ")
-                    ),
+                    format!("{label}: `type` must be one of {}", VALID_TYPES.join(", ")),
                 )),
             }
         }
@@ -451,11 +488,17 @@ mod tests {
 
     #[test]
     fn validate_catches_invalid_entries() {
-        assert!(validate_source(r#"[{"name":"Row","type":"compound","primaryMuscles":["back"]}]"#).is_empty());
+        assert!(
+            validate_source(r#"[{"name":"Row","type":"compound","primaryMuscles":["back"]}]"#)
+                .is_empty()
+        );
         assert!(!validate_source("not json").is_empty());
         assert!(!validate_source("{}").is_empty());
         assert!(!validate_source(r#"[{"name":"","primaryMuscles":["back"]}]"#).is_empty());
         assert!(!validate_source(r#"[{"name":"Row","primaryMuscles":[" "]}]"#).is_empty());
-        assert!(!validate_source(r#"[{"name":"Row","type":"bogus","primaryMuscles":["back"]}]"#).is_empty());
+        assert!(
+            !validate_source(r#"[{"name":"Row","type":"bogus","primaryMuscles":["back"]}]"#)
+                .is_empty()
+        );
     }
 }

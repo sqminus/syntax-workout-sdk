@@ -4,4 +4,39 @@ import type { ExecutionMode } from "./ExecutionMode";
 import type { Intensity } from "./Intensity";
 import type { Measure } from "./Measure";
 
-export type NodePayload = { "type": "Leaf", measures: Array<Measure>, intensity: Intensity | null, } | { "type": "Exercise", measures?: Array<Measure>, intensity: Intensity | null, rest_seconds: number | null, } | { "type": "Block", execution_mode: ExecutionMode, rest_seconds: number | null, } | { "type": "Temporal", rest_seconds: number | null, } | { "type": "Custom", } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });
+/**
+ * Kind-specific data carried by a [`Node`].
+ */
+export type NodePayload = { "type": "Leaf", 
+/**
+ * What was performed, e.g. weight and reps. Must not be empty.
+ */
+measures: Array<Measure>, 
+/**
+ * Effort for this set, if recorded.
+ */
+intensity: Intensity | null, } | { "type": "Exercise", 
+/**
+ * Exercise-level targets that apply to every set.
+ */
+measures?: Array<Measure>, 
+/**
+ * Exercise-level target effort.
+ */
+intensity: Intensity | null, 
+/**
+ * Rest between sets, in seconds.
+ */
+rest_seconds: number | null, } | { "type": "Block", 
+/**
+ * How the block's exercises are interleaved.
+ */
+execution_mode: ExecutionMode, 
+/**
+ * Rest after each round or after the block, in seconds.
+ */
+rest_seconds: number | null, } | { "type": "Temporal", 
+/**
+ * Rest after this period, in seconds.
+ */
+rest_seconds: number | null, } | { "type": "Custom", } & ({ [key in string]: number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null });

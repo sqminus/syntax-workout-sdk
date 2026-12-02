@@ -17,6 +17,11 @@
 //! that does not apply returns `validation`. Semantics are in
 //! `evidence/SYN-N37/commands.md`.
 
+// UniFFI copies Rust doc comments into the generated Swift and Kotlin, and
+// `check.sh` diffs the Swift byte for byte against `generated/`. The records
+// here mirror `syntax-workout-markdown`, which carries the docs.
+#![allow(missing_docs)]
+
 mod report;
 
 pub use report::comparison_report;

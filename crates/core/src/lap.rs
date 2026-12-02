@@ -1,30 +1,52 @@
+//! Laps, splits, and intervals with summary statistics.
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+#[cfg(feature = "ts")]
 use ts_rs::TS;
 
 /// Well-known keys for [`Lap::summary`].
 ///
 /// Use these constants to avoid typos when reading or writing summary stats.
-/// Custom metrics can use any string key.
+/// Custom metrics can use any string key. The units below are conventions;
+/// the crate stores values as given.
 pub mod summary_keys {
+    /// Distance in meters.
     pub const DISTANCE: &str = "distance";
+    /// Average heart rate in bpm.
     pub const AVG_HR: &str = "avg_hr";
+    /// Maximum heart rate in bpm.
     pub const MAX_HR: &str = "max_hr";
+    /// Average speed in m/s.
     pub const AVG_SPEED: &str = "avg_speed";
+    /// Maximum speed in m/s.
     pub const MAX_SPEED: &str = "max_speed";
+    /// Average cadence per minute.
     pub const AVG_CADENCE: &str = "avg_cadence";
+    /// Average power in watts.
     pub const AVG_POWER: &str = "avg_power";
+    /// Maximum power in watts.
     pub const MAX_POWER: &str = "max_power";
+    /// Energy in kilocalories.
     pub const TOTAL_CALORIES: &str = "total_calories";
+    /// Total ascent in meters.
     pub const ELEVATION_GAIN: &str = "elevation_gain";
+    /// Total descent in meters.
     pub const ELEVATION_LOSS: &str = "elevation_loss";
+    /// Elapsed time in seconds.
     pub const DURATION: &str = "duration";
+    /// Stroke count (swimming, rowing, paddling).
     pub const STROKES: &str = "strokes";
 }
 
 /// How a lap boundary was triggered.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
+#[non_exhaustive]
 pub enum LapTrigger {
     /// Athlete pressed the lap button.
     Manual,
@@ -42,7 +64,7 @@ pub enum LapTrigger {
 
 /// A lap / split / interval within a workout.
 ///
-/// Laps reference into [`Streams::timestamps`] via `start_index`/`end_index`
+/// Laps reference into [`Streams::timestamps`](crate::Streams::timestamps) via `start_index`/`end_index`
 /// when streams are present. When streams are absent (summary-only laps),
 /// these indices are `None`.
 ///
@@ -55,8 +77,12 @@ pub enum LapTrigger {
 ///            start=0      start=120   start=240   start=360
 ///            end=119      end=239     end=359     end=479
 /// ```
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 pub struct Lap {
     /// Index into streams.timestamps for the start of this lap.
     /// None when streams are not available.

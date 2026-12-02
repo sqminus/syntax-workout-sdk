@@ -1,6 +1,10 @@
+//! Every JSON example in `examples/` parses, validates, and round-trips.
+
 use std::fs;
 use std::path::PathBuf;
-use syntax_workout_core::{ExecutionMode, NodePayload, Workout, validate, StreamMetric, StreamData};
+use syntax_workout_core::{
+    ExecutionMode, NodePayload, StreamData, StreamMetric, Workout, validate,
+};
 
 fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -19,15 +23,12 @@ fn load_and_validate(path: &str) -> Workout {
         .unwrap_or_else(|e| panic!("failed to parse {}: {e}", full_path.display()));
 
     let errors = validate(&workout.root);
-    assert!(
-        errors.is_empty(),
-        "validation errors in {path}: {errors:?}"
-    );
+    assert!(errors.is_empty(), "validation errors in {path}: {errors:?}");
 
     // Round-trip: serialize back and compare
     let json = serde_json::to_string_pretty(&workout).unwrap();
-    let back: Workout = serde_json::from_str(&json)
-        .unwrap_or_else(|e| panic!("round-trip failed for {path}: {e}"));
+    let back: Workout =
+        serde_json::from_str(&json).unwrap_or_else(|e| panic!("round-trip failed for {path}: {e}"));
     assert_eq!(workout, back, "round-trip mismatch for {path}");
 
     workout
@@ -71,7 +72,6 @@ fn bodyweight() {
 #[test]
 fn dropsets() {
     let w = load_and_validate("examples/strength/dropsets.json");
-    // Verify descending weight across 3 sets
     let exercise = &w.root.children[0].children[0];
     assert_eq!(exercise.children.len(), 3);
 }
@@ -102,7 +102,11 @@ fn cycling_ride() {
 #[test]
 fn warmup_then_strength() {
     let w = load_and_validate("examples/mixed/warmup-then-strength.json");
-    assert_eq!(w.root.children.len(), 2, "expected 2 blocks (warmup + superset)");
+    assert_eq!(
+        w.root.children.len(),
+        2,
+        "expected 2 blocks (warmup + superset)"
+    );
 }
 
 #[test]
@@ -113,7 +117,7 @@ fn ppl_week() {
     assert_eq!(week.children.len(), 3, "expected 3 days in the week");
 }
 
-/// T15: New cardio-with-streams example round-trips and validates.
+/// New cardio-with-streams example round-trips and validates.
 #[test]
 fn easy_run_with_streams() {
     let w = load_and_validate("examples/endurance/easy-run-with-streams.json");
@@ -125,11 +129,12 @@ fn easy_run_with_streams() {
     assert_eq!(streams.timestamps.len(), 6);
     assert_eq!(streams.channels.len(), 4);
 
-    // Validate stream structural integrity
     streams.validate().expect("streams should be valid");
 
-    // Check channel types
-    assert!(matches!(streams.channels[0].metric, StreamMetric::HeartRate));
+    assert!(matches!(
+        streams.channels[0].metric,
+        StreamMetric::HeartRate
+    ));
     assert!(matches!(streams.channels[0].data, StreamData::Scalar(_)));
     assert!(matches!(streams.channels[3].metric, StreamMetric::Position));
     assert!(matches!(streams.channels[3].data, StreamData::Position(_)));

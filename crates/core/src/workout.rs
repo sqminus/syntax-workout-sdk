@@ -1,20 +1,33 @@
+//! The top-level [`Workout`] envelope.
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+#[cfg(feature = "ts")]
 use ts_rs::TS;
 
 use crate::lap::Lap;
 use crate::node::Node;
 use crate::stream::Streams;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// A versioned workout document: one root [`Node`] plus optional sensor data.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 pub struct Workout {
+    /// Workout identifier.
     pub id: String,
+    /// Schema version of this document; see [`Workout::SCHEMA_VERSION`].
     pub version: String,
+    /// Sport or modality, e.g. `"strength"` or `"running"`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sport: Option<String>,
+    /// Calendar date, conventionally `YYYY-MM-DD`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date: Option<String>,
+    /// Root of the workout tree, usually a session.
     pub root: Node,
 
     /// Time-series sensor data (HR, GPS, pace, power, etc.).
@@ -27,13 +40,18 @@ pub struct Workout {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub laps: Vec<Lap>,
 
+    /// Open-ended application metadata.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub metadata: BTreeMap<String, serde_json::Value>,
 }
 
 impl Workout {
+    /// Schema version written by this crate. Older documents still
+    /// deserialize: `streams` and `laps` (added in 1.1.0) are optional.
     pub const SCHEMA_VERSION: &str = "1.1.0";
 
+    /// Creates a workout at [`Workout::SCHEMA_VERSION`] with no sport, date,
+    /// streams, laps, or metadata.
     pub fn new(id: impl Into<String>, root: Node) -> Self {
         Self {
             id: id.into(),
@@ -63,7 +81,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: 60.0, unit: WeightUnit::Kg },
+                    Measure::Weight {
+                        amount: 60.0,
+                        unit: WeightUnit::Kg,
+                    },
                     Measure::Reps(10),
                 ],
                 intensity: None,
@@ -140,7 +161,7 @@ mod tests {
         assert!(w.laps.is_empty());
     }
 
-    /// T12: v1.0 JSON without streams/laps fields must still deserialize.
+    /// v1.0 JSON without streams/laps fields must still deserialize.
     #[test]
     fn v1_json_backwards_compat() {
         let v1_json = r#"{
@@ -163,21 +184,19 @@ mod tests {
         assert!(w.laps.is_empty());
     }
 
-    /// T11: Full workout with streams and laps round-trips correctly.
+    /// Full workout with streams and laps round-trips correctly.
     #[test]
     fn workout_with_streams_and_laps_round_trip() {
-        use crate::stream::*;
         use crate::lap::*;
+        use crate::stream::*;
 
         let mut w = make_simple_workout();
         w.streams = Some(Streams {
             timestamps: vec![0.0, 5.0, 10.0],
-            channels: vec![
-                Stream {
-                    metric: StreamMetric::HeartRate,
-                    data: StreamData::Scalar(vec![85.0, 120.0, 135.0]),
-                },
-            ],
+            channels: vec![Stream {
+                metric: StreamMetric::HeartRate,
+                data: StreamData::Scalar(vec![85.0, 120.0, 135.0]),
+            }],
         });
 
         let mut summary = BTreeMap::new();

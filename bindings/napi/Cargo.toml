@@ -1,7 +1,11 @@
 [package]
 name = "syntax-workout-napi"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
 
 [lib]
 crate-type = ["cdylib"]
@@ -10,7 +14,10 @@ crate-type = ["cdylib"]
 napi = { version = "2", features = ["napi4", "serde-json", "napi8"] }
 napi-derive = "2"
 serde_json = "1"
-syntax-workout-core = { path = "../../crates/core" }
+syntax-workout-core = { path = "../../crates/core", features = ["ts"] }
 
 [build-dependencies]
 napi-build = "2"
+
+[lints]
+workspace = true

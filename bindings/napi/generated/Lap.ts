@@ -4,7 +4,7 @@ import type { LapTrigger } from "./LapTrigger";
 /**
  * A lap / split / interval within a workout.
  *
- * Laps reference into [`Streams::timestamps`] via `start_index`/`end_index`
+ * Laps reference into [`Streams::timestamps`](crate::Streams::timestamps) via `start_index`/`end_index`
  * when streams are present. When streams are absent (summary-only laps),
  * these indices are `None`.
  *

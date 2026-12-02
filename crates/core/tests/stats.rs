@@ -1,9 +1,11 @@
+//! Stats visitors over the JSON examples in `examples/`.
+
 use std::fs;
 use std::path::PathBuf;
-use syntax_workout_core::{Visit, Workout};
 use syntax_workout_core::stats::{
-    self, compute_tree_stats, SetCounter, VolumeCalculator, RepCounter, ExerciseVolumeCalculator,
+    self, ExerciseVolumeCalculator, RepCounter, SetCounter, VolumeCalculator, compute_tree_stats,
 };
+use syntax_workout_core::{Visit, Workout};
 
 fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -117,7 +119,6 @@ fn tree_stats_serializes_to_json() {
     assert!(json.contains("total_volume_kg"));
     assert!(json.contains("Bench Press"));
 
-    // Can deserialize back
-    let back: syntax_workout_core::stats::TreeStats = serde_json::from_str(&json).unwrap();
+    let back: stats::TreeStats = serde_json::from_str(&json).unwrap();
     assert_eq!(back.total_sets, stats.total_sets);
 }

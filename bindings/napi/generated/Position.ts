@@ -3,4 +3,16 @@
 /**
  * A GPS position with optional altitude.
  */
-export type Position = { lat: number, lng: number, altitude: number | null, };
+export type Position = { 
+/**
+ * Latitude in decimal degrees.
+ */
+lat: number, 
+/**
+ * Longitude in decimal degrees.
+ */
+lng: number, 
+/**
+ * Altitude in meters, if known.
+ */
+altitude: number | null, };

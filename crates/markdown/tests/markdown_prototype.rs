@@ -1,3 +1,5 @@
+//! Parse, format, and `AddSet` behavior on the `syn-n05` fixtures.
+
 use std::fs;
 use std::path::PathBuf;
 

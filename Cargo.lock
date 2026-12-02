@@ -1195,7 +1195,7 @@ dependencies = [
 
 [[package]]
 name = "syntax-workout-napi"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "napi",
  "napi-build",
@@ -1206,7 +1206,7 @@ dependencies = [
 
 [[package]]
 name = "syntax-workout-python"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "pyo3",
  "pythonize",

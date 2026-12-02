@@ -1,3 +1,5 @@
+//! End-to-end tests for the `syntax` binary against temporary vaults.
+
 mod common;
 
 use std::process::Stdio;
@@ -37,7 +39,11 @@ fn help_version_and_usage_errors() {
     ] {
         let out = run(&vault.root, args);
         assert_eq!(out.code, 2, "{args:?}: {}", out.stderr);
-        assert!(out.stderr.starts_with("syntax: "), "{args:?}: {}", out.stderr);
+        assert!(
+            out.stderr.starts_with("syntax: "),
+            "{args:?}: {}",
+            out.stderr
+        );
     }
 }
 
@@ -104,7 +110,11 @@ fn summary_all_time() {
 
     let text = run(&vault.root, &["summary"]);
     assert!(text.stdout.contains("workouts:     3"), "{}", text.stdout);
-    assert!(text.stdout.contains("volume:       1856.17 kg"), "{}", text.stdout);
+    assert!(
+        text.stdout.contains("volume:       1856.17 kg"),
+        "{}",
+        text.stdout
+    );
     assert!(text.stdout.contains("coach.md:     yes"));
 }
 
@@ -152,8 +162,14 @@ fn history_lists_recent_workouts_newest_first() {
         .collect();
     assert_eq!(dates, ["2026-11-27", "2026-11-20", "2026-10-01"]);
     assert_eq!(json["workouts"][0]["title"], "Push B");
-    assert_eq!(json["workouts"][0]["exercises"], json!(["bench press", "Overhead Press"]));
-    assert_eq!(json["workouts"][2]["path"], "workouts/old/2026-10-01_090000.workout.md");
+    assert_eq!(
+        json["workouts"][0]["exercises"],
+        json!(["bench press", "Overhead Press"])
+    );
+    assert_eq!(
+        json["workouts"][2]["path"],
+        "workouts/old/2026-10-01_090000.workout.md"
+    );
 
     let json = run(&vault.root, &["history", "--limit", "1", "--json"]).json();
     assert_eq!(json["workouts"].as_array().unwrap().len(), 1);
@@ -165,7 +181,10 @@ fn history_lists_recent_workouts_newest_first() {
 #[test]
 fn history_for_exercise_is_case_insensitive_with_epley() {
     let vault = TempVault::sample();
-    let out = run(&vault.root, &["history", "--exercise", "BENCH   press", "--json"]);
+    let out = run(
+        &vault.root,
+        &["history", "--exercise", "BENCH   press", "--json"],
+    );
     assert_eq!(out.code, 0, "{}", out.stderr);
     let json = out.json();
     assert_eq!(json["exercise"], "Bench Press");
@@ -184,12 +203,30 @@ fn history_for_exercise_is_case_insensitive_with_epley() {
     // Warmups are excluded from the session best.
     assert!(close(sessions[1]["best_e1rm_kg"].as_f64().unwrap(), 93.5));
 
-    let json = run(&vault.root, &["history", "--exercise", "bench press", "--limit", "2", "--json"]).json();
+    let json = run(
+        &vault.root,
+        &[
+            "history",
+            "--exercise",
+            "bench press",
+            "--limit",
+            "2",
+            "--json",
+        ],
+    )
+    .json();
     assert_eq!(json["sessions"].as_array().unwrap().len(), 2);
 
-    let json = run(&vault.root, &["history", "--exercise", "pull-ups", "--json"]).json();
+    let json = run(
+        &vault.root,
+        &["history", "--exercise", "pull-ups", "--json"],
+    )
+    .json();
     assert_eq!(json["sessions"][0]["sets"][0]["bodyweight"], true);
-    assert_eq!(json["sessions"][0]["sets"][0]["e1rm_kg"], serde_json::Value::Null);
+    assert_eq!(
+        json["sessions"][0]["sets"][0]["e1rm_kg"],
+        serde_json::Value::Null
+    );
 
     let text = run(&vault.root, &["history", "--exercise", "bench press"]).stdout;
     assert!(text.contains("e1RM 101.33 kg"), "{text}");
@@ -200,7 +237,11 @@ fn history_unknown_exercise_suggests_names() {
     let vault = TempVault::sample();
     let out = run(&vault.root, &["history", "--exercise", "Incline Bench"]);
     assert_eq!(out.code, 1);
-    assert!(out.stderr.contains("did you mean: Bench Press"), "{}", out.stderr);
+    assert!(
+        out.stderr.contains("did you mean: Bench Press"),
+        "{}",
+        out.stderr
+    );
 }
 
 #[test]
@@ -218,7 +259,10 @@ fn pr_records_per_exercise() {
     let vault = TempVault::sample();
     let json = run(&vault.root, &["pr", "--json"]).json();
     let records = json["records"].as_array().unwrap();
-    let names: Vec<_> = records.iter().map(|r| r["exercise"].as_str().unwrap()).collect();
+    let names: Vec<_> = records
+        .iter()
+        .map(|r| r["exercise"].as_str().unwrap())
+        .collect();
     assert_eq!(names, ["Bench Press", "Overhead Press", "Pull-ups"]);
 
     let bench = &records[0];
@@ -226,13 +270,19 @@ fn pr_records_per_exercise() {
     assert_eq!(bench["best_weight"]["weight_kg"].as_f64(), Some(85.0));
     assert_eq!(bench["best_weight"]["reps"], 3);
     assert_eq!(bench["best_weight"]["date"], "2026-10-01");
-    assert!(close(bench["best_e1rm"]["e1rm_kg"].as_f64().unwrap(), 101.33));
+    assert!(close(
+        bench["best_e1rm"]["e1rm_kg"].as_f64().unwrap(),
+        101.33
+    ));
     assert_eq!(bench["best_e1rm"]["date"], "2026-11-27");
     assert_eq!(bench["best_volume_set"]["volume_kg"].as_f64(), Some(640.0));
     assert_eq!(bench["best_volume_set"]["date"], "2026-11-27");
 
     let ohp = &records[1];
-    assert!(close(ohp["best_weight"]["weight_kg"].as_f64().unwrap(), 61.23));
+    assert!(close(
+        ohp["best_weight"]["weight_kg"].as_f64().unwrap(),
+        61.23
+    ));
 
     let pullups = &records[2];
     assert_eq!(pullups["best_weight"], serde_json::Value::Null);
@@ -246,13 +296,19 @@ fn pr_ignores_warmups_and_filters_by_exercise() {
         "workouts/a.workout.md",
         "# 2026-11-01 A\n\n## Squat\n- 200kg × 1 *warmup*\n- 100kg × 5\n",
     );
-    vault.write("workouts/b.workout.md", "# 2026-11-02 B\n\n## Deadlift\n- 150kg × 3\n");
+    vault.write(
+        "workouts/b.workout.md",
+        "# 2026-11-02 B\n\n## Deadlift\n- 150kg × 3\n",
+    );
     let json = run(&vault.root, &["pr", "--exercise", "SQUAT", "--json"]).json();
     let records = json["records"].as_array().unwrap();
     assert_eq!(records.len(), 1);
     assert_eq!(records[0]["best_weight"]["weight_kg"].as_f64(), Some(100.0));
     let text = run(&vault.root, &["pr", "--exercise", "squat"]).stdout;
-    assert!(text.contains("best weight: 100 kg × 5  (2026-11-01)"), "{text}");
+    assert!(
+        text.contains("best weight: 100 kg × 5  (2026-11-01)"),
+        "{text}"
+    );
 }
 
 // ------------------------------------------------------------- exercises
@@ -275,7 +331,13 @@ fn exercises_are_deduplicated_with_counts() {
     let names: Vec<_> = list.iter().map(|e| e["name"].as_str().unwrap()).collect();
     assert_eq!(
         names,
-        ["Bench Press", "Dips", "Lat Pulldown", "Overhead Press", "Pull-ups"]
+        [
+            "Bench Press",
+            "Dips",
+            "Lat Pulldown",
+            "Overhead Press",
+            "Pull-ups"
+        ]
     );
     assert_eq!(list[0]["sessions"], 3);
     assert_eq!(list[0]["last_performed"], "2026-11-27");
@@ -299,7 +361,10 @@ fn exercises_are_deduplicated_with_counts() {
 #[test]
 fn exercises_follow_custom_aliases() {
     let vault = TempVault::sample();
-    vault.write("workouts/c.workout.md", "# 2026-11-28 Pull\n\n## pulldown\n- 50kg × 10\n");
+    vault.write(
+        "workouts/c.workout.md",
+        "# 2026-11-28 Pull\n\n## pulldown\n- 50kg × 10\n",
+    );
     let json = run(&vault.root, &["exercises", "--json"]).json();
     let lat = json["exercises"]
         .as_array()
@@ -326,11 +391,19 @@ fn validate_clean_vault() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|f| (f["path"].as_str().unwrap().to_string(), f["kind"].as_str().unwrap().to_string()))
+        .map(|f| {
+            (
+                f["path"].as_str().unwrap().to_string(),
+                f["kind"].as_str().unwrap().to_string(),
+            )
+        })
         .collect();
     assert!(kinds.contains(&("next.md".into(), "next".into())));
     assert!(kinds.contains(&("programs/push.md".into(), "program".into())));
-    assert!(kinds.contains(&("workouts/old/2026-10-01_090000.workout.md".into(), "workout".into())));
+    assert!(kinds.contains(&(
+        "workouts/old/2026-10-01_090000.workout.md".into(),
+        "workout".into()
+    )));
     // coach.md is not a validated document.
     assert!(!kinds.iter().any(|(path, _)| path == "coach.md"));
 }
@@ -355,17 +428,43 @@ fn validate_reports_errors_and_exits_non_zero() {
         .collect();
     assert_eq!(
         failing,
-        ["next.md", "programs/broken.md", "workouts/bad.workout.md", "workouts/empty.workout.md"]
+        [
+            "next.md",
+            "programs/broken.md",
+            "workouts/bad.workout.md",
+            "workouts/empty.workout.md"
+        ]
     );
-    let next = json["files"].as_array().unwrap().iter().find(|f| f["path"] == "next.md").unwrap();
-    let messages: Vec<_> = next["errors"].as_array().unwrap().iter().map(|e| e["message"].as_str().unwrap()).collect();
-    assert!(messages.iter().any(|m| m.contains("scheduled")), "{messages:?}");
-    assert!(messages.iter().any(|m| m.contains("no exercise items")), "{messages:?}");
+    let next = json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["path"] == "next.md")
+        .unwrap();
+    let messages: Vec<_> = next["errors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["message"].as_str().unwrap())
+        .collect();
+    assert!(
+        messages.iter().any(|m| m.contains("scheduled")),
+        "{messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains("no exercise items")),
+        "{messages:?}"
+    );
     assert_eq!(next["errors"][0]["line"], 2);
 
     let text = run(&vault.root, &["validate"]);
     assert_eq!(text.code, 1);
-    assert!(text.stdout.contains("workouts/bad.workout.md: error: missing"), "{}", text.stdout);
+    assert!(
+        text.stdout
+            .contains("workouts/bad.workout.md: error: missing"),
+        "{}",
+        text.stdout
+    );
     assert!(text.stdout.contains("FAILED"));
 }
 
@@ -438,13 +537,26 @@ fn next_set_normalizes_names_and_writes_documented_format() {
     let out = run(
         &vault.root,
         &[
-            "next", "set", "--title", "Push C", "--note", "keep RPE ≤ 8", "--scheduled", "2026-12-01",
-            "--exercise", "bench press | 5x5 @ 82.5kg",
-            "--exercise", "  overhead   PRESS ",
-            "--exercise", "dips",
-            "--exercise", "pulldown | 3x10",
-            "--exercise", "Cable Fly",
-            "--exercise", "cable fly | 2x15",
+            "next",
+            "set",
+            "--title",
+            "Push C",
+            "--note",
+            "keep RPE ≤ 8",
+            "--scheduled",
+            "2026-12-01",
+            "--exercise",
+            "bench press | 5x5 @ 82.5kg",
+            "--exercise",
+            "  overhead   PRESS ",
+            "--exercise",
+            "dips",
+            "--exercise",
+            "pulldown | 3x10",
+            "--exercise",
+            "Cable Fly",
+            "--exercise",
+            "cable fly | 2x15",
             "--json",
         ],
     );
@@ -461,24 +573,47 @@ fn next_set_normalizes_names_and_writes_documented_format() {
         json["normalized"][0],
         json!({ "input": "bench press", "canonical": "Bench Press" })
     );
-    assert_eq!(json["exercises"][0], json!({ "name": "Bench Press", "target": "5x5 @ 82.5kg" }));
+    assert_eq!(
+        json["exercises"][0],
+        json!({ "name": "Bench Press", "target": "5x5 @ 82.5kg" })
+    );
     // No temp file is left next to next.md.
-    assert!(!vault.root_entries().iter().any(|name| name.ends_with(".tmp")));
+    assert!(
+        !vault
+            .root_entries()
+            .iter()
+            .any(|name| name.ends_with(".tmp"))
+    );
 
-    let text = run(&vault.root, &["next", "set", "--title", "X", "--exercise", "Zercher Squat"]);
+    let text = run(
+        &vault.root,
+        &["next", "set", "--title", "X", "--exercise", "Zercher Squat"],
+    );
     assert_eq!(text.code, 0);
     assert!(text.stderr.is_empty());
-    assert!(text.stdout.contains("warning: new exercise not found in vault history: Zercher Squat"));
+    assert!(
+        text.stdout
+            .contains("warning: new exercise not found in vault history: Zercher Squat")
+    );
 }
 
 #[test]
 fn next_set_without_metadata_and_overwrite() {
     let vault = TempVault::sample();
     vault.write("next.md", "# Old plan\n\n## Exercises\n- Squat\n");
-    let out = run(&vault.root, &["next", "set", "--title", "Pull", "--exercise", "PULL-UPS"]);
+    let out = run(
+        &vault.root,
+        &["next", "set", "--title", "Pull", "--exercise", "PULL-UPS"],
+    );
     assert_eq!(out.code, 0, "{}", out.stderr);
-    assert_eq!(vault.read("next.md"), "# Pull\n\n## Exercises\n- Pull-ups\n");
-    let validated = run(&vault.root, &["validate", vault.path("next.md").to_str().unwrap()]);
+    assert_eq!(
+        vault.read("next.md"),
+        "# Pull\n\n## Exercises\n- Pull-ups\n"
+    );
+    let validated = run(
+        &vault.root,
+        &["validate", vault.path("next.md").to_str().unwrap()],
+    );
     assert_eq!(validated.code, 0, "{}", validated.stdout);
 }
 
@@ -491,17 +626,51 @@ fn next_set_rejects_bad_input_without_touching_next_md() {
         &["next", "set", "--exercise", "Squat"][..],
         &["next", "set", "--title", "T"],
         &["next", "set", "--title", "  ", "--exercise", "Squat"],
-        &["next", "set", "--title", "T", "--scheduled", "2026-13-01", "--exercise", "Squat"],
-        &["next", "set", "--title", "T", "--scheduled", "tomorrow", "--exercise", "Squat"],
+        &[
+            "next",
+            "set",
+            "--title",
+            "T",
+            "--scheduled",
+            "2026-13-01",
+            "--exercise",
+            "Squat",
+        ],
+        &[
+            "next",
+            "set",
+            "--title",
+            "T",
+            "--scheduled",
+            "tomorrow",
+            "--exercise",
+            "Squat",
+        ],
         &["next", "set", "--title", "T", "--exercise", " | 5x5"],
         &["next", "set", "--title", "T", "--exercise", "a | b | c"],
-        &["next", "set", "--title", "T", "--days", "3", "--exercise", "Squat"],
+        &[
+            "next",
+            "set",
+            "--title",
+            "T",
+            "--days",
+            "3",
+            "--exercise",
+            "Squat",
+        ],
     ] {
         let out = run(&vault.root, args);
         assert_eq!(out.code, 2, "{args:?}: {}", out.stderr);
         assert_eq!(vault.read("next.md"), original, "{args:?}");
     }
-    assert_eq!(vault.root_entries().iter().filter(|n| n.contains("next")).count(), 1);
+    assert_eq!(
+        vault
+            .root_entries()
+            .iter()
+            .filter(|n| n.contains("next"))
+            .count(),
+        1
+    );
 }
 
 #[test]
@@ -509,7 +678,10 @@ fn next_set_reports_write_failure() {
     let vault = TempVault::empty();
     // A non-empty directory named next.md makes the final rename fail.
     vault.write("next.md/keep", "x");
-    let out = run(&vault.root, &["next", "set", "--title", "T", "--exercise", "Squat"]);
+    let out = run(
+        &vault.root,
+        &["next", "set", "--title", "T", "--exercise", "Squat"],
+    );
     assert_eq!(out.code, 1);
     assert!(out.stderr.contains("write"), "{}", out.stderr);
     assert_eq!(vault.read("next.md/keep"), "x");
@@ -527,14 +699,26 @@ fn next_show_and_clear() {
 
     run(
         &vault.root,
-        &["next", "set", "--title", "Legs", "--note", "n", "--exercise", "Squat | 5x5"],
+        &[
+            "next",
+            "set",
+            "--title",
+            "Legs",
+            "--note",
+            "n",
+            "--exercise",
+            "Squat | 5x5",
+        ],
     );
     let json = run(&vault.root, &["next", "show", "--json"]).json();
     assert_eq!(json["exists"], true);
     assert_eq!(json["title"], "Legs");
     assert_eq!(json["note"], "n");
     assert_eq!(json["scheduled"], serde_json::Value::Null);
-    assert_eq!(json["exercises"], json!([{ "name": "Squat", "target": "5x5" }]));
+    assert_eq!(
+        json["exercises"],
+        json!([{ "name": "Squat", "target": "5x5" }])
+    );
     assert_eq!(json["errors"], json!([]));
     let text = run(&vault.root, &["next", "show"]).stdout;
     assert_eq!(text, vault.read("next.md"));
@@ -550,7 +734,10 @@ fn next_show_and_clear() {
 #[test]
 fn next_show_reports_hand_edited_problems() {
     let vault = TempVault::empty();
-    vault.write("next.md", "# Hand edited\nscheduled: soon\n\n## Exercises\n- Squat\nrandom\n");
+    vault.write(
+        "next.md",
+        "# Hand edited\nscheduled: soon\n\n## Exercises\n- Squat\nrandom\n",
+    );
     let json = run(&vault.root, &["next", "show", "--json"]).json();
     assert_eq!(json["title"], "Hand edited");
     assert_eq!(json["exercises"][0]["name"], "Squat");
@@ -590,7 +777,6 @@ fn stdin_is_ignored_outside_mcp() {
     assert_eq!(out.status.code(), Some(0));
 }
 
-
 // ------------------------------------------------------------- exercises add/rm
 
 #[test]
@@ -601,13 +787,19 @@ fn exercises_add_update_and_remove_round_trip() {
     let out = run(
         &vault.root,
         &[
-            "exercises", "add",
-            "--name", "Bulgarian Split Squat",
+            "exercises",
+            "add",
+            "--name",
+            "Bulgarian Split Squat",
             "--force",
-            "--type", "compound",
-            "--primary", "quads,glutes",
-            "--secondary", "hamstrings,core",
-            "--equipment", "dumbbell,bench",
+            "--type",
+            "compound",
+            "--primary",
+            "quads,glutes",
+            "--secondary",
+            "hamstrings,core",
+            "--equipment",
+            "dumbbell,bench",
             "--json",
         ],
     );
@@ -618,48 +810,81 @@ fn exercises_add_update_and_remove_round_trip() {
     assert_eq!(added["exercise"]["id"], "bulgarian-split-squat");
     assert_eq!(added["exercise"]["name"], "Bulgarian Split Squat");
     assert_eq!(added["exercise"]["type"], "compound");
-    assert_eq!(added["exercise"]["primaryMuscles"], json!(["quads", "glutes"]));
-    assert_eq!(added["exercise"]["secondaryMuscles"], json!(["hamstrings", "core"]));
+    assert_eq!(
+        added["exercise"]["primaryMuscles"],
+        json!(["quads", "glutes"])
+    );
+    assert_eq!(
+        added["exercise"]["secondaryMuscles"],
+        json!(["hamstrings", "core"])
+    );
     assert_eq!(added["exercise"]["equipment"], json!(["dumbbell", "bench"]));
     assert_eq!(added["exercise"]["custom"], true);
-    assert!(!vault.root_entries().iter().any(|name| name.ends_with(".tmp")));
+    assert!(
+        !vault
+            .root_entries()
+            .iter()
+            .any(|name| name.ends_with(".tmp"))
+    );
 
     // Duplicate against exercises.json (case + whitespace insensitive) is rejected without --update.
     let dup = run(
         &vault.root,
         &[
-            "exercises", "add",
-            "--name", "  bulgarian   split squat ",
-            "--type", "compound",
-            "--primary", "quads",
+            "exercises",
+            "add",
+            "--name",
+            "  bulgarian   split squat ",
+            "--type",
+            "compound",
+            "--primary",
+            "quads",
         ],
     );
     assert_eq!(dup.code, 1);
-    assert!(dup.stderr.contains("Bulgarian Split Squat"), "{}", dup.stderr);
+    assert!(
+        dup.stderr.contains("Bulgarian Split Squat"),
+        "{}",
+        dup.stderr
+    );
 
     // Duplicate against workout history is also rejected without --update.
     let dup_hist = run(
         &vault.root,
         &[
-            "exercises", "add",
-            "--name", "bench press",
-            "--type", "compound",
-            "--primary", "chest",
+            "exercises",
+            "add",
+            "--name",
+            "bench press",
+            "--type",
+            "compound",
+            "--primary",
+            "chest",
         ],
     );
     assert_eq!(dup_hist.code, 1);
-    assert!(dup_hist.stderr.contains("Bench Press"), "{}", dup_hist.stderr);
+    assert!(
+        dup_hist.stderr.contains("Bench Press"),
+        "{}",
+        dup_hist.stderr
+    );
 
     // --update merges into existing entry and preserves unknown keys (like `aliases`).
     let upd = run(
         &vault.root,
         &[
-            "exercises", "add",
-            "--name", "Lat Pulldown",
-            "--type", "compound",
-            "--primary", "lats,back",
-            "--secondary", "biceps",
-            "--equipment", "cable",
+            "exercises",
+            "add",
+            "--name",
+            "Lat Pulldown",
+            "--type",
+            "compound",
+            "--primary",
+            "lats,back",
+            "--secondary",
+            "biceps",
+            "--equipment",
+            "cable",
             "--update",
             "--force",
             "--json",
@@ -669,7 +894,10 @@ fn exercises_add_update_and_remove_round_trip() {
     let upd_json = upd.json();
     assert_eq!(upd_json["updated"], true);
     assert_eq!(upd_json["exercise"]["aliases"], json!(["Pulldown"]));
-    assert_eq!(upd_json["exercise"]["primaryMuscles"], json!(["lats", "back"]));
+    assert_eq!(
+        upd_json["exercise"]["primaryMuscles"],
+        json!(["lats", "back"])
+    );
 
     // Validation passes on the updated exercises.json.
     let val = run(&vault.root, &["validate", "--json"]);
@@ -678,7 +906,13 @@ fn exercises_add_update_and_remove_round_trip() {
     // Remove by id keeps other entries and their unknown keys intact.
     let rm_by_id = run(
         &vault.root,
-        &["exercises", "rm", "--name", "bulgarian-split-squat", "--json"],
+        &[
+            "exercises",
+            "rm",
+            "--name",
+            "bulgarian-split-squat",
+            "--json",
+        ],
     );
     assert_eq!(rm_by_id.code, 0, "{}", rm_by_id.stderr);
     assert_eq!(rm_by_id.json()["removed"], true);
@@ -812,12 +1046,46 @@ fn validate_warns_about_unregistered_plan_exercises() {
 fn exercises_add_validates_inputs() {
     let vault = TempVault::empty();
     for args in [
-        &["exercises", "add", "--type", "compound", "--primary", "chest"][..],
+        &[
+            "exercises",
+            "add",
+            "--type",
+            "compound",
+            "--primary",
+            "chest",
+        ][..],
         &["exercises", "add", "--name", "Fly", "--primary", "chest"],
         &["exercises", "add", "--name", "Fly", "--type", "isolation"],
-        &["exercises", "add", "--name", "Fly", "--type", "bogus", "--primary", "chest"],
-        &["exercises", "add", "--name", "Fly", "--type", "isolation", "--primary", " , "],
-        &["exercises", "add", "--name", "!!!", "--type", "isolation", "--primary", "chest"],
+        &[
+            "exercises",
+            "add",
+            "--name",
+            "Fly",
+            "--type",
+            "bogus",
+            "--primary",
+            "chest",
+        ],
+        &[
+            "exercises",
+            "add",
+            "--name",
+            "Fly",
+            "--type",
+            "isolation",
+            "--primary",
+            " , ",
+        ],
+        &[
+            "exercises",
+            "add",
+            "--name",
+            "!!!",
+            "--type",
+            "isolation",
+            "--primary",
+            "chest",
+        ],
     ] {
         let out = run(&vault.root, args);
         assert_eq!(out.code, 2, "{args:?}: {}", out.stderr);
@@ -836,7 +1104,12 @@ fn validate_checks_exercises_json_errors() {
     assert_eq!(json["files"][0]["kind"], "exercises");
     let list = run(&vault.root, &["exercises", "--json"]);
     assert_eq!(list.code, 1);
-    assert!(list.json()["error"].as_str().unwrap().contains("not valid JSON"));
+    assert!(
+        list.json()["error"]
+            .as_str()
+            .unwrap()
+            .contains("not valid JSON")
+    );
 
     vault.write(
         "exercises.json",
@@ -877,8 +1150,16 @@ fn legacy_catalog_entries_with_empty_muscles_are_read_and_preserved() {
     let updated = run(
         &vault.root,
         &[
-            "exercises", "add", "--name", "Erg Row", "--type", "cardio",
-            "--primary", "back", "--update", "--json",
+            "exercises",
+            "add",
+            "--name",
+            "Erg Row",
+            "--type",
+            "cardio",
+            "--primary",
+            "back",
+            "--update",
+            "--json",
         ],
     );
     assert_eq!(updated.code, 0, "{}", updated.stdout);
@@ -894,11 +1175,19 @@ fn routine_remove_prefers_exact_slug_and_rejects_ambiguous_titles() {
     let vault = TempVault::empty();
     vault.write("programs/a.md", "# Pull Day\n\n## Exercises\n- Row\n");
     vault.write("programs/b.md", "# Pull Day\n\n## Exercises\n- Curl\n");
-    vault.write("programs/pull-day.md", "# Pull Day\n\n## Exercises\n- Pull-up\n");
+    vault.write(
+        "programs/pull-day.md",
+        "# Pull Day\n\n## Exercises\n- Pull-up\n",
+    );
 
     let ambiguous = run(&vault.root, &["routine", "rm", "Pull Day", "--json"]);
     assert_eq!(ambiguous.code, 2);
-    assert!(ambiguous.json()["error"].as_str().unwrap().contains("exact slug"));
+    assert!(
+        ambiguous.json()["error"]
+            .as_str()
+            .unwrap()
+            .contains("exact slug")
+    );
     assert!(vault.exists("programs/pull-day.md"));
 
     let removed = run(&vault.root, &["routine", "rm", "pull-day", "--json"]);
@@ -918,20 +1207,33 @@ fn routine_list_show_set_and_rm() {
     assert_eq!(listed["count"], 1);
     assert_eq!(listed["routines"][0]["slug"], "push");
     assert_eq!(listed["routines"][0]["title"], "Push Program");
-    assert_eq!(listed["routines"][0]["exercises"], json!(["BENCH PRESS", "Dips"]));
-    assert_eq!(listed["routines"][0]["targets"], json!([{ "muscle": "chest", "percent": 100 }]));
+    assert_eq!(
+        listed["routines"][0]["exercises"],
+        json!(["BENCH PRESS", "Dips"])
+    );
+    assert_eq!(
+        listed["routines"][0]["targets"],
+        json!([{ "muscle": "chest", "percent": 100 }])
+    );
 
     // Create a new routine with targets, normalization, and a new exercise warning.
     let created = run(
         &vault.root,
         &[
-            "routine", "set",
-            "--title", "Upper Body (A)",
-            "--exercise", "bench press",
-            "--exercise", "pulldown",
-            "--exercise", "Face Pull",
-            "--target", "chest:60",
-            "--target", "back:40",
+            "routine",
+            "set",
+            "--title",
+            "Upper Body (A)",
+            "--exercise",
+            "bench press",
+            "--exercise",
+            "pulldown",
+            "--exercise",
+            "Face Pull",
+            "--target",
+            "chest:60",
+            "--target",
+            "back:40",
             "--json",
         ],
     );
@@ -939,7 +1241,10 @@ fn routine_list_show_set_and_rm() {
     let cj = created.json();
     assert_eq!(cj["slug"], "upper-body-a");
     assert_eq!(cj["path"], "programs/upper-body-a.md");
-    assert_eq!(cj["exercises"], json!(["Bench Press", "Lat Pulldown", "Face Pull"]));
+    assert_eq!(
+        cj["exercises"],
+        json!(["Bench Press", "Lat Pulldown", "Face Pull"])
+    );
     assert_eq!(cj["new_exercises"], json!(["Face Pull"]));
     assert_eq!(cj["warnings"].as_array().unwrap().len(), 1);
     let expected_md = "# Upper Body (A)\n\n## Exercises\n- Bench Press\n- Lat Pulldown\n- Face Pull\n\n## Targets\n- chest: 60\n- back: 40\n";
@@ -953,13 +1258,24 @@ fn routine_list_show_set_and_rm() {
     let shown_slug = run(&vault.root, &["routine", "show", "upper-body-a", "--json"]).json();
     assert_eq!(shown_slug["title"], "Upper Body (A)");
     assert_eq!(shown_slug["markdown"], expected_md);
-    let shown_title = run(&vault.root, &["routine", "show", "Upper Body (A)", "--json"]).json();
+    let shown_title = run(
+        &vault.root,
+        &["routine", "show", "Upper Body (A)", "--json"],
+    )
+    .json();
     assert_eq!(shown_title["slug"], "upper-body-a");
 
     // Routine without targets matches RoutineFile.swift format exactly.
     let simple = run(
         &vault.root,
-        &["routine", "set", "--title", "Quick Legs", "--exercise", "Back Squat"],
+        &[
+            "routine",
+            "set",
+            "--title",
+            "Quick Legs",
+            "--exercise",
+            "Back Squat",
+        ],
     );
     assert_eq!(simple.code, 0, "{}", simple.stderr);
     assert_eq!(

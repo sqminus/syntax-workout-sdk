@@ -136,7 +136,11 @@ pub fn identifier(name: &str) -> String {
 }
 
 pub fn row_identifier(row: &Map<String, Value>) -> String {
-    if let Some(id) = row.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    if let Some(id) = row
+        .get("id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
         return id.to_string();
     }
     identifier(row.get("name").and_then(Value::as_str).unwrap_or(""))
@@ -163,7 +167,8 @@ fn opt_string_list(row: &Map<String, Value>, key: &str) -> Option<Vec<String>> {
 /// Reads catalog metadata, allowing legacy rows with incomplete metadata.
 pub fn load_catalog(path: &Path) -> Result<Vec<CatalogExercise>, String> {
     let rows = load_rows(path)?;
-    Ok(rows.iter()
+    Ok(rows
+        .iter()
         .filter_map(|row| {
             let name = row_name(row)?;
             let id = row_identifier(row);
@@ -214,7 +219,9 @@ pub fn load_rows(path: &Path) -> Result<Vec<Map<String, Value>>, String> {
         .enumerate()
         .map(|(index, item)| match item {
             Value::Object(map) => Ok(map),
-            _ => Err(format!("exercises.json entry {index} must be a JSON object")),
+            _ => Err(format!(
+                "exercises.json entry {index} must be a JSON object"
+            )),
         })
         .collect()
 }
@@ -356,7 +363,9 @@ pub fn validate_source(source: &str) -> Vec<Issue> {
         // require at least one primary muscle.
         if let Some(muscles) = map.get("primaryMuscles") {
             if !muscles.as_array().is_some_and(|items| {
-                items.iter().all(|m| m.as_str().is_some_and(|s| !s.trim().is_empty()))
+                items
+                    .iter()
+                    .all(|m| m.as_str().is_some_and(|s| !s.trim().is_empty()))
             }) {
                 errors.push(Issue::new(
                     None,
@@ -369,10 +378,7 @@ pub fn validate_source(source: &str) -> Vec<Issue> {
                 Some(kind) if is_valid_type(kind) => {}
                 _ => errors.push(Issue::new(
                     None,
-                    format!(
-                        "{label}: `type` must be one of {}",
-                        VALID_TYPES.join(", ")
-                    ),
+                    format!("{label}: `type` must be one of {}", VALID_TYPES.join(", ")),
                 )),
             }
         }
@@ -451,11 +457,17 @@ mod tests {
 
     #[test]
     fn validate_catches_invalid_entries() {
-        assert!(validate_source(r#"[{"name":"Row","type":"compound","primaryMuscles":["back"]}]"#).is_empty());
+        assert!(
+            validate_source(r#"[{"name":"Row","type":"compound","primaryMuscles":["back"]}]"#)
+                .is_empty()
+        );
         assert!(!validate_source("not json").is_empty());
         assert!(!validate_source("{}").is_empty());
         assert!(!validate_source(r#"[{"name":"","primaryMuscles":["back"]}]"#).is_empty());
         assert!(!validate_source(r#"[{"name":"Row","primaryMuscles":[" "]}]"#).is_empty());
-        assert!(!validate_source(r#"[{"name":"Row","type":"bogus","primaryMuscles":["back"]}]"#).is_empty());
+        assert!(
+            !validate_source(r#"[{"name":"Row","type":"bogus","primaryMuscles":["back"]}]"#)
+                .is_empty()
+        );
     }
 }

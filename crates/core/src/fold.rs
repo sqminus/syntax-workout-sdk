@@ -11,25 +11,29 @@ pub trait Fold {
 }
 
 pub fn fold_node<F: Fold + ?Sized>(f: &mut F, mut node: Node) -> Node {
-    node.children = node.children
+    node.children = node
+        .children
         .into_iter()
         .map(|child| f.fold_node(child))
         .collect();
 
     node.payload = match node.payload {
-        crate::node::NodePayload::Leaf { measures, intensity } => {
-            crate::node::NodePayload::Leaf {
-                measures: measures.into_iter().map(|m| f.fold_measure(m)).collect(),
-                intensity,
-            }
-        }
-        crate::node::NodePayload::Exercise { measures, intensity, rest_seconds } => {
-            crate::node::NodePayload::Exercise {
-                measures: measures.into_iter().map(|m| f.fold_measure(m)).collect(),
-                intensity,
-                rest_seconds,
-            }
-        }
+        crate::node::NodePayload::Leaf {
+            measures,
+            intensity,
+        } => crate::node::NodePayload::Leaf {
+            measures: measures.into_iter().map(|m| f.fold_measure(m)).collect(),
+            intensity,
+        },
+        crate::node::NodePayload::Exercise {
+            measures,
+            intensity,
+            rest_seconds,
+        } => crate::node::NodePayload::Exercise {
+            measures: measures.into_iter().map(|m| f.fold_measure(m)).collect(),
+            intensity,
+            rest_seconds,
+        },
         other => other,
     };
 
@@ -48,9 +52,13 @@ mod tests {
     impl Fold for KgToLbs {
         fn fold_measure(&mut self, measure: Measure) -> Measure {
             match measure {
-                Measure::Weight { amount, unit: WeightUnit::Kg } => {
-                    Measure::Weight { amount: amount * 2.20462, unit: WeightUnit::Lbs }
-                }
+                Measure::Weight {
+                    amount,
+                    unit: WeightUnit::Kg,
+                } => Measure::Weight {
+                    amount: amount * 2.20462,
+                    unit: WeightUnit::Lbs,
+                },
                 other => other,
             }
         }
@@ -65,7 +73,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: 100.0, unit: WeightUnit::Kg },
+                    Measure::Weight {
+                        amount: 100.0,
+                        unit: WeightUnit::Kg,
+                    },
                     Measure::Reps(5),
                 ],
                 intensity: None,

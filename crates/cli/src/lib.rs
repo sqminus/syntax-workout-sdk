@@ -91,7 +91,10 @@ pub fn run(
     let vault = resolve_vault(args.value("vault"), env_vault);
 
     if args.positionals[0] == "mcp" {
-        if let Err(message) = args.allow("mcp", &[], &[]).and_then(|()| no_extra(&args, 1)) {
+        if let Err(message) = args
+            .allow("mcp", &[], &[])
+            .and_then(|()| no_extra(&args, 1))
+        {
             let _ = writeln!(stderr, "syntax: {message}");
             return 2;
         }
@@ -155,7 +158,8 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             commands::summary(vault, args.number("days").map_err(input)?)
         }
         "history" => {
-            args.allow(command, &["exercise", "limit"], &[]).map_err(input)?;
+            args.allow(command, &["exercise", "limit"], &[])
+                .map_err(input)?;
             no_extra(args, 1).map_err(input)?;
             commands::history(
                 vault,
@@ -235,10 +239,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             Some("show") => {
                 args.allow("routine show", &[], &[]).map_err(input)?;
                 no_extra(args, 3).map_err(input)?;
-                let name = args
-                    .positionals
-                    .get(2)
-                    .ok_or_else(|| CommandError::input("`routine show` requires a routine name or slug"))?;
+                let name = args.positionals.get(2).ok_or_else(|| {
+                    CommandError::input("`routine show` requires a routine name or slug")
+                })?;
                 commands::routine_show(vault, name)
             }
             Some("set") => {
@@ -260,10 +263,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             Some("rm") => {
                 args.allow("routine rm", &[], &[]).map_err(input)?;
                 no_extra(args, 3).map_err(input)?;
-                let name = args
-                    .positionals
-                    .get(2)
-                    .ok_or_else(|| CommandError::input("`routine rm` requires a routine name or slug"))?;
+                let name = args.positionals.get(2).ok_or_else(|| {
+                    CommandError::input("`routine rm` requires a routine name or slug")
+                })?;
                 commands::routine_rm(vault, name)
             }
             Some(other) => Err(input(format!(
@@ -312,7 +314,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                 Some(other) => Err(input(format!(
                     "unknown `next` subcommand `{other}` (show, set, clear)"
                 ))),
-                None => Err(CommandError::input("`next` needs a subcommand: show, set, clear")),
+                None => Err(CommandError::input(
+                    "`next` needs a subcommand: show, set, clear",
+                )),
             }
         }
         "coach" => match args.positionals.get(1).map(String::as_str) {
@@ -321,7 +325,9 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                 no_extra(args, 2).map_err(input)?;
                 commands::coach_show(vault)
             }
-            Some(other) => Err(input(format!("unknown `coach` subcommand `{other}` (show)"))),
+            Some(other) => Err(input(format!(
+                "unknown `coach` subcommand `{other}` (show)"
+            ))),
             None => Err(CommandError::input("`coach` needs a subcommand: show")),
         },
         other => Err(input(format!("unknown command `{other}`"))),

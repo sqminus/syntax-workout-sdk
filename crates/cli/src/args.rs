@@ -139,8 +139,16 @@ mod tests {
     #[test]
     fn parses_mixed_forms() {
         let args = Args::parse([
-            "next", "set", "--title", "Legs", "--exercise=Squat | 5x5", "--json", "--exercise",
-            "Lunge", "--vault", "/tmp/v",
+            "next",
+            "set",
+            "--title",
+            "Legs",
+            "--exercise=Squat | 5x5",
+            "--json",
+            "--exercise",
+            "Lunge",
+            "--vault",
+            "/tmp/v",
         ])
         .unwrap();
         assert_eq!(args.positionals, ["next", "set"]);

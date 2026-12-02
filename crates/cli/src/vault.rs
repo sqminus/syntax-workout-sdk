@@ -240,7 +240,11 @@ pub fn workout_from_source(path: String, file: &Path, source: &str) -> WorkoutRe
         .filter(|title| !title.is_empty())
         .unwrap_or_else(|| {
             file.file_name()
-                .map(|name| name.to_string_lossy().trim_end_matches(".workout.md").to_string())
+                .map(|name| {
+                    name.to_string_lossy()
+                        .trim_end_matches(".workout.md")
+                        .to_string()
+                })
                 .unwrap_or_default()
         });
     let exercises = doc
@@ -254,10 +258,7 @@ pub fn workout_from_source(path: String, file: &Path, source: &str) -> WorkoutRe
                 .map(|set| {
                     let (weight_kg, reps, bodyweight) = match set.parsed.body {
                         SetBody::Load {
-                            weight,
-                            unit,
-                            reps,
-                            ..
+                            weight, unit, reps, ..
                         } => match unit {
                             SetUnit::Kg => (weight, Some(reps), false),
                             SetUnit::Lbs => (weight.map(|w| w * LBS_TO_KG), Some(reps), false),
@@ -403,7 +404,10 @@ impl ExerciseIndex {
             for exercise in &program.plan.exercises {
                 let key = index.key_for(&exercise.name);
                 let entry = index.entries.entry(key).or_default();
-                entry.spellings.entry(exercise.name.clone()).or_insert((0, None));
+                entry
+                    .spellings
+                    .entry(exercise.name.clone())
+                    .or_insert((0, None));
                 if !entry.programs.contains(&program.path) {
                     entry.programs.push(program.path.clone());
                 }
@@ -457,9 +461,7 @@ impl ExerciseIndex {
         let words: Vec<&str> = query.split(' ').filter(|word| word.len() > 2).collect();
         self.entries
             .iter()
-            .filter(|(key, _)| {
-                key.contains(&query) || words.iter().any(|word| key.contains(word))
-            })
+            .filter(|(key, _)| key.contains(&query) || words.iter().any(|word| key.contains(word)))
             .map(|(_, entry)| entry.canonical.clone())
             .take(5)
             .collect()
@@ -492,7 +494,10 @@ mod tests {
 
     #[test]
     fn date_falls_back_to_file_name_and_title_to_stem() {
-        let w = workout("workouts/2026-06-04_0900.workout.md", "## Squat\n- 100 × 5\n");
+        let w = workout(
+            "workouts/2026-06-04_0900.workout.md",
+            "## Squat\n- 100 × 5\n",
+        );
         assert_eq!(w.date.as_deref(), Some("2026-06-04"));
         assert_eq!(w.title, "2026-06-04_0900");
         let w = workout("workouts/quick.workout.md", "# Quick\n");
@@ -509,7 +514,10 @@ mod tests {
     fn index_dedupes_case_and_whitespace_and_prefers_common_spelling() {
         let ws = vec![
             workout("a", "# 2026-01-01 A\n\n## bench press\n- 60 × 5\n"),
-            workout("b", "# 2026-01-02 B\n\n## Bench Press\n- 60 × 5\n\n## Bench  Press\n- 60 × 5\n"),
+            workout(
+                "b",
+                "# 2026-01-02 B\n\n## Bench Press\n- 60 × 5\n\n## Bench  Press\n- 60 × 5\n",
+            ),
             workout("c", "# 2026-01-03 C\n\n## Bench Press\n- 60 × 5\n"),
         ];
         let index = ExerciseIndex::build(&ws, &[], HashMap::new());
@@ -525,9 +533,15 @@ mod tests {
         let mut aliases = HashMap::new();
         aliases.insert("example seated row".into(), "Example Cable Row".into());
         aliases.insert("example cable row".into(), "Example Cable Row".into());
-        let ws = vec![workout("a", "# 2026-01-01 A\n\n## example seated row\n- 30 × 10\n")];
+        let ws = vec![workout(
+            "a",
+            "# 2026-01-01 A\n\n## example seated row\n- 30 × 10\n",
+        )];
         let index = ExerciseIndex::build(&ws, &[], aliases);
-        assert_eq!(index.canonical("Example Seated Row").as_deref(), Some("Example Cable Row"));
+        assert_eq!(
+            index.canonical("Example Seated Row").as_deref(),
+            Some("Example Cable Row")
+        );
         assert!(index.get("example cable row").unwrap().custom);
     }
 }

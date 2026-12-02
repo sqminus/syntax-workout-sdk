@@ -102,7 +102,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: 80.0, unit: WeightUnit::Kg },
+                    Measure::Weight {
+                        amount: 80.0,
+                        unit: WeightUnit::Kg,
+                    },
                     Measure::Reps(8),
                 ],
                 intensity: Some(Intensity::RPE(8.0)),
@@ -124,7 +127,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: 100.0, unit: WeightUnit::Kg },
+                    Measure::Weight {
+                        amount: 100.0,
+                        unit: WeightUnit::Kg,
+                    },
                     Measure::Reps(5),
                 ],
                 intensity: None,
@@ -139,7 +145,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: 100.0, unit: WeightUnit::Kg },
+                    Measure::Weight {
+                        amount: 100.0,
+                        unit: WeightUnit::Kg,
+                    },
                     Measure::Reps(5),
                 ],
                 intensity: None,

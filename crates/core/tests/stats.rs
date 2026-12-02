@@ -1,9 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
-use syntax_workout_core::{Visit, Workout};
 use syntax_workout_core::stats::{
-    self, compute_tree_stats, SetCounter, VolumeCalculator, RepCounter, ExerciseVolumeCalculator,
+    self, ExerciseVolumeCalculator, RepCounter, SetCounter, VolumeCalculator, compute_tree_stats,
 };
+use syntax_workout_core::{Visit, Workout};
 
 fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

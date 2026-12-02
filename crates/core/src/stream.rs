@@ -160,9 +160,17 @@ mod tests {
         let stream = Stream {
             metric: StreamMetric::Position,
             data: StreamData::Position(vec![
-                Some(Position { lat: 51.5074, lng: -0.1278, altitude: Some(45.0) }),
+                Some(Position {
+                    lat: 51.5074,
+                    lng: -0.1278,
+                    altitude: Some(45.0),
+                }),
                 None, // GPS signal loss
-                Some(Position { lat: 51.5075, lng: -0.1277, altitude: None }),
+                Some(Position {
+                    lat: 51.5075,
+                    lng: -0.1277,
+                    altitude: None,
+                }),
             ]),
         };
         let json = serde_json::to_string_pretty(&stream).unwrap();
@@ -186,10 +194,26 @@ mod tests {
                 Stream {
                     metric: StreamMetric::Position,
                     data: StreamData::Position(vec![
-                        Some(Position { lat: 51.5, lng: -0.1, altitude: Some(45.0) }),
-                        Some(Position { lat: 51.5, lng: -0.1, altitude: Some(46.0) }),
-                        Some(Position { lat: 51.5, lng: -0.1, altitude: Some(48.0) }),
-                        Some(Position { lat: 51.5, lng: -0.1, altitude: Some(52.0) }),
+                        Some(Position {
+                            lat: 51.5,
+                            lng: -0.1,
+                            altitude: Some(45.0),
+                        }),
+                        Some(Position {
+                            lat: 51.5,
+                            lng: -0.1,
+                            altitude: Some(46.0),
+                        }),
+                        Some(Position {
+                            lat: 51.5,
+                            lng: -0.1,
+                            altitude: Some(48.0),
+                        }),
+                        Some(Position {
+                            lat: 51.5,
+                            lng: -0.1,
+                            altitude: Some(52.0),
+                        }),
                     ]),
                 },
             ],
@@ -211,9 +235,17 @@ mod tests {
                 Stream {
                     metric: StreamMetric::Position,
                     data: StreamData::Position(vec![
-                        Some(Position { lat: 51.5, lng: -0.1, altitude: None }),
+                        Some(Position {
+                            lat: 51.5,
+                            lng: -0.1,
+                            altitude: None,
+                        }),
                         None,
-                        Some(Position { lat: 51.5, lng: -0.1, altitude: None }),
+                        Some(Position {
+                            lat: 51.5,
+                            lng: -0.1,
+                            altitude: None,
+                        }),
                     ]),
                 },
             ],
@@ -225,12 +257,10 @@ mod tests {
     fn streams_validate_invalid_scalar() {
         let streams = Streams {
             timestamps: vec![0.0, 5.0, 10.0],
-            channels: vec![
-                Stream {
-                    metric: StreamMetric::HeartRate,
-                    data: StreamData::Scalar(vec![85.0, 125.0]), // wrong length
-                },
-            ],
+            channels: vec![Stream {
+                metric: StreamMetric::HeartRate,
+                data: StreamData::Scalar(vec![85.0, 125.0]), // wrong length
+            }],
         };
         let err = streams.validate().unwrap_err();
         assert!(err.message.contains("2 samples"));
@@ -241,17 +271,19 @@ mod tests {
     fn streams_validate_invalid_position() {
         let streams = Streams {
             timestamps: vec![0.0, 5.0, 10.0],
-            channels: vec![
-                Stream {
-                    metric: StreamMetric::Position,
-                    data: StreamData::Position(vec![
-                        Some(Position { lat: 51.5, lng: -0.1, altitude: None }),
-                        None,
-                        None,
-                        None, // extra entry
-                    ]),
-                },
-            ],
+            channels: vec![Stream {
+                metric: StreamMetric::Position,
+                data: StreamData::Position(vec![
+                    Some(Position {
+                        lat: 51.5,
+                        lng: -0.1,
+                        altitude: None,
+                    }),
+                    None,
+                    None,
+                    None, // extra entry
+                ]),
+            }],
         };
         let err = streams.validate().unwrap_err();
         assert!(err.message.contains("4 samples"));

@@ -109,7 +109,9 @@ impl Report {
                             "{}:{line}: {level}: {}\n",
                             file.path, issue.message
                         )),
-                        None => out.push_str(&format!("{}: {level}: {}\n", file.path, issue.message)),
+                        None => {
+                            out.push_str(&format!("{}: {level}: {}\n", file.path, issue.message))
+                        }
                     }
                 }
             }
@@ -136,11 +138,7 @@ pub fn classify(path: &Path) -> Option<FileKind> {
     if name == "exercises.json" {
         return Some(FileKind::Exercises);
     }
-    if name.ends_with(".md")
-        && path
-            .components()
-            .any(|part| part.as_os_str() == "programs")
-    {
+    if name.ends_with(".md") && path.components().any(|part| part.as_os_str() == "programs") {
         return Some(FileKind::Program);
     }
     None
@@ -255,7 +253,9 @@ fn validate_file_with_catalog(
         Ok(bytes) => match String::from_utf8(bytes) {
             Ok(source) => source,
             Err(_) => {
-                report.errors.push(Issue::new(None, "file is not valid UTF-8"));
+                report
+                    .errors
+                    .push(Issue::new(None, "file is not valid UTF-8"));
                 return report;
             }
         },
@@ -297,9 +297,10 @@ fn validate_file_with_catalog(
                     diagnostic.construct,
                     Unpreserved::UnclosedFence | Unpreserved::MixedNewlines
                 ) {
-                    report
-                        .errors
-                        .push(Issue::new(Some(diagnostic.line), diagnostic.message.clone()));
+                    report.errors.push(Issue::new(
+                        Some(diagnostic.line),
+                        diagnostic.message.clone(),
+                    ));
                 }
             }
         }
@@ -309,7 +310,9 @@ fn validate_file_with_catalog(
 
 fn check_workout(path: &Path, source: &str, report: &mut FileReport) {
     if source.trim().is_empty() {
-        report.errors.push(Issue::new(None, "workout file is empty"));
+        report
+            .errors
+            .push(Issue::new(None, "workout file is empty"));
         return;
     }
     let doc = MarkdownDocument::parse(source);
@@ -321,9 +324,10 @@ fn check_workout(path: &Path, source: &str, report: &mut FileReport) {
             if let Some(date) = &heading.date
                 && parse_date(date).is_none()
             {
-                report
-                    .errors
-                    .push(Issue::new(Some(1), format!("heading date `{date}` is not a real date")));
+                report.errors.push(Issue::new(
+                    Some(1),
+                    format!("heading date `{date}` is not a real date"),
+                ));
             }
         }
     }
@@ -347,7 +351,9 @@ fn check_workout(path: &Path, source: &str, report: &mut FileReport) {
     }
     let exercises = doc.exercises();
     if exercises.is_empty() && doc.heading().is_some() {
-        report.warnings.push(Issue::new(None, "workout has no exercises"));
+        report
+            .warnings
+            .push(Issue::new(None, "workout has no exercises"));
     }
     for exercise in &exercises {
         for set in &exercise.sets {
@@ -385,7 +391,8 @@ mod tests {
 
     #[test]
     fn clean_workout_has_no_findings() {
-        let report = check("# 2026-06-01 A\n\n## Bench\n- 60kg × 5\n\n```streams:heartrate\n0,1\n```\n");
+        let report =
+            check("# 2026-06-01 A\n\n## Bench\n- 60kg × 5\n\n```streams:heartrate\n0,1\n```\n");
         assert!(report.errors.is_empty(), "{:?}", report.errors);
         assert!(report.warnings.is_empty(), "{:?}", report.warnings);
     }
@@ -395,9 +402,21 @@ mod tests {
         assert!(!check("").errors.is_empty());
         assert!(!check("  \n").errors.is_empty());
         assert!(!check("## Bench\n- 60 × 5\n").errors.is_empty());
-        assert!(!check("# 2026-02-30 A\n\n## Bench\n- 60 × 5\n").errors.is_empty());
-        assert!(!check("# 2026-06-01 A\n\n## B\n- 60 × 5 @RPE12\n").errors.is_empty());
-        assert!(!check("# 2026-06-01 A\n\n## B\n- 60 × 5\n```laps\n").errors.is_empty());
+        assert!(
+            !check("# 2026-02-30 A\n\n## Bench\n- 60 × 5\n")
+                .errors
+                .is_empty()
+        );
+        assert!(
+            !check("# 2026-06-01 A\n\n## B\n- 60 × 5 @RPE12\n")
+                .errors
+                .is_empty()
+        );
+        assert!(
+            !check("# 2026-06-01 A\n\n## B\n- 60 × 5\n```laps\n")
+                .errors
+                .is_empty()
+        );
     }
 
     #[test]
@@ -410,10 +429,19 @@ mod tests {
 
     #[test]
     fn classification() {
-        assert_eq!(classify(Path::new("workouts/a.workout.md")), Some(FileKind::Workout));
+        assert_eq!(
+            classify(Path::new("workouts/a.workout.md")),
+            Some(FileKind::Workout)
+        );
         assert_eq!(classify(Path::new("next.md")), Some(FileKind::Next));
-        assert_eq!(classify(Path::new("programs/p.md")), Some(FileKind::Program));
-        assert_eq!(classify(Path::new("exercises.json")), Some(FileKind::Exercises));
+        assert_eq!(
+            classify(Path::new("programs/p.md")),
+            Some(FileKind::Program)
+        );
+        assert_eq!(
+            classify(Path::new("exercises.json")),
+            Some(FileKind::Exercises)
+        );
         assert_eq!(classify(Path::new("coach.md")), None);
         assert_eq!(classify(Path::new("README.md")), None);
     }

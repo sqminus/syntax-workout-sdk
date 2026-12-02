@@ -90,14 +90,22 @@ impl Server {
                 (!responses.is_empty()).then_some(Value::Array(responses))
             }
             Ok(message) => self.handle(message),
-            Err(err) => Some(error(Value::Null, PARSE_ERROR, format!("parse error: {err}"))),
+            Err(err) => Some(error(
+                Value::Null,
+                PARSE_ERROR,
+                format!("parse error: {err}"),
+            )),
         }
     }
 
     /// Handles one JSON-RPC message.
     pub fn handle(&mut self, message: Value) -> Option<Value> {
         let Value::Object(object) = message else {
-            return Some(error(Value::Null, INVALID_REQUEST, "request must be an object"));
+            return Some(error(
+                Value::Null,
+                INVALID_REQUEST,
+                "request must be an object",
+            ));
         };
         let id = match object.get("id") {
             None => None,
@@ -146,7 +154,11 @@ impl Server {
         })
     }
 
-    fn dispatch(&mut self, method: &str, params: &Value) -> Result<Value, (i64, String, Option<Value>)> {
+    fn dispatch(
+        &mut self,
+        method: &str,
+        params: &Value,
+    ) -> Result<Value, (i64, String, Option<Value>)> {
         match method {
             "initialize" => {
                 let requested = params.get("protocolVersion").and_then(Value::as_str);
@@ -161,8 +173,8 @@ impl Server {
                     },
                     "serverInfo": { "name": "syntax", "version": crate::VERSION },
                     "instructions": "Tools read a Syntax workout vault (workouts/*.workout.md, programs/, next.md, coach.md). \
-Weights are kilograms; e1RM is Epley w*(1+r/30); warmup sets are excluded. \
-Use syntax_next_set to plan the next session; exercise names are matched case-insensitively against vault history.",
+                Weights are kilograms; e1RM is Epley w*(1+r/30); warmup sets are excluded. \
+                Use syntax_next_set to plan the next session; exercise names are matched case-insensitively against vault history.",
                 }))
             }
             "ping" => Ok(json!({})),
@@ -172,10 +184,11 @@ Use syntax_next_set to plan the next session; exercise names are matched case-in
             }
             "tools/list" => Ok(json!({ "tools": tool_definitions() })),
             "tools/call" => {
-                let name = params
-                    .get("name")
-                    .and_then(Value::as_str)
-                    .ok_or((INVALID_PARAMS, "tools/call requires params.name".to_string(), None))?;
+                let name = params.get("name").and_then(Value::as_str).ok_or((
+                    INVALID_PARAMS,
+                    "tools/call requires params.name".to_string(),
+                    None,
+                ))?;
                 let arguments = match params.get("arguments") {
                     None | Some(Value::Null) => Map::new(),
                     Some(Value::Object(map)) => map.clone(),
@@ -195,10 +208,11 @@ Use syntax_next_set to plan the next session; exercise names are matched case-in
             "resources/list" => Ok(json!({ "resources": resource_definitions() })),
             "resources/templates/list" => Ok(json!({ "resourceTemplates": [] })),
             "resources/read" => {
-                let uri = params
-                    .get("uri")
-                    .and_then(Value::as_str)
-                    .ok_or((INVALID_PARAMS, "resources/read requires params.uri".to_string(), None))?;
+                let uri = params.get("uri").and_then(Value::as_str).ok_or((
+                    INVALID_PARAMS,
+                    "resources/read requires params.uri".to_string(),
+                    None,
+                ))?;
                 read_resource(&self.vault, uri)
             }
             other => Err((METHOD_NOT_FOUND, format!("method not found: {other}"), None)),
@@ -260,7 +274,11 @@ fn read_resource(vault: &Vault, uri: &str) -> Result<Value, (i64, String, Option
                 }
             }
             Err(err) => {
-                return Err((-32603, format!("{name}: {err}"), Some(json!({ "uri": uri }))));
+                return Err((
+                    -32603,
+                    format!("{name}: {err}"),
+                    Some(json!({ "uri": uri })),
+                ));
             }
         }
     }
@@ -296,7 +314,8 @@ fn schema(properties: Value, required: &[&str]) -> Value {
 }
 
 pub fn tool_definitions() -> Vec<Value> {
-    let exercise_name = json!({ "type": "string", "description": "Exercise name, matched case-insensitively." });
+    let exercise_name =
+        json!({ "type": "string", "description": "Exercise name, matched case-insensitively." });
     vec![
         json!({
             "name": "syntax_summary",
@@ -578,8 +597,8 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args) -> Option<CommandResult>
         match name {
             "syntax_summary" => {
                 check_keys(args, &["days"])?;
-                let days = opt_uint(args, "days")?
-                    .map(|days| u32::try_from(days).unwrap_or(u32::MAX));
+                let days =
+                    opt_uint(args, "days")?.map(|days| u32::try_from(days).unwrap_or(u32::MAX));
                 commands::summary(vault, days)
             }
             "syntax_history" => {

@@ -356,7 +356,11 @@ pub fn pr(vault: &Vault, exercise: Option<&str>) -> CommandResult {
                 if weight <= 0.0 || reps == 0 {
                     continue;
                 }
-                if record.best_weight.as_ref().is_none_or(|best| weight > best.0) {
+                if record
+                    .best_weight
+                    .as_ref()
+                    .is_none_or(|best| weight > best.0)
+                {
                     record.best_weight = Some((weight, reps, date.clone(), path.clone()));
                 }
                 let e1rm = crate::vault::epley(weight, reps);
@@ -364,7 +368,11 @@ pub fn pr(vault: &Vault, exercise: Option<&str>) -> CommandResult {
                     record.best_e1rm = Some((e1rm, weight, reps, date.clone(), path.clone()));
                 }
                 let volume = weight * f64::from(reps);
-                if record.best_volume.as_ref().is_none_or(|best| volume > best.0) {
+                if record
+                    .best_volume
+                    .as_ref()
+                    .is_none_or(|best| volume > best.0)
+                {
                     record.best_volume = Some((volume, weight, reps, date.clone(), path));
                 }
             }
@@ -373,7 +381,13 @@ pub fn pr(vault: &Vault, exercise: Option<&str>) -> CommandResult {
     let mut items = Vec::new();
     let mut text = String::new();
     let opt_date = |date: &String| (!date.is_empty()).then(|| date.clone());
-    let shown = |date: &String| if date.is_empty() { "undated".to_string() } else { date.clone() };
+    let shown = |date: &String| {
+        if date.is_empty() {
+            "undated".to_string()
+        } else {
+            date.clone()
+        }
+    };
     for record in records.values() {
         if record.best_weight.is_none() && record.best_reps.is_none() {
             continue;
@@ -398,10 +412,22 @@ pub fn pr(vault: &Vault, exercise: Option<&str>) -> CommandResult {
             let _ = writeln!(text, "  best weight: {} kg × {r}  ({})", num(*w), shown(d));
         }
         if let Some((e, w, r, d, _)) = &record.best_e1rm {
-            let _ = writeln!(text, "  best e1RM:   {} kg  ({} kg × {r}, {})", num(*e), num(*w), shown(d));
+            let _ = writeln!(
+                text,
+                "  best e1RM:   {} kg  ({} kg × {r}, {})",
+                num(*e),
+                num(*w),
+                shown(d)
+            );
         }
         if let Some((v, w, r, d, _)) = &record.best_volume {
-            let _ = writeln!(text, "  best volume: {} kg  ({} kg × {r}, {})", num(*v), num(*w), shown(d));
+            let _ = writeln!(
+                text,
+                "  best volume: {} kg  ({} kg × {r}, {})",
+                num(*v),
+                num(*w),
+                shown(d)
+            );
         }
         if let Some((r, d, _)) = &record.best_reps {
             let _ = writeln!(text, "  best reps:   {r} (unweighted, {})", shown(d));
@@ -503,7 +529,11 @@ fn clean_tokens(field: &str, values: &[String]) -> Result<Vec<String>, CommandEr
             return Err(CommandError::input(format!("{field} must be single-line")));
         }
         let token = collapse_ws(raw);
-        if !token.is_empty() && !out.iter().any(|existing: &String| existing.eq_ignore_ascii_case(&token)) {
+        if !token.is_empty()
+            && !out
+                .iter()
+                .any(|existing: &String| existing.eq_ignore_ascii_case(&token))
+        {
             out.push(token);
         }
     }
@@ -530,7 +560,9 @@ pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
     }
     let primary_muscles = clean_tokens("primary", &request.primary_muscles)?;
     if primary_muscles.is_empty() {
-        return Err(CommandError::input("at least one primary muscle is required"));
+        return Err(CommandError::input(
+            "at least one primary muscle is required",
+        ));
     }
     let secondary_muscles = clean_tokens("secondary", &request.secondary_muscles)?;
     let equipment = clean_tokens("equipment", &request.equipment)?;
@@ -663,14 +695,19 @@ pub fn exercises_rm(vault: &Vault, name: &str) -> CommandResult {
             "id": removed_id,
             "name": removed_name,
         }),
-        format!("Removed {removed_name} ({removed_id}) from {}\n", path.display()),
+        format!(
+            "Removed {removed_name} ({removed_id}) from {}\n",
+            path.display()
+        ),
     ))
 }
 
 // ---------------------------------------------------------------- validate
 
 pub fn validate(vault: &Vault, path: Option<&Path>, strict: bool) -> CommandResult {
-    let target = path.map(Path::to_path_buf).unwrap_or_else(|| vault.root.clone());
+    let target = path
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| vault.root.clone());
     if !target.exists() {
         return Err(CommandError::runtime(format!(
             "{}: no such file or directory",
@@ -728,7 +765,9 @@ pub struct NextSet {
 
 fn single_line(field: &str, value: &str) -> Result<String, CommandError> {
     if value.contains(['\n', '\r']) {
-        return Err(CommandError::input(format!("{field} must be a single line")));
+        return Err(CommandError::input(format!(
+            "{field} must be a single line"
+        )));
     }
     Ok(collapse_ws(value))
 }
@@ -896,7 +935,12 @@ fn load_routines(vault: &Vault) -> Result<Vec<LoadedRoutine>, CommandError> {
     let entries = match fs::read_dir(&dir) {
         Ok(entries) => entries,
         Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(err) => return Err(CommandError::runtime(format!("read {}: {err}", dir.display()))),
+        Err(err) => {
+            return Err(CommandError::runtime(format!(
+                "read {}: {err}",
+                dir.display()
+            )));
+        }
     };
     let mut paths: Vec<PathBuf> = entries
         .filter_map(Result::ok)
@@ -936,7 +980,9 @@ fn load_routines(vault: &Vault) -> Result<Vec<LoadedRoutine>, CommandError> {
 fn find_routine(vault: &Vault, query: &str) -> Result<Option<LoadedRoutine>, CommandError> {
     let trimmed = query.trim();
     if trimmed.is_empty() {
-        return Err(CommandError::input("routine name or slug must not be empty"));
+        return Err(CommandError::input(
+            "routine name or slug must not be empty",
+        ));
     }
     let query_slug = routine::slug(trimmed);
     let query_key = exercise_key(trimmed);
@@ -964,7 +1010,10 @@ fn find_routine(vault: &Vault, query: &str) -> Result<Option<LoadedRoutine>, Com
     let Some((rank, routine)) = matches.next() else {
         return Ok(None);
     };
-    if matches.next().is_some_and(|(other_rank, _)| other_rank == rank) {
+    if matches
+        .next()
+        .is_some_and(|(other_rank, _)| other_rank == rank)
+    {
         return Err(CommandError::input(format!(
             "more than one routine matches `{trimmed}`; use its exact slug"
         )));

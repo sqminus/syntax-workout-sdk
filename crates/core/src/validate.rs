@@ -26,14 +26,14 @@ impl Visit for Validator {
         let kind_payload_ok = matches!(
             (&node.kind, &node.payload),
             (NodeKind::Set, NodePayload::Leaf { .. })
-            | (NodeKind::Exercise, NodePayload::Exercise { .. })
-            | (NodeKind::Block, NodePayload::Block { .. })
-            | (NodeKind::Session, NodePayload::Temporal { .. })
-            | (NodeKind::Day, NodePayload::Temporal { .. })
-            | (NodeKind::Week, NodePayload::Temporal { .. })
-            | (NodeKind::Phase, NodePayload::Temporal { .. })
-            | (NodeKind::Program, NodePayload::Temporal { .. })
-            | (NodeKind::Custom(_), NodePayload::Custom { .. })
+                | (NodeKind::Exercise, NodePayload::Exercise { .. })
+                | (NodeKind::Block, NodePayload::Block { .. })
+                | (NodeKind::Session, NodePayload::Temporal { .. })
+                | (NodeKind::Day, NodePayload::Temporal { .. })
+                | (NodeKind::Week, NodePayload::Temporal { .. })
+                | (NodeKind::Phase, NodePayload::Temporal { .. })
+                | (NodeKind::Program, NodePayload::Temporal { .. })
+                | (NodeKind::Custom(_), NodePayload::Custom { .. })
         );
 
         if !kind_payload_ok {
@@ -66,7 +66,8 @@ impl Visit for Validator {
                 if matches!(child.kind, NodeKind::Set) {
                     self.errors.push(ValidationError {
                         node_id: child.id.0.clone(),
-                        message: "Set should not be a direct child of Block (wrap in Exercise)".into(),
+                        message: "Set should not be a direct child of Block (wrap in Exercise)"
+                            .into(),
                     });
                 }
             }
@@ -97,26 +98,43 @@ mod tests {
 
     fn leaf(id: &str, measures: Vec<Measure>) -> Node {
         Node {
-            id: NodeId::from_string(id), kind: NodeKind::Set, name: None, children: vec![],
-            payload: NodePayload::Leaf { measures, intensity: None },
+            id: NodeId::from_string(id),
+            kind: NodeKind::Set,
+            name: None,
+            children: vec![],
+            payload: NodePayload::Leaf {
+                measures,
+                intensity: None,
+            },
             metadata: BTreeMap::new(),
         }
     }
 
     fn exercise(id: &str, name: &str, children: Vec<Node>) -> Node {
         Node {
-            id: NodeId::from_string(id), kind: NodeKind::Exercise, name: Some(name.into()),
+            id: NodeId::from_string(id),
+            kind: NodeKind::Exercise,
+            name: Some(name.into()),
             children,
-            payload: NodePayload::Exercise { measures: vec![], intensity: None, rest_seconds: None },
+            payload: NodePayload::Exercise {
+                measures: vec![],
+                intensity: None,
+                rest_seconds: None,
+            },
             metadata: BTreeMap::new(),
         }
     }
 
     fn block(id: &str, mode: ExecutionMode, children: Vec<Node>) -> Node {
         Node {
-            id: NodeId::from_string(id), kind: NodeKind::Block, name: None,
+            id: NodeId::from_string(id),
+            kind: NodeKind::Block,
+            name: None,
             children,
-            payload: NodePayload::Block { execution_mode: mode, rest_seconds: None },
+            payload: NodePayload::Block {
+                execution_mode: mode,
+                rest_seconds: None,
+            },
             metadata: BTreeMap::new(),
         }
     }
@@ -158,8 +176,14 @@ mod tests {
     #[test]
     fn mismatched_kind_payload_is_invalid() {
         let node = Node {
-            id: NodeId::from_string("bad"), kind: NodeKind::Set, name: None, children: vec![],
-            payload: NodePayload::Block { execution_mode: ExecutionMode::Sequential, rest_seconds: None },
+            id: NodeId::from_string("bad"),
+            kind: NodeKind::Set,
+            name: None,
+            children: vec![],
+            payload: NodePayload::Block {
+                execution_mode: ExecutionMode::Sequential,
+                rest_seconds: None,
+            },
             metadata: BTreeMap::new(),
         };
         let errors = validate(&node);

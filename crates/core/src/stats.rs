@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::intensity::Intensity;
 use crate::measure::{Measure, WeightUnit};
 use crate::node::{Node, NodeKind};
-use crate::intensity::Intensity;
 use crate::visit::Visit;
 
 /// Epley formula: 1RM = weight * (1 + reps / 30)
@@ -20,7 +20,12 @@ pub fn estimate_1rm(weight: f64, reps: u32) -> f64 {
 pub struct SetCounter(pub u32);
 
 impl Visit for SetCounter {
-    fn visit_leaf(&mut self, _measures: &[Measure], _intensity: Option<&Intensity>, _ancestors: &[&Node]) {
+    fn visit_leaf(
+        &mut self,
+        _measures: &[Measure],
+        _intensity: Option<&Intensity>,
+        _ancestors: &[&Node],
+    ) {
         self.0 += 1;
     }
 }
@@ -29,8 +34,14 @@ impl Visit for SetCounter {
 pub struct VolumeCalculator(pub f64);
 
 impl Visit for VolumeCalculator {
-    fn visit_leaf(&mut self, measures: &[Measure], _intensity: Option<&Intensity>, _ancestors: &[&Node]) {
-        if let (Some(weight_kg), Some(reps)) = (extract_weight_kg(measures), extract_reps(measures)) {
+    fn visit_leaf(
+        &mut self,
+        measures: &[Measure],
+        _intensity: Option<&Intensity>,
+        _ancestors: &[&Node],
+    ) {
+        if let (Some(weight_kg), Some(reps)) = (extract_weight_kg(measures), extract_reps(measures))
+        {
             self.0 += weight_kg * reps as f64;
         }
     }
@@ -40,7 +51,12 @@ impl Visit for VolumeCalculator {
 pub struct RepCounter(pub u32);
 
 impl Visit for RepCounter {
-    fn visit_leaf(&mut self, measures: &[Measure], _intensity: Option<&Intensity>, _ancestors: &[&Node]) {
+    fn visit_leaf(
+        &mut self,
+        measures: &[Measure],
+        _intensity: Option<&Intensity>,
+        _ancestors: &[&Node],
+    ) {
         if let Some(reps) = extract_reps(measures) {
             self.0 += reps;
         }
@@ -54,10 +70,17 @@ pub struct ExerciseVolumeCalculator {
 }
 
 impl Visit for ExerciseVolumeCalculator {
-    fn visit_leaf(&mut self, measures: &[Measure], _intensity: Option<&Intensity>, ancestors: &[&Node]) {
+    fn visit_leaf(
+        &mut self,
+        measures: &[Measure],
+        _intensity: Option<&Intensity>,
+        ancestors: &[&Node],
+    ) {
         let parent_exercise = find_parent_exercise_name(ancestors);
         if parent_exercise == Some(self.exercise_name.as_str()) {
-            if let (Some(weight_kg), Some(reps)) = (extract_weight_kg(measures), extract_reps(measures)) {
+            if let (Some(weight_kg), Some(reps)) =
+                (extract_weight_kg(measures), extract_reps(measures))
+            {
                 self.volume += weight_kg * reps as f64;
             }
         }
@@ -136,7 +159,12 @@ impl AllStatsVisitor {
 }
 
 impl Visit for AllStatsVisitor {
-    fn visit_leaf(&mut self, measures: &[Measure], _intensity: Option<&Intensity>, ancestors: &[&Node]) {
+    fn visit_leaf(
+        &mut self,
+        measures: &[Measure],
+        _intensity: Option<&Intensity>,
+        ancestors: &[&Node],
+    ) {
         self.total_sets += 1;
 
         let reps = extract_reps(measures);
@@ -251,7 +279,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: weight, unit: WeightUnit::Kg },
+                    Measure::Weight {
+                        amount: weight,
+                        unit: WeightUnit::Kg,
+                    },
                     Measure::Reps(reps),
                 ],
                 intensity: None,
@@ -306,7 +337,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: weight, unit: WeightUnit::Kg },
+                    Measure::Weight {
+                        amount: weight,
+                        unit: WeightUnit::Kg,
+                    },
                     Measure::Reps(reps),
                 ],
                 intensity: None,
@@ -514,7 +548,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: 135.0, unit: WeightUnit::Lbs },
+                    Measure::Weight {
+                        amount: 135.0,
+                        unit: WeightUnit::Lbs,
+                    },
                     Measure::Reps(5),
                 ],
                 intensity: None,

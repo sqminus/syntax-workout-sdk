@@ -1,26 +1,26 @@
-pub mod node;
-pub mod measure;
-pub mod intensity;
-pub mod execution_mode;
-pub mod workout;
-pub mod stream;
-pub mod lap;
-pub mod visit;
-pub mod fold;
-pub mod validate;
 pub mod builder;
+pub mod execution_mode;
+pub mod fold;
+pub mod intensity;
+pub mod lap;
+pub mod measure;
+pub mod node;
 pub mod stats;
+pub mod stream;
+pub mod validate;
+pub mod visit;
+pub mod workout;
 
-pub use node::{Node, NodeId, NodeKind, NodePayload};
-pub use measure::{Measure, WeightUnit, DistanceUnit};
-pub use intensity::Intensity;
 pub use execution_mode::ExecutionMode;
-pub use workout::Workout;
-pub use stream::{Stream, StreamData, StreamMetric, Streams, Position};
-pub use lap::{Lap, LapTrigger};
-pub use visit::{Visit, walk_node};
 pub use fold::Fold;
+pub use intensity::Intensity;
+pub use lap::{Lap, LapTrigger};
+pub use measure::{DistanceUnit, Measure, WeightUnit};
+pub use node::{Node, NodeId, NodeKind, NodePayload};
+pub use stream::{Position, Stream, StreamData, StreamMetric, Streams};
 pub use validate::validate;
+pub use visit::{Visit, walk_node};
+pub use workout::Workout;
 
 #[cfg(test)]
 mod ts_export_tests {

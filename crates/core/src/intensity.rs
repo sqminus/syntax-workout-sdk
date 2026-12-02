@@ -9,7 +9,10 @@ pub enum Intensity {
     RPE(f64),
     RIR(u32),
     Bodyweight,
-    Custom { name: String, value: serde_json::Value },
+    Custom {
+        name: String,
+        value: serde_json::Value,
+    },
 }
 
 #[cfg(test)]

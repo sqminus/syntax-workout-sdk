@@ -21,13 +21,29 @@ pub enum DistanceUnit {
 #[serde(tag = "type", content = "value")]
 pub enum Measure {
     Reps(u32),
-    Weight { amount: f64, unit: WeightUnit },
-    Distance { amount: f64, unit: DistanceUnit },
-    Duration { seconds: f64 },
-    Pace { per: DistanceUnit, seconds: f64 },
-    HeartRate { bpm: u32 },
+    Weight {
+        amount: f64,
+        unit: WeightUnit,
+    },
+    Distance {
+        amount: f64,
+        unit: DistanceUnit,
+    },
+    Duration {
+        seconds: f64,
+    },
+    Pace {
+        per: DistanceUnit,
+        seconds: f64,
+    },
+    HeartRate {
+        bpm: u32,
+    },
     Calories(u32),
-    Custom { name: String, value: serde_json::Value },
+    Custom {
+        name: String,
+        value: serde_json::Value,
+    },
 }
 
 #[cfg(test)]
@@ -45,7 +61,10 @@ mod tests {
 
     #[test]
     fn weight_round_trip() {
-        let m = Measure::Weight { amount: 80.0, unit: WeightUnit::Kg };
+        let m = Measure::Weight {
+            amount: 80.0,
+            unit: WeightUnit::Kg,
+        };
         let json = serde_json::to_string(&m).unwrap();
         let back: Measure = serde_json::from_str(&json).unwrap();
         assert_eq!(back, m);
@@ -55,7 +74,10 @@ mod tests {
 
     #[test]
     fn distance_round_trip() {
-        let m = Measure::Distance { amount: 5.0, unit: DistanceUnit::Kilometers };
+        let m = Measure::Distance {
+            amount: 5.0,
+            unit: DistanceUnit::Kilometers,
+        };
         let json = serde_json::to_string(&m).unwrap();
         let back: Measure = serde_json::from_str(&json).unwrap();
         assert_eq!(back, m);
@@ -71,7 +93,10 @@ mod tests {
 
     #[test]
     fn pace_round_trip() {
-        let m = Measure::Pace { per: DistanceUnit::Kilometers, seconds: 330.0 };
+        let m = Measure::Pace {
+            per: DistanceUnit::Kilometers,
+            seconds: 330.0,
+        };
         let json = serde_json::to_string(&m).unwrap();
         let back: Measure = serde_json::from_str(&json).unwrap();
         assert_eq!(back, m);

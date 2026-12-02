@@ -1,6 +1,8 @@
 use std::fs;
 use std::path::PathBuf;
-use syntax_workout_core::{ExecutionMode, NodePayload, Workout, validate, StreamMetric, StreamData};
+use syntax_workout_core::{
+    ExecutionMode, NodePayload, StreamData, StreamMetric, Workout, validate,
+};
 
 fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -19,15 +21,12 @@ fn load_and_validate(path: &str) -> Workout {
         .unwrap_or_else(|e| panic!("failed to parse {}: {e}", full_path.display()));
 
     let errors = validate(&workout.root);
-    assert!(
-        errors.is_empty(),
-        "validation errors in {path}: {errors:?}"
-    );
+    assert!(errors.is_empty(), "validation errors in {path}: {errors:?}");
 
     // Round-trip: serialize back and compare
     let json = serde_json::to_string_pretty(&workout).unwrap();
-    let back: Workout = serde_json::from_str(&json)
-        .unwrap_or_else(|e| panic!("round-trip failed for {path}: {e}"));
+    let back: Workout =
+        serde_json::from_str(&json).unwrap_or_else(|e| panic!("round-trip failed for {path}: {e}"));
     assert_eq!(workout, back, "round-trip mismatch for {path}");
 
     workout
@@ -102,7 +101,11 @@ fn cycling_ride() {
 #[test]
 fn warmup_then_strength() {
     let w = load_and_validate("examples/mixed/warmup-then-strength.json");
-    assert_eq!(w.root.children.len(), 2, "expected 2 blocks (warmup + superset)");
+    assert_eq!(
+        w.root.children.len(),
+        2,
+        "expected 2 blocks (warmup + superset)"
+    );
 }
 
 #[test]
@@ -129,7 +132,10 @@ fn easy_run_with_streams() {
     streams.validate().expect("streams should be valid");
 
     // Check channel types
-    assert!(matches!(streams.channels[0].metric, StreamMetric::HeartRate));
+    assert!(matches!(
+        streams.channels[0].metric,
+        StreamMetric::HeartRate
+    ));
     assert!(matches!(streams.channels[0].data, StreamData::Scalar(_)));
     assert!(matches!(streams.channels[3].metric, StreamMetric::Position));
     assert!(matches!(streams.channels[3].data, StreamData::Position(_)));

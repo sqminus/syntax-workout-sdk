@@ -63,7 +63,10 @@ mod tests {
             children: vec![],
             payload: NodePayload::Leaf {
                 measures: vec![
-                    Measure::Weight { amount: 60.0, unit: WeightUnit::Kg },
+                    Measure::Weight {
+                        amount: 60.0,
+                        unit: WeightUnit::Kg,
+                    },
                     Measure::Reps(10),
                 ],
                 intensity: None,
@@ -166,18 +169,16 @@ mod tests {
     /// T11: Full workout with streams and laps round-trips correctly.
     #[test]
     fn workout_with_streams_and_laps_round_trip() {
-        use crate::stream::*;
         use crate::lap::*;
+        use crate::stream::*;
 
         let mut w = make_simple_workout();
         w.streams = Some(Streams {
             timestamps: vec![0.0, 5.0, 10.0],
-            channels: vec![
-                Stream {
-                    metric: StreamMetric::HeartRate,
-                    data: StreamData::Scalar(vec![85.0, 120.0, 135.0]),
-                },
-            ],
+            channels: vec![Stream {
+                metric: StreamMetric::HeartRate,
+                data: StreamData::Scalar(vec![85.0, 120.0, 135.0]),
+            }],
         });
 
         let mut summary = BTreeMap::new();

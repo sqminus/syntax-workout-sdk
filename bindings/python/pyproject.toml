@@ -20,9 +20,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/nicetomeetyu/syntax-workout-sdk"
-Repository = "https://github.com/nicetomeetyu/syntax-workout-sdk"
-Issues = "https://github.com/nicetomeetyu/syntax-workout-sdk/issues"
+Homepage = "https://github.com/sqminus/syntax-workout-sdk"
+Repository = "https://github.com/sqminus/syntax-workout-sdk"
+Issues = "https://github.com/sqminus/syntax-workout-sdk/issues"
 
 [tool.maturin]
 features = ["pyo3/extension-module"]

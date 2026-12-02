@@ -5,7 +5,7 @@ Workout tree algebra -- represent any physical workout as a recursive tree.
 [![crates.io](https://img.shields.io/crates/v/syntax-workout-core.svg)](https://crates.io/crates/syntax-workout-core)
 [![npm](https://img.shields.io/npm/v/@syntax-workout/sdk.svg)](https://www.npmjs.com/package/@syntax-workout/sdk)
 [![PyPI](https://img.shields.io/pypi/v/syntax-workout-sdk.svg)](https://pypi.org/project/syntax-workout-sdk/)
-[![CI](https://github.com/nicetomeetyu/syntax-workout-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/nicetomeetyu/syntax-workout-sdk/actions/workflows/ci.yml)
+[![CI](https://github.com/sqminus/syntax-workout-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/sqminus/syntax-workout-sdk/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 
 ## Install

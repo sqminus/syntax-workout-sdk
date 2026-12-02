@@ -4,7 +4,30 @@ import type { Lap } from "./Lap";
 import type { Node } from "./Node";
 import type { Streams } from "./Streams";
 
-export type Workout = { id: string, version: string, sport: string | null, date: string | null, root: Node, 
+/**
+ * A versioned workout document: one root [`Node`] plus optional sensor data.
+ */
+export type Workout = { 
+/**
+ * Workout identifier.
+ */
+id: string, 
+/**
+ * Schema version of this document; see [`Workout::SCHEMA_VERSION`].
+ */
+version: string, 
+/**
+ * Sport or modality, e.g. `"strength"` or `"running"`.
+ */
+sport: string | null, 
+/**
+ * Calendar date, conventionally `YYYY-MM-DD`.
+ */
+date: string | null, 
+/**
+ * Root of the workout tree, usually a session.
+ */
+root: Node, 
 /**
  * Time-series sensor data (HR, GPS, pace, power, etc.).
  * Optional — strength-only workouts have no streams.
@@ -14,4 +37,8 @@ streams: Streams | null,
  * Laps / splits / intervals with summary statistics.
  * Can exist with or without streams — summary-only laps are valid.
  */
-laps?: Array<Lap>, metadata?: { [key in string]: JsonValue }, };
+laps?: Array<Lap>, 
+/**
+ * Open-ended application metadata.
+ */
+metadata?: { [key in string]: JsonValue }, };

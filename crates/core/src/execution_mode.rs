@@ -1,13 +1,29 @@
+//! How the children of a block are performed.
+
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "ts")]
 use ts_rs::TS;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// Ordering of the exercises inside a [`NodeKind::Block`](crate::NodeKind::Block).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 #[serde(tag = "type", content = "value")]
+#[non_exhaustive]
 pub enum ExecutionMode {
+    /// Finish every set of one exercise before the next (straight sets).
     Sequential,
+    /// Alternate sets across exercises (supersets, giant sets).
     Parallel,
-    Circuit { rounds: u32 },
+    /// Cycle through all exercises for a number of rounds.
+    Circuit {
+        /// Number of rounds.
+        rounds: u32,
+    },
+    /// Application-defined mode, e.g. `"AMRAP"` or `"EMOM"`.
     Custom(String),
 }
 

@@ -1,16 +1,34 @@
+//! Effort prescriptions and recordings.
+
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "ts")]
 use ts_rs::TS;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// How hard a set is, or should be.
+///
+/// Serialized as `{"type": "<Variant>", "value": ...}`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 #[serde(tag = "type", content = "value")]
+#[non_exhaustive]
 pub enum Intensity {
+    /// Fraction of a one-rep max, from `0.0` to `1.0`.
     PercentOfMax(f64),
+    /// Rating of perceived exertion, `1`–`10`.
     RPE(f64),
+    /// Reps in reserve.
     RIR(u32),
+    /// Bodyweight only; no external load.
     Bodyweight,
+    /// Application-defined intensity, e.g. a heart-rate zone.
     Custom {
+        /// Name of the scale, e.g. `"zone"`.
         name: String,
+        /// Arbitrary JSON value.
         value: serde_json::Value,
     },
 }

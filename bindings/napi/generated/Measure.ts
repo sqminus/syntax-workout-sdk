@@ -3,4 +3,49 @@ import type { JsonValue } from "../../../crates/core/bindings/serde_json/JsonVal
 import type { DistanceUnit } from "./DistanceUnit";
 import type { WeightUnit } from "./WeightUnit";
 
-export type Measure = { "type": "Reps", "value": number } | { "type": "Weight", "value": { amount: number, unit: WeightUnit, } } | { "type": "Distance", "value": { amount: number, unit: DistanceUnit, } } | { "type": "Duration", "value": { seconds: number, } } | { "type": "Pace", "value": { per: DistanceUnit, seconds: number, } } | { "type": "HeartRate", "value": { bpm: number, } } | { "type": "Calories", "value": number } | { "type": "Custom", "value": { name: string, value: JsonValue, } };
+/**
+ * One quantity of a set, e.g. `80 kg` or `5 reps`.
+ *
+ * Serialized as `{"type": "<Variant>", "value": ...}`.
+ */
+export type Measure = { "type": "Reps", "value": number } | { "type": "Weight", "value": { 
+/**
+ * Load in `unit`.
+ */
+amount: number, 
+/**
+ * Unit of `amount`.
+ */
+unit: WeightUnit, } } | { "type": "Distance", "value": { 
+/**
+ * Distance in `unit`.
+ */
+amount: number, 
+/**
+ * Unit of `amount`.
+ */
+unit: DistanceUnit, } } | { "type": "Duration", "value": { 
+/**
+ * Duration in seconds.
+ */
+seconds: number, } } | { "type": "Pace", "value": { 
+/**
+ * Distance unit the pace is expressed per.
+ */
+per: DistanceUnit, 
+/**
+ * Seconds per one `per`.
+ */
+seconds: number, } } | { "type": "HeartRate", "value": { 
+/**
+ * Beats per minute.
+ */
+bpm: number, } } | { "type": "Calories", "value": number } | { "type": "Custom", "value": { 
+/**
+ * Name of the quantity, e.g. `"elevation"`.
+ */
+name: string, 
+/**
+ * Arbitrary JSON value.
+ */
+value: JsonValue, } };

@@ -49,3 +49,17 @@ def test_all_examples_parse():
         data = example.read_text()
         errors = syntax_workout_sdk.validate_workout(data)
         assert errors == [], f"{example.name}: {errors}"
+
+
+def test_type_stub_matches_module():
+    import ast
+
+    stub = Path(__file__).parent.parent / "syntax_workout_sdk.pyi"
+    tree = ast.parse(stub.read_text())
+    stubbed = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+    exported = {
+        name
+        for name in dir(syntax_workout_sdk)
+        if not name.startswith("_") and callable(getattr(syntax_workout_sdk, name))
+    }
+    assert stubbed == exported

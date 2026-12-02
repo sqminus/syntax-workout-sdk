@@ -1,3 +1,5 @@
+//! Stats visitors over the JSON examples in `examples/`.
+
 use std::fs;
 use std::path::PathBuf;
 use syntax_workout_core::stats::{
@@ -117,7 +119,6 @@ fn tree_stats_serializes_to_json() {
     assert!(json.contains("total_volume_kg"));
     assert!(json.contains("Bench Press"));
 
-    // Can deserialize back
-    let back: syntax_workout_core::stats::TreeStats = serde_json::from_str(&json).unwrap();
+    let back: stats::TreeStats = serde_json::from_str(&json).unwrap();
     assert_eq!(back.total_sets, stats.total_sets);
 }

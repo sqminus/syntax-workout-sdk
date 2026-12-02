@@ -1,47 +1,93 @@
+//! Quantities recorded on a set or prescribed for an exercise.
+
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "ts")]
 use ts_rs::TS;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// Unit of a [`Measure::Weight`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
+#[non_exhaustive]
 pub enum WeightUnit {
+    /// Kilograms.
     Kg,
+    /// Pounds.
     Lbs,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// Unit of a [`Measure::Distance`] or [`Measure::Pace`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
+#[non_exhaustive]
 pub enum DistanceUnit {
+    /// Meters.
     Meters,
+    /// Kilometers.
     Kilometers,
+    /// Statute miles.
     Miles,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// One quantity of a set, e.g. `80 kg` or `5 reps`.
+///
+/// Serialized as `{"type": "<Variant>", "value": ...}`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 #[serde(tag = "type", content = "value")]
+#[non_exhaustive]
 pub enum Measure {
+    /// Repetitions.
     Reps(u32),
+    /// External load.
     Weight {
+        /// Load in `unit`.
         amount: f64,
+        /// Unit of `amount`.
         unit: WeightUnit,
     },
+    /// Distance covered.
     Distance {
+        /// Distance in `unit`.
         amount: f64,
+        /// Unit of `amount`.
         unit: DistanceUnit,
     },
+    /// Elapsed time.
     Duration {
+        /// Duration in seconds.
         seconds: f64,
     },
+    /// Time per unit distance.
     Pace {
+        /// Distance unit the pace is expressed per.
         per: DistanceUnit,
+        /// Seconds per one `per`.
         seconds: f64,
     },
+    /// Heart rate.
     HeartRate {
+        /// Beats per minute.
         bpm: u32,
     },
+    /// Energy expenditure in kilocalories.
     Calories(u32),
+    /// Application-defined quantity.
     Custom {
+        /// Name of the quantity, e.g. `"elevation"`.
         name: String,
+        /// Arbitrary JSON value.
         value: serde_json::Value,
     },
 }

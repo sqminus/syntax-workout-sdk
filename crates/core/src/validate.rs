@@ -1,16 +1,58 @@
+//! Structural validation of a workout tree.
+
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "ts")]
 use ts_rs::TS;
 
 use crate::node::{Node, NodeKind, NodePayload};
 use crate::visit::{Visit, walk_node};
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// One rule violation found by [`validate()`].
+///
+/// Displays as `"<node_id>: <message>"`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 pub struct ValidationError {
+    /// Id of the offending node.
     pub node_id: String,
+    /// Human-readable description of the violation.
     pub message: String,
 }
 
+impl fmt::Display for ValidationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.node_id, self.message)
+    }
+}
+
+impl std::error::Error for ValidationError {}
+
+/// Checks a tree against the structural rules and returns every violation.
+///
+/// An empty vector means the tree is valid. The rules are:
+///
+/// - each [`NodeKind`] has its matching [`NodePayload`] variant;
+/// - a set has at least one measure;
+/// - a block has at least one child, and no set is a direct child of a block;
+/// - an exercise has no block or session children.
+///
+/// # Example
+///
+/// ```
+/// use syntax_workout_core::builder::set;
+/// use syntax_workout_core::validate;
+///
+/// let empty_set = set(vec![], None);
+/// let errors = validate(&empty_set);
+/// assert_eq!(errors.len(), 1);
+/// assert!(errors[0].to_string().ends_with("Set node must have at least one measure"));
+/// ```
 pub fn validate(root: &Node) -> Vec<ValidationError> {
     let mut v = Validator { errors: vec![] };
     v.visit_tree(root);
@@ -171,6 +213,19 @@ mod tests {
         let errors = validate(&b);
         assert_eq!(errors.len(), 1);
         assert!(errors[0].message.contains("wrap in Exercise"));
+    }
+
+    #[test]
+    fn validation_error_displays_node_id_and_message() {
+        let err = ValidationError {
+            node_id: "s1".into(),
+            message: "Set node must have at least one measure".into(),
+        };
+        assert_eq!(
+            err.to_string(),
+            "s1: Set node must have at least one measure"
+        );
+        let _: &dyn std::error::Error = &err;
     }
 
     #[test]

@@ -153,8 +153,9 @@ if (!nativeBinding) {
   throw new Error('Failed to load native binding')
 }
 
-const { parseWorkout, validateWorkout, countSets } = nativeBinding
+const { parseWorkout, validateWorkout, countSets, computeTreeStats } = nativeBinding
 
 module.exports.parseWorkout = parseWorkout
 module.exports.validateWorkout = validateWorkout
 module.exports.countSets = countSets
+module.exports.computeTreeStats = computeTreeStats

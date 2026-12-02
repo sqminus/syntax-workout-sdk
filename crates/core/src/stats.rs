@@ -1,4 +1,10 @@
+//! Set, rep, volume, and estimated-1RM statistics over a workout tree.
+//!
+//! Volume is `weight × reps`, normalized to kilograms. Sets without both a
+//! weight and a rep count add zero volume.
+
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 use serde::{Deserialize, Serialize};
 
@@ -7,7 +13,16 @@ use crate::measure::{Measure, WeightUnit};
 use crate::node::{Node, NodeKind};
 use crate::visit::Visit;
 
-/// Epley formula: 1RM = weight * (1 + reps / 30)
+/// Estimated one-rep max by the Epley formula: `weight × (1 + reps / 30)`.
+///
+/// One rep or fewer returns `weight` unchanged.
+///
+/// ```
+/// use syntax_workout_core::stats::estimate_1rm;
+///
+/// assert_eq!(estimate_1rm(100.0, 1), 100.0);
+/// assert_eq!(estimate_1rm(60.0, 15), 90.0);
+/// ```
 pub fn estimate_1rm(weight: f64, reps: u32) -> f64 {
     if reps <= 1 {
         weight
@@ -30,7 +45,7 @@ impl Visit for SetCounter {
     }
 }
 
-/// Sums weight * reps across all sets, normalised to kg.
+/// Sums `weight × reps` across all sets, normalized to kilograms.
 pub struct VolumeCalculator(pub f64);
 
 impl Visit for VolumeCalculator {
@@ -65,7 +80,9 @@ impl Visit for RepCounter {
 
 /// Volume for a specific exercise name only.
 pub struct ExerciseVolumeCalculator {
+    /// Exercise to match, compared exactly against the nearest exercise ancestor's name.
     pub exercise_name: String,
+    /// Accumulated volume in kilograms.
     pub volume: f64,
 }
 
@@ -76,13 +93,11 @@ impl Visit for ExerciseVolumeCalculator {
         _intensity: Option<&Intensity>,
         ancestors: &[&Node],
     ) {
-        let parent_exercise = find_parent_exercise_name(ancestors);
-        if parent_exercise == Some(self.exercise_name.as_str()) {
-            if let (Some(weight_kg), Some(reps)) =
+        if find_parent_exercise_name(ancestors) == Some(self.exercise_name.as_str())
+            && let (Some(weight_kg), Some(reps)) =
                 (extract_weight_kg(measures), extract_reps(measures))
-            {
-                self.volume += weight_kg * reps as f64;
-            }
+        {
+            self.volume += weight_kg * reps as f64;
         }
     }
 }
@@ -90,32 +105,46 @@ impl Visit for ExerciseVolumeCalculator {
 /// Combined stats result -- computed in a single tree walk.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeStats {
+    /// Number of sets in the tree.
     pub total_sets: u32,
+    /// Sum of reps across all sets.
     pub total_reps: u32,
+    /// Sum of `weight × reps` across all sets, in kilograms.
     pub total_volume_kg: f64,
+    /// Per-exercise breakdown, in first-seen order.
     pub exercises: Vec<ExerciseStats>,
 }
 
+/// Stats for all sets under exercises with one name.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExerciseStats {
+    /// Exercise name.
     pub name: String,
+    /// Number of sets.
     pub sets: u32,
+    /// Sum of reps.
     pub reps: u32,
+    /// Sum of `weight × reps`, in kilograms.
     pub volume_kg: f64,
+    /// Best Epley estimate across sets with positive weight and reps.
     pub estimated_1rm: Option<f64>,
 }
 
-/// Single-pass visitor that collects all stats.
+/// Single-pass visitor that collects all stats. See [`compute_tree_stats`].
+#[derive(Default)]
 pub struct AllStatsVisitor {
+    /// Sets seen so far.
     pub total_sets: u32,
+    /// Reps seen so far.
     pub total_reps: u32,
+    /// Volume seen so far, in kilograms.
     pub total_volume_kg: f64,
-    /// exercise name -> accumulated stats
     exercises: HashMap<String, ExerciseAccum>,
-    /// preserve insertion order
+    /// First-seen order of `exercises` keys, so output is deterministic.
     exercise_order: Vec<String>,
 }
 
+#[derive(Default)]
 struct ExerciseAccum {
     sets: u32,
     reps: u32,
@@ -124,16 +153,12 @@ struct ExerciseAccum {
 }
 
 impl AllStatsVisitor {
+    /// Creates a visitor with all counters at zero.
     pub fn new() -> Self {
-        Self {
-            total_sets: 0,
-            total_reps: 0,
-            total_volume_kg: 0.0,
-            exercises: HashMap::new(),
-            exercise_order: Vec::new(),
-        }
+        Self::default()
     }
 
+    /// Consumes the visitor and returns the collected stats.
     pub fn into_tree_stats(self) -> TreeStats {
         let exercises = self
             .exercise_order
@@ -186,20 +211,13 @@ impl Visit for AllStatsVisitor {
         };
 
         if let Some(exercise_name) = find_parent_exercise_name(ancestors) {
-            let name = exercise_name.to_string();
-            if !self.exercises.contains_key(&name) {
-                self.exercise_order.push(name.clone());
-                self.exercises.insert(
-                    name.clone(),
-                    ExerciseAccum {
-                        sets: 0,
-                        reps: 0,
-                        volume_kg: 0.0,
-                        best_1rm: None,
-                    },
-                );
-            }
-            let acc = self.exercises.get_mut(&name).unwrap();
+            let acc = match self.exercises.entry(exercise_name.to_string()) {
+                Entry::Occupied(entry) => entry.into_mut(),
+                Entry::Vacant(entry) => {
+                    self.exercise_order.push(entry.key().clone());
+                    entry.insert(ExerciseAccum::default())
+                }
+            };
             acc.sets += 1;
             if let Some(r) = reps {
                 acc.reps += r;
@@ -510,7 +528,6 @@ mod tests {
     fn all_stats_visitor_matches_individual_visitors() {
         let root = make_straight_sets();
 
-        // Individual visitors
         let mut set_counter = SetCounter(0);
         set_counter.visit_tree(&root);
 
@@ -520,7 +537,6 @@ mod tests {
         let mut rep_counter = RepCounter(0);
         rep_counter.visit_tree(&root);
 
-        // Combined visitor
         let stats = compute_tree_stats(&root);
 
         assert_eq!(stats.total_sets, set_counter.0);

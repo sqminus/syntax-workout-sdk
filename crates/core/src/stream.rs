@@ -1,12 +1,22 @@
+//! Index-aligned time-series sensor data attached to a workout.
+
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "ts")]
 use ts_rs::TS;
 
 /// A GPS position with optional altitude.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 pub struct Position {
+    /// Latitude in decimal degrees.
     pub lat: f64,
+    /// Longitude in decimal degrees.
     pub lng: f64,
+    /// Altitude in meters, if known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub altitude: Option<f64>,
 }
@@ -15,17 +25,31 @@ pub struct Position {
 ///
 /// Covers the universal metrics found across Garmin FIT, Strava, and HealthKit.
 /// Use `Custom(String)` for device-specific or emerging metrics (e.g., VO2, HRV).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
+#[non_exhaustive]
 pub enum StreamMetric {
+    /// Heart rate in bpm.
     HeartRate,
+    /// Speed in m/s.
     Speed,
+    /// Cadence in steps or revolutions per minute.
     Cadence,
+    /// Power in watts.
     Power,
+    /// Altitude in meters.
     Altitude,
+    /// Grade in percent.
     Grade,
+    /// Temperature in °C.
     Temperature,
+    /// GPS position; pairs with [`StreamData::Position`].
     Position,
+    /// Device-specific or emerging metric.
     Custom(String),
 }
 
@@ -34,9 +58,14 @@ pub enum StreamMetric {
 /// Per-channel typed enum: each channel is either entirely scalar values
 /// or entirely GPS positions. Match once per channel, then work with
 /// a uniform array.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 #[serde(tag = "type", content = "values")]
+#[non_exhaustive]
 pub enum StreamData {
     /// Scalar measurements (HR in bpm, speed in m/s, power in watts, etc.).
     /// NaN represents missing values at a given index.
@@ -54,6 +83,7 @@ impl StreamData {
         }
     }
 
+    /// Returns `true` when the channel has no samples.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -63,22 +93,30 @@ impl StreamData {
 ///
 /// All channels within a [`Streams`] struct share the same timestamps
 /// array — entry `data[i]` corresponds to `timestamps[i]`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 pub struct Stream {
+    /// What this channel measures.
     pub metric: StreamMetric,
+    /// Samples, index-aligned with [`Streams::timestamps`].
     pub data: StreamData,
 }
 
-/// Validation error for stream data.
+/// Returned by [`Streams::validate`] when a channel length does not match
+/// the timestamps.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreamValidationError {
+    /// Human-readable description of the mismatch.
     pub message: String,
 }
 
 impl std::fmt::Display for StreamValidationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.message)
+        f.write_str(&self.message)
     }
 }
 
@@ -104,8 +142,12 @@ impl std::error::Error for StreamValidationError {}
 /// structure (exercises, sets, blocks). Streams describe continuous
 /// sensor recordings over time. They are connected by time offsets,
 /// not by parent-child nesting.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 pub struct Streams {
     /// Seconds from workout start for each sample index.
     /// Monotonically increasing. Length defines the shared array size.
@@ -122,6 +164,10 @@ impl Streams {
     ///
     /// Does NOT check semantic invariants (monotonic timestamps, valid
     /// lat/lng ranges, NaN values). Semantic validation is app-level.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first channel whose length differs from `timestamps`.
     pub fn validate(&self) -> Result<(), StreamValidationError> {
         let expected = self.timestamps.len();
         for (i, channel) in self.channels.iter().enumerate() {

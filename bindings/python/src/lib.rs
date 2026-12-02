@@ -1,66 +1,50 @@
+//! Python binding for `syntax-workout-core`, built with PyO3 and maturin.
+//!
+//! Every function takes a workout as a JSON string; parse and validation
+//! failures raise `ValueError`. Type stubs live in `syntax_workout_sdk.pyi`.
+
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
+use syntax_workout_core::stats::SetCounter;
+use syntax_workout_core::{Visit, Workout, validate};
+
+fn parse(json: &str) -> PyResult<Workout> {
+    serde_json::from_str(json).map_err(|e| PyValueError::new_err(format!("parse error: {e}")))
+}
 
 /// Parse a workout JSON string, validate, and return as Python dict.
 #[pyfunction]
-fn parse_workout(py: Python, json: &str) -> PyResult<PyObject> {
-    let workout: syntax_workout_core::Workout = serde_json::from_str(json).map_err(|e| {
-        PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("parse error: {e}"))
-    })?;
+fn parse_workout(py: Python<'_>, json: &str) -> PyResult<PyObject> {
+    let workout = parse(json)?;
 
-    let errors = syntax_workout_core::validate(&workout.root);
+    let errors = validate(&workout.root);
     if !errors.is_empty() {
-        let msgs: Vec<String> = errors
-            .iter()
-            .map(|e| format!("{}: {}", e.node_id, e.message))
-            .collect();
-        return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(format!(
+        let msgs: Vec<String> = errors.iter().map(ToString::to_string).collect();
+        return Err(PyValueError::new_err(format!(
             "validation errors: {}",
             msgs.join("; ")
         )));
     }
 
     pythonize::pythonize(py, &workout)
-        .map(|obj| obj.unbind())
-        .map_err(|e| {
-            PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("pythonize error: {e}"))
-        })
+        .map(Bound::unbind)
+        .map_err(|e| PyRuntimeError::new_err(format!("pythonize error: {e}")))
 }
 
 /// Validate a workout JSON string. Returns list of error strings.
 #[pyfunction]
 fn validate_workout(json: &str) -> PyResult<Vec<String>> {
-    let workout: syntax_workout_core::Workout = serde_json::from_str(json).map_err(|e| {
-        PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("parse error: {e}"))
-    })?;
-
-    let errors = syntax_workout_core::validate(&workout.root);
-    Ok(errors
+    let workout = parse(json)?;
+    Ok(validate(&workout.root)
         .iter()
-        .map(|e| format!("{}: {}", e.node_id, e.message))
+        .map(ToString::to_string)
         .collect())
 }
 
 /// Count sets in a workout tree.
 #[pyfunction]
 fn count_sets(json: &str) -> PyResult<u32> {
-    use syntax_workout_core::{Intensity, Measure, Visit};
-
-    struct SetCounter(u32);
-    impl Visit for SetCounter {
-        fn visit_leaf(
-            &mut self,
-            _: &[Measure],
-            _: Option<&Intensity>,
-            _: &[&syntax_workout_core::Node],
-        ) {
-            self.0 += 1;
-        }
-    }
-
-    let workout: syntax_workout_core::Workout = serde_json::from_str(json).map_err(|e| {
-        PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("parse error: {e}"))
-    })?;
-
+    let workout = parse(json)?;
     let mut counter = SetCounter(0);
     counter.visit_tree(&workout.root);
     Ok(counter.0)
@@ -69,13 +53,9 @@ fn count_sets(json: &str) -> PyResult<u32> {
 /// Convert a workout JSON string to pretty-printed JSON (round-trip through Rust types).
 #[pyfunction]
 fn to_json(json: &str) -> PyResult<String> {
-    let workout: syntax_workout_core::Workout = serde_json::from_str(json).map_err(|e| {
-        PyErr::new::<pyo3::exceptions::PyValueError, _>(format!("parse error: {e}"))
-    })?;
-
-    serde_json::to_string_pretty(&workout).map_err(|e| {
-        PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(format!("serialize error: {e}"))
-    })
+    let workout = parse(json)?;
+    serde_json::to_string_pretty(&workout)
+        .map_err(|e| PyRuntimeError::new_err(format!("serialize error: {e}")))
 }
 
 #[pymodule]

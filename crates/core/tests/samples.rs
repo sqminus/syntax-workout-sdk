@@ -1,3 +1,5 @@
+//! Every JSON example in `examples/` parses, validates, and round-trips.
+
 use std::fs;
 use std::path::PathBuf;
 use syntax_workout_core::{
@@ -70,7 +72,6 @@ fn bodyweight() {
 #[test]
 fn dropsets() {
     let w = load_and_validate("examples/strength/dropsets.json");
-    // Verify descending weight across 3 sets
     let exercise = &w.root.children[0].children[0];
     assert_eq!(exercise.children.len(), 3);
 }
@@ -116,7 +117,7 @@ fn ppl_week() {
     assert_eq!(week.children.len(), 3, "expected 3 days in the week");
 }
 
-/// T15: New cardio-with-streams example round-trips and validates.
+/// New cardio-with-streams example round-trips and validates.
 #[test]
 fn easy_run_with_streams() {
     let w = load_and_validate("examples/endurance/easy-run-with-streams.json");
@@ -128,10 +129,8 @@ fn easy_run_with_streams() {
     assert_eq!(streams.timestamps.len(), 6);
     assert_eq!(streams.channels.len(), 4);
 
-    // Validate stream structural integrity
     streams.validate().expect("streams should be valid");
 
-    // Check channel types
     assert!(matches!(
         streams.channels[0].metric,
         StreamMetric::HeartRate

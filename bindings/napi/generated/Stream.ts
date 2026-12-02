@@ -8,4 +8,12 @@ import type { StreamMetric } from "./StreamMetric";
  * All channels within a [`Streams`] struct share the same timestamps
  * array — entry `data[i]` corresponds to `timestamps[i]`.
  */
-export type Stream = { metric: StreamMetric, data: StreamData, };
+export type Stream = { 
+/**
+ * What this channel measures.
+ */
+metric: StreamMetric, 
+/**
+ * Samples, index-aligned with [`Streams::timestamps`].
+ */
+data: StreamData, };

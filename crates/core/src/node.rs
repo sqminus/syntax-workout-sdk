@@ -1,5 +1,8 @@
+//! The recursive [`Node`] tree and its identifiers, kinds, and payloads.
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+#[cfg(feature = "ts")]
 use ts_rs::TS;
 use ulid::Ulid;
 
@@ -7,15 +10,22 @@ use crate::execution_mode::ExecutionMode;
 use crate::intensity::Intensity;
 use crate::measure::Measure;
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// Opaque node identifier. [`NodeId::new`] generates a ULID.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 pub struct NodeId(pub String);
 
 impl NodeId {
+    /// Creates a fresh, time-sortable ULID identifier.
     pub fn new() -> Self {
         Self(Ulid::new().to_string())
     }
 
+    /// Wraps an existing identifier string without validating it.
     pub fn from_string(s: impl Into<String>) -> Self {
         Self(s.into())
     }
@@ -27,63 +37,111 @@ impl Default for NodeId {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// The structural level of a node in the workout hierarchy.
+///
+/// Each kind pairs with one [`NodePayload`] variant; see [`crate::validate()`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 #[serde(tag = "type", content = "value")]
+#[non_exhaustive]
 pub enum NodeKind {
+    /// A single performed or prescribed set. Pairs with [`NodePayload::Leaf`].
     Set,
+    /// One exercise and its sets. Pairs with [`NodePayload::Exercise`].
     Exercise,
+    /// A group of exercises run in one [`ExecutionMode`]. Pairs with [`NodePayload::Block`].
     Block,
+    /// One training session. Pairs with [`NodePayload::Temporal`].
     Session,
+    /// A training day. Pairs with [`NodePayload::Temporal`].
     Day,
+    /// A training week. Pairs with [`NodePayload::Temporal`].
     Week,
+    /// A training phase or mesocycle. Pairs with [`NodePayload::Temporal`].
     Phase,
+    /// A whole program. Pairs with [`NodePayload::Temporal`].
     Program,
+    /// An application-defined level. Pairs with [`NodePayload::Custom`].
     Custom(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// Kind-specific data carried by a [`Node`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 #[serde(tag = "type")]
+#[non_exhaustive]
 pub enum NodePayload {
+    /// Payload of a [`NodeKind::Set`].
     Leaf {
+        /// What was performed, e.g. weight and reps. Must not be empty.
         measures: Vec<Measure>,
+        /// Effort for this set, if recorded.
         #[serde(skip_serializing_if = "Option::is_none")]
         intensity: Option<Intensity>,
     },
+    /// Payload of a [`NodeKind::Exercise`].
     Exercise {
+        /// Exercise-level targets that apply to every set.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         measures: Vec<Measure>,
+        /// Exercise-level target effort.
         #[serde(skip_serializing_if = "Option::is_none")]
         intensity: Option<Intensity>,
+        /// Rest between sets, in seconds.
         #[serde(skip_serializing_if = "Option::is_none")]
         rest_seconds: Option<f64>,
     },
+    /// Payload of a [`NodeKind::Block`].
     Block {
+        /// How the block's exercises are interleaved.
         execution_mode: ExecutionMode,
+        /// Rest after each round or after the block, in seconds.
         #[serde(skip_serializing_if = "Option::is_none")]
         rest_seconds: Option<f64>,
     },
+    /// Payload of session, day, week, phase, and program nodes.
     Temporal {
+        /// Rest after this period, in seconds.
         #[serde(skip_serializing_if = "Option::is_none")]
         rest_seconds: Option<f64>,
     },
+    /// Payload of a [`NodeKind::Custom`]. Fields are flattened into the object.
     Custom {
+        /// Arbitrary application data.
         #[serde(flatten)]
         data: BTreeMap<String, serde_json::Value>,
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "../../../bindings/napi/generated/")]
+/// One node of a workout tree.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(TS),
+    ts(export, export_to = "../../../bindings/napi/generated/")
+)]
 pub struct Node {
+    /// Identifier, unique within the tree by convention.
     pub id: NodeId,
+    /// Structural level; must match `payload`.
     pub kind: NodeKind,
+    /// Display name, e.g. the exercise or session name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// Child nodes, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
+    /// Kind-specific data.
     pub payload: NodePayload,
+    /// Open-ended application metadata.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub metadata: BTreeMap<String, serde_json::Value>,
 }

@@ -14,4 +14,12 @@ categories = ["data-structures", "parser-implementations"]
 serde = { workspace = true }
 serde_json = { workspace = true }
 ulid = { workspace = true }
-ts-rs = { version = "12", features = ["serde-json-impl"] }
+ts-rs = { version = "12", features = ["serde-json-impl"], optional = true }
+
+[features]
+# Derives `ts_rs::TS` and exports TypeScript declarations to
+# `bindings/napi/generated/` when the crate tests run. Enabled by the napi binding.
+ts = ["dep:ts-rs"]
+
+[package.metadata.docs.rs]
+all-features = true

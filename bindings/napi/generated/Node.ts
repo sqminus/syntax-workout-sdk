@@ -4,4 +4,31 @@ import type { NodeId } from "./NodeId";
 import type { NodeKind } from "./NodeKind";
 import type { NodePayload } from "./NodePayload";
 
-export type Node = { id: NodeId, kind: NodeKind, name: string | null, children?: Array<Node>, payload: NodePayload, metadata?: { [key in string]: JsonValue }, };
+/**
+ * One node of a workout tree.
+ */
+export type Node = { 
+/**
+ * Identifier, unique within the tree by convention.
+ */
+id: NodeId, 
+/**
+ * Structural level; must match `payload`.
+ */
+kind: NodeKind, 
+/**
+ * Display name, e.g. the exercise or session name.
+ */
+name: string | null, 
+/**
+ * Child nodes, in order.
+ */
+children?: Array<Node>, 
+/**
+ * Kind-specific data.
+ */
+payload: NodePayload, 
+/**
+ * Open-ended application metadata.
+ */
+metadata?: { [key in string]: JsonValue }, };

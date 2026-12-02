@@ -1,3 +1,5 @@
+//! Read-only tree traversal with ancestor context.
+
 use crate::execution_mode::ExecutionMode;
 use crate::intensity::Intensity;
 use crate::measure::Measure;
@@ -6,27 +8,54 @@ use crate::node::{Node, NodePayload};
 /// Immutable tree visitor with ancestor path context.
 ///
 /// `ancestors` is a slice of parent nodes from root to immediate parent.
-/// Empty at the root node, grows as the walk descends.
+/// Empty at the root node, grows as the walk descends. Override the hooks
+/// you need; the default [`Visit::visit_node`] calls [`walk_node`], which
+/// dispatches on the payload and then recurses into the children.
 ///
-/// Usage:
-///   struct MyVisitor;
-///   impl Visit for MyVisitor {
-///       fn visit_leaf(&mut self, measures: &[Measure], _: Option<&Intensity>, ancestors: &[&Node]) {
-///           // ancestors[0] is root, ancestors.last() is the parent Exercise/Block
-///       }
-///   }
-///   let mut v = MyVisitor;
-///   v.visit_tree(&workout.root);
+/// # Example
+///
+/// ```
+/// use syntax_workout_core::builder::{WorkoutBuilder, reps, session};
+/// use syntax_workout_core::{ExecutionMode, Intensity, Measure, Node, Visit};
+///
+/// /// Records the exercise each set belongs to.
+/// struct SetOwners(Vec<String>);
+///
+/// impl Visit for SetOwners {
+///     fn visit_leaf(&mut self, _: &[Measure], _: Option<&Intensity>, ancestors: &[&Node]) {
+///         // ancestors[0] is the root; the last entry is the parent exercise.
+///         let owner = ancestors.last().and_then(|n| n.name.clone()).unwrap_or_default();
+///         self.0.push(owner);
+///     }
+/// }
+///
+/// let workout = WorkoutBuilder::new("w")
+///     .root(session("Pull", |s| {
+///         s.block(ExecutionMode::Sequential, |b| {
+///             b.exercise("Pull-up", |e| {
+///                 e.set(vec![reps(8)], None).set(vec![reps(6)], None);
+///             });
+///         });
+///     }))
+///     .build();
+///
+/// let mut owners = SetOwners(Vec::new());
+/// owners.visit_tree(&workout.root);
+/// assert_eq!(owners.0, ["Pull-up", "Pull-up"]);
+/// ```
 pub trait Visit {
     /// Convenience entry point. Calls visit_node with empty ancestors.
     fn visit_tree(&mut self, root: &Node) {
         self.visit_node(root, &[]);
     }
 
+    /// Called for every node. Override to see all nodes; call [`walk_node`]
+    /// to keep the payload hooks and the descent into children.
     fn visit_node(&mut self, node: &Node, ancestors: &[&Node]) {
         walk_node(self, node, ancestors);
     }
 
+    /// Called for each [`NodePayload::Leaf`] (set).
     fn visit_leaf(
         &mut self,
         _measures: &[Measure],
@@ -35,6 +64,7 @@ pub trait Visit {
     ) {
     }
 
+    /// Called for each [`NodePayload::Exercise`], before its sets.
     fn visit_exercise(
         &mut self,
         _name: Option<&str>,
@@ -44,9 +74,12 @@ pub trait Visit {
     ) {
     }
 
+    /// Called for each [`NodePayload::Block`], before its exercises.
     fn visit_block(&mut self, _mode: &ExecutionMode, _ancestors: &[&Node]) {}
 }
 
+/// Default traversal: dispatches `node`'s payload to the matching hook, then
+/// visits each child with `node` appended to `ancestors`.
 pub fn walk_node<V: Visit + ?Sized>(v: &mut V, node: &Node, ancestors: &[&Node]) {
     match &node.payload {
         NodePayload::Leaf {
@@ -229,42 +262,34 @@ mod tests {
         assert_eq!(stats.exercises, vec!["DB Row", "Lateral Raise"]);
     }
 
-    /// Demonstrates path-aware search: find which exercise each set belongs to.
-    struct SetWithExercise {
-        results: Vec<(String, String)>, // (exercise_name, set_id)
+    /// Path-aware search: the nearest exercise ancestor of each set.
+    struct SetOwners {
+        exercises: Vec<String>,
     }
 
-    impl Visit for SetWithExercise {
+    impl Visit for SetOwners {
         fn visit_leaf(
             &mut self,
             _measures: &[Measure],
             _: Option<&Intensity>,
             ancestors: &[&Node],
         ) {
-            // Walk ancestors backwards to find the nearest Exercise
             let exercise_name = ancestors
                 .iter()
                 .rev()
                 .find(|n| matches!(n.kind, NodeKind::Exercise))
                 .and_then(|n| n.name.as_deref())
                 .unwrap_or("unknown");
-            let set_id = ancestors.last().map(|_| "set").unwrap_or("orphan");
-            // We don't have the current node in ancestors, but we know it's a Set
-            self.results
-                .push((exercise_name.to_string(), set_id.to_string()));
+            self.exercises.push(exercise_name.to_string());
         }
     }
 
     #[test]
     fn visit_with_path_context() {
         let session = make_superset_session();
-        let mut finder = SetWithExercise { results: vec![] };
+        let mut finder = SetOwners { exercises: vec![] };
         finder.visit_tree(&session);
 
-        // 3 sets, each should know its parent exercise
-        assert_eq!(finder.results.len(), 3);
-        assert_eq!(finder.results[0].0, "DB Row");
-        assert_eq!(finder.results[1].0, "DB Row");
-        assert_eq!(finder.results[2].0, "Lateral Raise");
+        assert_eq!(finder.exercises, ["DB Row", "DB Row", "Lateral Raise"]);
     }
 }

@@ -14,8 +14,11 @@ Workout tree algebra -- represent any physical workout as a recursive tree.
 
 ```toml
 [dependencies]
-syntax-workout-core = "0.1"
+syntax-workout-core = "0.2"
 ```
+
+The minimum supported Rust version is 1.89. Enable the `ts` feature to derive
+[`ts_rs::TS`](https://docs.rs/ts-rs) for every public type.
 
 **Node.js**
 
@@ -28,6 +31,22 @@ npm install @syntax-workout/sdk
 ```sh
 pip install syntax-workout-sdk
 ```
+
+## Workspace
+
+| Path | Package | What it is |
+|------|---------|------------|
+| [`crates/core`](crates/core) | `syntax-workout-core` (crates.io) | Workout tree types, builder, `Visit`/`Fold`, validation, stats. The JSON shape is the cross-language contract. |
+| [`crates/markdown`](crates/markdown) | `syntax-workout-markdown` | Source-preserving parser and editor for `.workout.md`, plus `next.md` plans and routines. |
+| [`crates/import`](crates/import) | `syntax-workout-import` | Pure Strong and Hevy CSV import planning into `.workout.md`; `syntax-import` binary behind the `cli` feature. |
+| [`crates/cli`](crates/cli) | `syntax-cli` | The `syntax` CLI and its stdio MCP server (`syntax mcp`) for querying and planning a workout vault. |
+| [`bindings/napi`](bindings/napi) | `@syntax-workout/sdk` (npm) | Node.js binding for `syntax-workout-core` via napi-rs. |
+| [`bindings/python`](bindings/python) | `syntax-workout-sdk` (PyPI) | Python binding for `syntax-workout-core` via PyO3/maturin, with type stubs. |
+| [`bindings/swift`](bindings/swift) | `syntax-workout-uniffi` | UniFFI value API over `syntax-workout-markdown`; Swift package and iOS XCFramework. |
+| [`bindings/kotlin`](bindings/kotlin) | — | Android Kotlin bindings generated from the same UniFFI crate. |
+| [`catalog`](catalog) | — | The standard exercise catalog (`exercise-catalog.json`) and its sync pipeline. |
+
+`crates/markdown`, `crates/import`, and `crates/cli` do not depend on `crates/core`; the Markdown grammar and the JSON tree are separate formats.
 
 ## Core concept
 
@@ -91,7 +110,7 @@ let json = serde_json::to_string_pretty(&workout).unwrap();
 
 ```js
 import { readFileSync } from 'fs';
-import { parseWorkout, validateWorkout, countSets } from '@syntax-workout/sdk';
+import { parseWorkout, validateWorkout, countSets, computeTreeStats } from '@syntax-workout/sdk';
 
 const json = readFileSync('examples/strength/supersets.json', 'utf-8');
 
@@ -104,6 +123,9 @@ const errors = validateWorkout(json);
 
 // Count total sets
 const sets = countSets(json);
+
+// Sets, reps, volume (kg), and estimated 1RM per exercise
+const stats = JSON.parse(computeTreeStats(json));
 ```
 
 **Python** (parse + validate)
@@ -140,8 +162,8 @@ Controls how children of a `Block` node are performed.
 | Variant | Fields | Example |
 |---------|--------|---------|
 | `Reps` | `u32` | `Reps(10)` |
-| `Weight` | `value: f64, unit: Kg\|Lbs` | `Weight { 80.0, Kg }` |
-| `Distance` | `value: f64, unit: Meters\|Kilometers\|Miles` | `Distance { 5.0, Km }` |
+| `Weight` | `amount: f64, unit: Kg\|Lbs` | `Weight { 80.0, Kg }` |
+| `Distance` | `amount: f64, unit: Meters\|Kilometers\|Miles` | `Distance { 5.0, Km }` |
 | `Duration` | `seconds: f64` | `Duration { 180.0 }` |
 | `Pace` | `per: DistanceUnit, seconds: f64` | `Pace { Km, 330.0 }` |
 | `HeartRate` | `bpm: u32` | `HeartRate { 145 }` |
@@ -162,6 +184,13 @@ Controls how children of a `Block` node are performed.
 
 See [`examples/`](examples/) for JSON workout files covering strength, endurance, and mixed modalities.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the build and check commands, and
+[SECURITY.md](SECURITY.md) to report a vulnerability. Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-MIT OR Apache-2.0
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.

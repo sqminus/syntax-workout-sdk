@@ -37,7 +37,7 @@ concurrency:
 # MAC_RUNNER_LABELS is set, the Ubuntu matrix leg stays on ubuntu-latest.
 # Swift host compare always runs the golden diff and the jsonl compare on macOS.
 # This workflow has no windows leg. publish.yml still uses windows-latest for
-# Build native (x86_64-pc-windows-msvc); that hosted runner needs a Captain decision.
+# Build native (x86_64-pc-windows-msvc).
 #
 # actions/setup-python stays on every github-hosted runner, including
 # ubuntu-latest, macos-latest, and fork / pull_request_target. The self-hosted
@@ -216,9 +216,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.100.0"
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       # macOS runners expose Python 3.14. PyO3 0.23 rejects anything newer than 3.13,
-      # and `cargo test --workspace` builds the Python binding.
+      # and `cargo clippy` and `cargo test --workspace` build the Python binding.
       - uses: actions/setup-python@v5
         if: runner.environment != 'self-hosted' || runner.os != 'macOS'
         with:
@@ -257,7 +258,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: cargo test --workspace
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        env:
+          PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python
+      - run: cargo doc --workspace --no-deps
+        env:
+          PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python
+          RUSTDOCFLAGS: -D warnings
+      - run: cargo test --workspace --all-features
         env:
           PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python
       - name: Summarize failure

@@ -5,7 +5,10 @@ Toolchains are pinned in `rust-toolchain.toml` and `bindings/swift/toolchain.tom
 
 ## Commands (`.github/workflows/ci.yml` is the source of truth)
 
-    cargo test --workspace
+    cargo fmt --all -- --check
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+    cargo test --workspace --all-features
     cd bindings/napi && npm install && npm run build && npm test
     cd bindings/python && python -m venv .venv && .venv/bin/pip install maturin pytest \
       && .venv/bin/maturin develop && .venv/bin/pytest tests/
@@ -14,6 +17,7 @@ Toolchains are pinned in `rust-toolchain.toml` and `bindings/swift/toolchain.tom
     python3 .github/scripts/check-ci-lints.py --self-test
     python3 .github/scripts/check-ci-lints.py
     python3 .github/scripts/check-artifact-manifest.py --self-test
+    python3 -m unittest catalog/test_sync_catalog.py
 
 ## Hard rules
 

@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+rust-version.workspace = true
 publish = false
 description = "Source-preserving Syntax .workout.md parse, format, and edit prototype"
 
@@ -11,3 +12,6 @@ description = "Source-preserving Syntax .workout.md parse, format, and edit prot
 
 [dev-dependencies]
 serde_json.workspace = true
+
+[lints]
+workspace = true

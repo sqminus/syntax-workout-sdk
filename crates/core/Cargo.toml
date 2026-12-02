@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+rust-version.workspace = true
 description = "Workout tree algebra — represent any physical workout as a recursive tree"
 readme = "../../README.md"
 documentation = "https://docs.rs/syntax-workout-core"
@@ -23,3 +24,6 @@ ts = ["dep:ts-rs"]
 
 [package.metadata.docs.rs]
 all-features = true
+
+[lints]
+workspace = true

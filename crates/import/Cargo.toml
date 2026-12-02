@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+rust-version.workspace = true
 publish = false
 description = "Pure Strong CSV import planning for .workout.md"
 
@@ -37,3 +38,6 @@ sha2 = "0.10"
 name = "cli"
 path = "tests/cli.rs"
 required-features = ["cli"]
+
+[lints]
+workspace = true

@@ -12,11 +12,7 @@ use crate::measure::Measure;
 
 /// Opaque node identifier. [`NodeId::new`] generates a ULID.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 pub struct NodeId(pub String);
 
 impl NodeId {
@@ -41,11 +37,7 @@ impl Default for NodeId {
 ///
 /// Each kind pairs with one [`NodePayload`] variant; see [`crate::validate()`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[serde(tag = "type", content = "value")]
 #[non_exhaustive]
 pub enum NodeKind {
@@ -71,11 +63,7 @@ pub enum NodeKind {
 
 /// Kind-specific data carried by a [`Node`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[serde(tag = "type")]
 #[non_exhaustive]
 pub enum NodePayload {
@@ -123,11 +111,7 @@ pub enum NodePayload {
 
 /// One node of a workout tree.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 pub struct Node {
     /// Identifier, unique within the tree by convention.
     pub id: NodeId,

@@ -2,6 +2,8 @@
 
 mod common;
 
+use std::fs;
+use std::path::PathBuf;
 use std::process::Stdio;
 
 use common::*;
@@ -9,6 +11,20 @@ use serde_json::json;
 
 fn close(a: f64, b: f64) -> bool {
     (a - b).abs() < 0.006
+}
+
+fn root_entries(vault: &TempVault) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(&vault.root)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+fn fixture_vault() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../markdown/tests/fixtures/syn-n03/syntax-app/fixtures/vault")
 }
 
 // ------------------------------------------------------------- global
@@ -579,8 +595,7 @@ fn next_set_normalizes_names_and_writes_documented_format() {
     );
     // No temp file is left next to next.md.
     assert!(
-        !vault
-            .root_entries()
+        !root_entries(&vault)
             .iter()
             .any(|name| name.ends_with(".tmp"))
     );
@@ -664,8 +679,7 @@ fn next_set_rejects_bad_input_without_touching_next_md() {
         assert_eq!(vault.read("next.md"), original, "{args:?}");
     }
     assert_eq!(
-        vault
-            .root_entries()
+        root_entries(&vault)
             .iter()
             .filter(|n| n.contains("next"))
             .count(),
@@ -685,7 +699,7 @@ fn next_set_reports_write_failure() {
     assert_eq!(out.code, 1);
     assert!(out.stderr.contains("write"), "{}", out.stderr);
     assert_eq!(vault.read("next.md/keep"), "x");
-    assert_eq!(vault.root_entries(), ["next.md"]);
+    assert_eq!(root_entries(&vault), ["next.md"]);
 }
 
 #[test]
@@ -821,8 +835,7 @@ fn exercises_add_update_and_remove_round_trip() {
     assert_eq!(added["exercise"]["equipment"], json!(["dumbbell", "bench"]));
     assert_eq!(added["exercise"]["custom"], true);
     assert!(
-        !vault
-            .root_entries()
+        !root_entries(&vault)
             .iter()
             .any(|name| name.ends_with(".tmp"))
     );

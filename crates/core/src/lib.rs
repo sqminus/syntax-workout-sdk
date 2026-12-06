@@ -48,9 +48,10 @@
 //!
 //! # Features
 //!
-//! - `ts`: derives [`ts_rs::TS`](https://docs.rs/ts-rs) for every public type
-//!   and exports TypeScript declarations to `bindings/napi/generated/` when the
-//!   crate's tests run. Off by default.
+//! - `ts`: derives [`ts_rs::TS`](https://docs.rs/ts-rs) for every public type.
+//!   The crate tests verify that `bindings/napi/generated/` matches the
+//!   generated declarations (`UPDATE_TS_BINDINGS=1` regenerates them). Off by
+//!   default.
 
 pub mod builder;
 pub mod execution_mode;
@@ -79,7 +80,73 @@ pub use workout::Workout;
 
 #[cfg(all(test, feature = "ts"))]
 mod ts_export_tests {
+    use std::collections::BTreeMap;
+    use std::fs;
+    use std::path::{Path, PathBuf};
     use ts_rs::TS;
+
+    const REGENERATE_CMD: &str = "UPDATE_TS_BINDINGS=1 cargo test -p syntax-workout-core --features ts generated_ts_bindings_are_up_to_date";
+
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new() -> Self {
+            let dir =
+                std::env::temp_dir().join(format!("syntax-workout-core-ts-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).expect("create temp dir for ts-rs check");
+            Self(dir)
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn export_all(out_dir: &Path) {
+        let cfg = ts_rs::Config::default().with_out_dir(out_dir);
+        super::Node::export_all(&cfg).unwrap();
+        super::NodeId::export_all(&cfg).unwrap();
+        super::NodeKind::export_all(&cfg).unwrap();
+        super::NodePayload::export_all(&cfg).unwrap();
+        super::Measure::export_all(&cfg).unwrap();
+        super::WeightUnit::export_all(&cfg).unwrap();
+        super::DistanceUnit::export_all(&cfg).unwrap();
+        super::Intensity::export_all(&cfg).unwrap();
+        super::ExecutionMode::export_all(&cfg).unwrap();
+        super::Workout::export_all(&cfg).unwrap();
+        super::ValidationError::export_all(&cfg).unwrap();
+        super::Stream::export_all(&cfg).unwrap();
+        super::StreamData::export_all(&cfg).unwrap();
+        super::StreamMetric::export_all(&cfg).unwrap();
+        super::Streams::export_all(&cfg).unwrap();
+        super::Position::export_all(&cfg).unwrap();
+        super::Lap::export_all(&cfg).unwrap();
+        super::LapTrigger::export_all(&cfg).unwrap();
+    }
+
+    fn collect_files(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+        fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<PathBuf, Vec<u8>>) {
+            let Ok(entries) = fs::read_dir(dir) else {
+                return;
+            };
+            for entry in entries {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    walk(root, &path, out);
+                } else if path.is_file() {
+                    let rel = path.strip_prefix(root).unwrap().to_path_buf();
+                    out.insert(rel, fs::read(&path).unwrap());
+                }
+            }
+        }
+
+        let mut files = BTreeMap::new();
+        walk(root, root, &mut files);
+        files
+    }
 
     /// Every public type implements `TS` and produces a non-empty declaration.
     #[test]
@@ -103,5 +170,64 @@ mod ts_export_tests {
         assert!(!super::Position::decl(&cfg).is_empty());
         assert!(!super::Lap::decl(&cfg).is_empty());
         assert!(!super::LapTrigger::decl(&cfg).is_empty());
+    }
+
+    /// Checked-in TypeScript declarations in `bindings/napi/generated/` must
+    /// match fresh `ts-rs` output byte-for-byte with no leaked `crates/core/bindings/`.
+    #[test]
+    fn generated_ts_bindings_are_up_to_date() {
+        let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let generated_dir = manifest_dir.join("../../bindings/napi/generated");
+        let leaked_dir = manifest_dir.join("bindings");
+
+        let staging = TempDir::new();
+        export_all(&staging.0);
+        let expected = collect_files(&staging.0);
+
+        if std::env::var_os("UPDATE_TS_BINDINGS").is_some() {
+            if generated_dir.exists() {
+                fs::remove_dir_all(&generated_dir).unwrap();
+            }
+            for (rel, bytes) in &expected {
+                let dst = generated_dir.join(rel);
+                if let Some(parent) = dst.parent() {
+                    fs::create_dir_all(parent).unwrap();
+                }
+                fs::write(dst, bytes).unwrap();
+            }
+            if leaked_dir.exists() {
+                fs::remove_dir_all(&leaked_dir).unwrap();
+            }
+            return;
+        }
+
+        assert!(
+            !leaked_dir.exists(),
+            "Leaked default ts-rs output directory found at {}. Run `{REGENERATE_CMD}` to remove it and keep all generated TS under bindings/napi/generated/.",
+            leaked_dir.display()
+        );
+
+        let actual = collect_files(&generated_dir);
+        let mut diffs = Vec::new();
+        for (rel, expected_bytes) in &expected {
+            match actual.get(rel) {
+                None => diffs.push(format!("missing: {}", rel.display())),
+                Some(actual_bytes) if actual_bytes != expected_bytes => {
+                    diffs.push(format!("changed: {}", rel.display()));
+                }
+                Some(_) => {}
+            }
+        }
+        for rel in actual.keys() {
+            if !expected.contains_key(rel) {
+                diffs.push(format!("stale:   {}", rel.display()));
+            }
+        }
+
+        assert!(
+            diffs.is_empty(),
+            "TypeScript declarations in bindings/napi/generated/ drifted from syntax-workout-core:\n  {}\nRun `{REGENERATE_CMD}` and commit the result.",
+            diffs.join("\n  ")
+        );
     }
 }

@@ -6,11 +6,7 @@ use ts_rs::TS;
 
 /// A GPS position with optional altitude.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 pub struct Position {
     /// Latitude in decimal degrees.
     pub lat: f64,
@@ -26,11 +22,7 @@ pub struct Position {
 /// Covers the universal metrics found across Garmin FIT, Strava, and HealthKit.
 /// Use `Custom(String)` for device-specific or emerging metrics (e.g., VO2, HRV).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[non_exhaustive]
 pub enum StreamMetric {
     /// Heart rate in bpm.
@@ -59,11 +51,7 @@ pub enum StreamMetric {
 /// or entirely GPS positions. Match once per channel, then work with
 /// a uniform array.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[serde(tag = "type", content = "values")]
 #[non_exhaustive]
 pub enum StreamData {
@@ -94,11 +82,7 @@ impl StreamData {
 /// All channels within a [`Streams`] struct share the same timestamps
 /// array — entry `data[i]` corresponds to `timestamps[i]`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 pub struct Stream {
     /// What this channel measures.
     pub metric: StreamMetric,
@@ -143,11 +127,7 @@ impl std::error::Error for StreamValidationError {}
 /// sensor recordings over time. They are connected by time offsets,
 /// not by parent-child nesting.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 pub struct Streams {
     /// Seconds from workout start for each sample index.
     /// Monotonically increasing. Length defines the shared array size.

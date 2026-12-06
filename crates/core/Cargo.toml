@@ -18,8 +18,8 @@ ulid = { workspace = true }
 ts-rs = { version = "12", features = ["serde-json-impl"], optional = true }
 
 [features]
-# Derives `ts_rs::TS` and exports TypeScript declarations to
-# `bindings/napi/generated/` when the crate tests run. Enabled by the napi binding.
+# Derives `ts_rs::TS` for every public type; crate tests verify
+# `bindings/napi/generated/` matches. Enabled by the napi binding.
 ts = ["dep:ts-rs"]
 
 [package.metadata.docs.rs]

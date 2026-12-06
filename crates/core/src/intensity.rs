@@ -8,11 +8,7 @@ use ts_rs::TS;
 ///
 /// Serialized as `{"type": "<Variant>", "value": ...}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[serde(tag = "type", content = "value")]
 #[non_exhaustive]
 pub enum Intensity {

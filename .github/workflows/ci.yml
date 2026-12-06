@@ -331,6 +331,12 @@ jobs:
         working-directory: bindings/napi
       - run: npm run build
         working-directory: bindings/napi
+      - name: Verify generated napi JS/TS files are up to date
+        run: |
+          if ! git diff --exit-code -- bindings/napi/index.d.ts bindings/napi/index.js; then
+            echo "::error::bindings/napi/index.d.ts or bindings/napi/index.js drifted from napi build output. Run 'cd bindings/napi && npm run build' and commit the updated files." >&2
+            exit 1
+          fi
       - run: npm test
         working-directory: bindings/napi
       - name: Summarize failure

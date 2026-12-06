@@ -13,11 +13,7 @@ use crate::visit::{Visit, walk_node};
 ///
 /// Displays as `"<node_id>: <message>"`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 pub struct ValidationError {
     /// Id of the offending node.
     pub node_id: String,

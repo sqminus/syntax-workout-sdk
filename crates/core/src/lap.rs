@@ -41,11 +41,7 @@ pub mod summary_keys {
 
 /// How a lap boundary was triggered.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[non_exhaustive]
 pub enum LapTrigger {
     /// Athlete pressed the lap button.
@@ -78,11 +74,7 @@ pub enum LapTrigger {
 ///            end=119      end=239     end=359     end=479
 /// ```
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 pub struct Lap {
     /// Index into streams.timestamps for the start of this lap.
     /// None when streams are not available.

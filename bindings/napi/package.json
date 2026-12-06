@@ -5,7 +5,7 @@
   "main": "index.js",
   "types": "index.d.ts",
   "napi": {
-    "binaryName": "syntax-workout-sdk",
+    "name": "syntax-workout-sdk",
     "triples": {}
   },
   "license": "MIT OR Apache-2.0",
@@ -18,7 +18,7 @@
   "keywords": ["workout", "fitness", "tree", "exercise", "training", "napi", "native"],
   "files": ["index.js", "index.d.ts", "*.node"],
   "devDependencies": {
-    "@napi-rs/cli": "^3"
+    "@napi-rs/cli": "^2"
   },
   "scripts": {
     "build": "napi build --release --platform",

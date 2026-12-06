@@ -50,6 +50,17 @@ fn count_sets(json: &str) -> PyResult<u32> {
     Ok(counter.0)
 }
 
+/// Compute all stats for a workout tree in a single pass.
+/// Returns a Python dict with total_sets, total_reps, total_volume_kg, and per-exercise stats.
+#[pyfunction]
+fn compute_tree_stats(py: Python<'_>, json: &str) -> PyResult<PyObject> {
+    let workout = parse(json)?;
+    let stats = syntax_workout_core::stats::compute_tree_stats(&workout.root);
+    pythonize::pythonize(py, &stats)
+        .map(Bound::unbind)
+        .map_err(|e| PyRuntimeError::new_err(format!("pythonize error: {e}")))
+}
+
 /// Convert a workout JSON string to pretty-printed JSON (round-trip through Rust types).
 #[pyfunction]
 fn to_json(json: &str) -> PyResult<String> {
@@ -63,6 +74,7 @@ fn syntax_workout_sdk(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(parse_workout, m)?)?;
     m.add_function(wrap_pyfunction!(validate_workout, m)?)?;
     m.add_function(wrap_pyfunction!(count_sets, m)?)?;
+    m.add_function(wrap_pyfunction!(compute_tree_stats, m)?)?;
     m.add_function(wrap_pyfunction!(to_json, m)?)?;
     Ok(())
 }

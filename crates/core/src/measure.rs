@@ -6,11 +6,7 @@ use ts_rs::TS;
 
 /// Unit of a [`Measure::Weight`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[non_exhaustive]
 pub enum WeightUnit {
     /// Kilograms.
@@ -21,11 +17,7 @@ pub enum WeightUnit {
 
 /// Unit of a [`Measure::Distance`] or [`Measure::Pace`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[non_exhaustive]
 pub enum DistanceUnit {
     /// Meters.
@@ -40,11 +32,7 @@ pub enum DistanceUnit {
 ///
 /// Serialized as `{"type": "<Variant>", "value": ...}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[serde(tag = "type", content = "value")]
 #[non_exhaustive]
 pub enum Measure {

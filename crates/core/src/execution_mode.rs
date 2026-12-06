@@ -6,11 +6,7 @@ use ts_rs::TS;
 
 /// Ordering of the exercises inside a [`NodeKind::Block`](crate::NodeKind::Block).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 #[serde(tag = "type", content = "value")]
 #[non_exhaustive]
 pub enum ExecutionMode {

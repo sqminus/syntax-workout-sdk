@@ -1,18 +1,16 @@
-#![allow(dead_code)]
-
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub const TODAY: &str = "2026-11-30";
+const TODAY: &str = "2026-11-30";
 
-pub const PUSH_A: &str = "# 2026-11-20 Push A\n\n## Bench Press\n- 40kg × 10 *warmup*\n- 80kg × 5\n- 85kg × 3 @RPE9\n\n## Pull-ups\n- BW × 10\n";
-pub const PUSH_B: &str =
+const PUSH_A: &str = "# 2026-11-20 Push A\n\n## Bench Press\n- 40kg × 10 *warmup*\n- 80kg × 5\n- 85kg × 3 @RPE9\n\n## Pull-ups\n- BW × 10\n";
+const PUSH_B: &str =
     "# 2026-11-27 Push B\n\n## bench press\n- 80kg × 8\n\n## Overhead Press\n- 135lbs × 5\n";
-pub const OLD: &str = "# 2026-10-01 Old\n\n## Bench Press\n- 85kg × 3\n";
-pub const PROGRAM: &str =
+const OLD: &str = "# 2026-10-01 Old\n\n## Bench Press\n- 85kg × 3\n";
+const PROGRAM: &str =
     "# Push Program\n\n## Targets\n- chest: 100\n\n## Exercises\n- BENCH PRESS | 3x5\n- Dips\n";
 
 pub struct TempVault {
@@ -52,30 +50,21 @@ impl TempVault {
     }
 
     pub fn write(&self, rel: &str, contents: &str) {
-        let path = self.root.join(rel);
+        let path = self.path(rel);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, contents).unwrap();
     }
 
     pub fn read(&self, rel: &str) -> String {
-        fs::read_to_string(self.root.join(rel)).unwrap()
+        fs::read_to_string(self.path(rel)).unwrap()
     }
 
     pub fn exists(&self, rel: &str) -> bool {
-        self.root.join(rel).exists()
+        self.path(rel).exists()
     }
 
     pub fn path(&self, rel: &str) -> PathBuf {
         self.root.join(rel)
-    }
-
-    pub fn root_entries(&self) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(&self.root)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        names.sort();
-        names
     }
 }
 
@@ -101,8 +90,12 @@ pub struct Run {
 
 impl Run {
     pub fn json(&self) -> serde_json::Value {
-        serde_json::from_str(&self.stdout)
-            .unwrap_or_else(|err| panic!("stdout is not JSON ({err}):\n{}", self.stdout))
+        serde_json::from_str(&self.stdout).unwrap_or_else(|err| {
+            panic!(
+                "stdout is not JSON ({err}):\n{}\nstderr:\n{}",
+                self.stdout, self.stderr
+            )
+        })
     }
 }
 
@@ -129,9 +122,4 @@ pub fn run(vault: &Path, args: &[&str]) -> Run {
 
 pub fn run_plain(args: &[&str]) -> Run {
     finish(bin().args(args).stdin(Stdio::null()).output().unwrap())
-}
-
-pub fn fixture_vault() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../markdown/tests/fixtures/syn-n03/syntax-app/fixtures/vault")
 }

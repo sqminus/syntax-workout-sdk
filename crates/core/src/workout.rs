@@ -11,11 +11,7 @@ use crate::stream::Streams;
 
 /// A versioned workout document: one root [`Node`] plus optional sensor data.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(
-    feature = "ts",
-    derive(TS),
-    ts(export, export_to = "../../../bindings/napi/generated/")
-)]
+#[cfg_attr(feature = "ts", derive(TS))]
 pub struct Workout {
     /// Workout identifier.
     pub id: String,

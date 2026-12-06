@@ -144,6 +144,9 @@ errors = syntax_workout_sdk.validate_workout(json_str)
 
 # Count sets
 count = syntax_workout_sdk.count_sets(json_str)
+
+# Sets, reps, volume (kg), and estimated 1RM per exercise
+stats = syntax_workout_sdk.compute_tree_stats(json_str)
 ```
 
 ## ExecutionMode

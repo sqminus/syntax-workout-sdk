@@ -1159,6 +1159,7 @@ name = "syntax-cli"
 version = "0.2.0"
 dependencies = [
  "serde_json",
+ "syntax-workout-core",
  "syntax-workout-markdown",
 ]
 

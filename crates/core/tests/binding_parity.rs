@@ -13,7 +13,13 @@ const CORE_TO_BINDING: &[(&str, &str)] = &[
 
 /// Core free functions (outside `builder.rs`) that are intentionally Rust-only
 /// (scalar helpers or Rust trait traversal functions).
-const RUST_ONLY_CORE_FNS: &[&str] = &["estimate_1rm", "fold_node", "walk_node"];
+const RUST_ONLY_CORE_FNS: &[&str] = &[
+    "estimate_1rm",
+    "fold_node",
+    "kg_to_lbs",
+    "lbs_to_kg",
+    "walk_node",
+];
 
 /// Functions intentionally exported only by Python (Python's `parse_workout`
 /// returns a `dict`, while Node's `parse_workout` already returns pretty JSON).

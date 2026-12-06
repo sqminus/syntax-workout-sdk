@@ -10,6 +10,7 @@ description = "`syntax` CLI and stdio MCP server for a Syntax workout vault"
 
 [dependencies]
 serde_json = { workspace = true }
+syntax-workout-core = { path = "../core" }
 syntax-workout-markdown = { path = "../markdown" }
 
 [[bin]]

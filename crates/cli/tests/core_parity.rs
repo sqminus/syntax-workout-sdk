@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
 use syntax_workout_core::builder::{WorkoutBuilder, reps, session, weight};
-use syntax_workout_core::stats::{LBS_TO_KG, compute_tree_stats, lbs_to_kg};
+use syntax_workout_core::stats::compute_tree_stats;
 use syntax_workout_core::{ExecutionMode, WeightUnit};
 
 fn round2(value: f64) -> f64 {
@@ -78,10 +78,6 @@ impl Drop for ScratchVault {
 
 #[test]
 fn cli_and_core_agree_on_1rm_and_lb_kg_table() {
-    // Exact international avoirdupois pound definition: 1 lb = 0.45359237 kg.
-    assert!((LBS_TO_KG - 0.453_592_37).abs() < 1e-12);
-    assert!((lbs_to_kg(1.0) - 0.453_592_37).abs() < 1e-12);
-
     let cases: &[(&str, f64, WeightUnit, &str, u32)] = &[
         ("Bench Single", 100.0, WeightUnit::Kg, "kg", 1),
         ("Bench Five", 100.0, WeightUnit::Kg, "kg", 5),

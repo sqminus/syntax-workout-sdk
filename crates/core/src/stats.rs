@@ -624,6 +624,8 @@ mod tests {
 
         let stats = compute_tree_stats(&root);
         // 135 lbs * 0.45359237 = 61.23496995 kg, * 5 reps = 306.17484975
+        assert!((LBS_TO_KG - 0.453_592_37).abs() < 1e-12);
+        assert!((lbs_to_kg(1.0) - 0.453_592_37).abs() < 1e-12);
         let expected_kg = lbs_to_kg(135.0);
         assert!((stats.total_volume_kg - expected_kg * 5.0).abs() < 1e-9);
         assert!(

@@ -13,6 +13,31 @@ use crate::measure::{Measure, WeightUnit};
 use crate::node::{Node, NodeKind};
 use crate::visit::Visit;
 
+/// Exact international avoirdupois pound in kilograms (`1 lb = 0.45359237 kg`).
+pub const LBS_TO_KG: f64 = 0.453_592_37;
+
+/// Converts a weight in pounds to kilograms using [`LBS_TO_KG`].
+///
+/// ```
+/// use syntax_workout_core::stats::lbs_to_kg;
+///
+/// assert!((lbs_to_kg(1.0) - 0.453_592_37).abs() < 1e-12);
+/// ```
+pub fn lbs_to_kg(lbs: f64) -> f64 {
+    lbs * LBS_TO_KG
+}
+
+/// Converts a weight in kilograms to pounds using [`LBS_TO_KG`].
+///
+/// ```
+/// use syntax_workout_core::stats::{kg_to_lbs, lbs_to_kg};
+///
+/// assert!((kg_to_lbs(lbs_to_kg(135.0)) - 135.0).abs() < 1e-12);
+/// ```
+pub fn kg_to_lbs(kg: f64) -> f64 {
+    kg / LBS_TO_KG
+}
+
 /// Estimated one-rep max by the Epley formula: `weight × (1 + reps / 30)`.
 ///
 /// One rep or fewer returns `weight` unchanged.
@@ -27,7 +52,7 @@ pub fn estimate_1rm(weight: f64, reps: u32) -> f64 {
     if reps <= 1 {
         weight
     } else {
-        weight * (1.0 + reps as f64 / 30.0)
+        weight * (1.0 + f64::from(reps) / 30.0)
     }
 }
 
@@ -247,7 +272,7 @@ fn extract_weight_kg(measures: &[Measure]) -> Option<f64> {
         Measure::Weight { amount, unit } => {
             let kg = match unit {
                 WeightUnit::Kg => *amount,
-                WeightUnit::Lbs => *amount * 0.453592,
+                WeightUnit::Lbs => lbs_to_kg(*amount),
             };
             Some(kg)
         }
@@ -598,7 +623,11 @@ mod tests {
         };
 
         let stats = compute_tree_stats(&root);
-        // 135 lbs = 61.23492 kg, * 5 reps = 306.1746
-        assert!((stats.total_volume_kg - 306.1746).abs() < 0.01);
+        // 135 lbs * 0.45359237 = 61.23496995 kg, * 5 reps = 306.17484975
+        let expected_kg = lbs_to_kg(135.0);
+        assert!((stats.total_volume_kg - expected_kg * 5.0).abs() < 1e-9);
+        assert!(
+            (stats.exercises[0].estimated_1rm.unwrap() - estimate_1rm(expected_kg, 5)).abs() < 1e-9
+        );
     }
 }

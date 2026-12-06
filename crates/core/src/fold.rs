@@ -9,6 +9,7 @@ use crate::node::{Node, NodePayload};
 ///
 /// ```
 /// use syntax_workout_core::builder::{set, weight};
+/// use syntax_workout_core::stats::lbs_to_kg;
 /// use syntax_workout_core::{Fold, Measure, NodePayload, WeightUnit};
 ///
 /// struct LbsToKg;
@@ -17,7 +18,7 @@ use crate::node::{Node, NodePayload};
 ///     fn fold_measure(&mut self, m: Measure) -> Measure {
 ///         match m {
 ///             Measure::Weight { amount, unit: WeightUnit::Lbs } => Measure::Weight {
-///                 amount: amount * 0.453_592,
+///                 amount: lbs_to_kg(amount),
 ///                 unit: WeightUnit::Kg,
 ///             },
 ///             other => other,
@@ -89,7 +90,7 @@ mod tests {
                     amount,
                     unit: WeightUnit::Kg,
                 } => Measure::Weight {
-                    amount: amount * 2.20462,
+                    amount: crate::stats::kg_to_lbs(amount),
                     unit: WeightUnit::Lbs,
                 },
                 other => other,

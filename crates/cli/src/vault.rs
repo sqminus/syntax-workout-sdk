@@ -11,14 +11,12 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use syntax_workout_core::stats::{estimate_1rm, lbs_to_kg};
 use syntax_workout_markdown::{MarkdownDocument, MassUnit, SetBody, SetUnit};
 
 use crate::catalog::{CatalogExercise, load_catalog};
 use crate::date::parse_date;
 use crate::plan::{Plan, collapse_ws};
-
-/// Pounds to kilograms.
-pub const LBS_TO_KG: f64 = 0.453_592_37;
 
 /// A vault on disk.
 #[derive(Debug, Clone)]
@@ -64,18 +62,16 @@ impl SetRecord {
         }
     }
 
-    /// Epley, `w * (1 + r / 30)`, for a set with a positive weight and reps.
+    /// Estimated 1RM via [`syntax_workout_core::stats::estimate_1rm`] for a
+    /// set with a positive weight and reps.
     pub fn e1rm(&self) -> Option<f64> {
         match (self.weight_kg, self.reps) {
-            (Some(weight), Some(reps)) if weight > 0.0 && reps > 0 => Some(epley(weight, reps)),
+            (Some(weight), Some(reps)) if weight > 0.0 && reps > 0 => {
+                Some(estimate_1rm(weight, reps))
+            }
             _ => None,
         }
     }
-}
-
-/// Estimated one-rep max: `weight × (1 + reps / 30)`.
-pub fn epley(weight: f64, reps: u32) -> f64 {
-    weight * (1.0 + f64::from(reps) / 30.0)
 }
 
 /// One exercise of a logged workout.
@@ -297,7 +293,7 @@ pub fn workout_from_source(path: String, file: &Path, source: &str) -> WorkoutRe
                             weight, unit, reps, ..
                         } => match unit {
                             SetUnit::Kg => (weight, Some(reps), false),
-                            SetUnit::Lbs => (weight.map(|w| w * LBS_TO_KG), Some(reps), false),
+                            SetUnit::Lbs => (weight.map(lbs_to_kg), Some(reps), false),
                             SetUnit::Bodyweight => (None, Some(reps), true),
                         },
                         SetBody::Cardio {
@@ -306,7 +302,7 @@ pub fn workout_from_source(path: String, file: &Path, source: &str) -> WorkoutRe
                             // Loaded carries/sled pushes: mass but no reps.
                             let kg = match load.unit {
                                 MassUnit::Kg => load.weight,
-                                MassUnit::Lbs => load.weight * LBS_TO_KG,
+                                MassUnit::Lbs => lbs_to_kg(load.weight),
                             };
                             (Some(kg), None, false)
                         }
@@ -538,7 +534,7 @@ mod tests {
         );
         assert_eq!(w.date.as_deref(), Some("2026-06-02"));
         assert_eq!(w.working_sets(), 4);
-        let expected = 300.0 + 135.0 * LBS_TO_KG * 5.0;
+        let expected = 300.0 + lbs_to_kg(135.0) * 5.0;
         assert!((w.volume_kg() - expected).abs() < 1e-9);
         let pullups = &w.exercises[1].sets[0];
         assert!(pullups.bodyweight);
@@ -559,9 +555,14 @@ mod tests {
     }
 
     #[test]
-    fn epley_matches_the_formula() {
-        assert!((epley(100.0, 5) - 116.666_666_666_666_67).abs() < 1e-9);
-        assert!((epley(100.0, 1) - 103.333_333_333_333_33).abs() < 1e-9);
+    fn set_e1rm_delegates_to_core_estimate_1rm() {
+        let w = workout(
+            "workouts/a.workout.md",
+            "# 2026-06-02 Max\n\n## Bench Press\n- 100kg × 1\n- 100kg × 5\n",
+        );
+        let sets = &w.exercises[0].sets;
+        assert_eq!(sets[0].e1rm(), Some(100.0));
+        assert!((sets[1].e1rm().unwrap() - 116.666_666_666_666_67).abs() < 1e-9);
     }
 
     #[test]

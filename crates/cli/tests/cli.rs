@@ -100,7 +100,8 @@ fn summary_all_time() {
     assert_eq!(json["workout_count"], 3);
     // Warmups excluded: 80×5, 85×3, BW×10, 80×8, 135lbs×5, 85×3.
     assert_eq!(json["total_sets"], 6);
-    let expected = 400.0 + 255.0 + 640.0 + 135.0 * 0.453_592_37 * 5.0 + 255.0;
+    let expected =
+        400.0 + 255.0 + 640.0 + syntax_workout_core::stats::lbs_to_kg(135.0) * 5.0 + 255.0;
     assert!(close(json["total_volume_kg"].as_f64().unwrap(), expected));
     assert_eq!(json["last_workout_date"], "2026-11-27");
     assert_eq!(json["exercise_count"], 3);

@@ -279,7 +279,7 @@ pub fn pr(vault: &Vault, exercise: Option<&str>) -> CommandResult {
                 {
                     record.best_weight = Some((weight, reps, date.clone(), path.clone()));
                 }
-                let e1rm = crate::vault::epley(weight, reps);
+                let e1rm = syntax_workout_core::stats::estimate_1rm(weight, reps);
                 if record.best_e1rm.as_ref().is_none_or(|best| e1rm > best.0) {
                     record.best_e1rm = Some((e1rm, weight, reps, date.clone(), path.clone()));
                 }

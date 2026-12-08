@@ -1,6 +1,6 @@
 {
   "name": "@syntax-workout/sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Workout tree algebra SDK — napi-rs binding",
   "main": "index.js",
   "types": "index.d.ts",
@@ -16,7 +16,7 @@
   },
   "homepage": "https://github.com/sqminus/syntax-workout-sdk",
   "keywords": ["workout", "fitness", "tree", "exercise", "training", "napi", "native"],
-  "files": ["index.js", "index.d.ts", "*.node"],
+  "files": ["index.js", "index.d.ts", "*.node", "LICENSE-MIT", "LICENSE-APACHE"],
   "devDependencies": {
     "@napi-rs/cli": "^2"
   },

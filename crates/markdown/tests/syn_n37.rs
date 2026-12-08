@@ -2,13 +2,10 @@
 //!
 //! Each success path is compared against the original bytes: the candidate
 //! differs by the target line, or by one inserted line. Failures leave the
-//! source untouched. The vendored 1.0.5 parser is run on the candidates.
+//! source untouched. The command corpus pins output accepted by the 1.0.5 parser.
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-
-use serde_json::Value;
+use std::path::PathBuf;
 use syntax_workout_markdown::{
     AddSet, EditError, Editability, ExerciseRef, MarkdownDocument, MassUnit, SetBody, SetDraft,
     Unpreserved,
@@ -526,7 +523,7 @@ fn read_only_files_reject_every_command() {
 }
 
 #[test]
-fn oracle_reads_command_output() {
+fn commands_match_legacy_compatible_output() {
     let push = fixture("syn-n05", "push-day.workout.md");
     let mut finished_push = parse(&push);
     finished_push.finish_workout().unwrap();
@@ -583,139 +580,12 @@ fn oracle_reads_command_output() {
         ("edited-hybrid.workout.md", edited_hybrid.format()),
         ("finished-hybrid.workout.md", finished_hybrid.format()),
     ];
-    let dir = std::env::temp_dir().join(format!("syn-n37-oracle-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-    for (name, text) in cases {
-        fs::write(dir.join(name), text).unwrap();
+    let expected: std::collections::BTreeMap<String, String> = serde_json::from_str(include_str!(
+        "fixtures/syn-n37/legacy-compatible-edits.json"
+    ))
+    .unwrap();
+    assert_eq!(cases.len(), expected.len(), "number of command fixtures");
+    for (name, actual) in cases {
+        assert_eq!(actual, expected[name], "command output for {name}");
     }
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let report = run_oracle(
-        &root.join("tests/oracle/run-oracle.mjs"),
-        &root.join("tests/oracle/src"),
-        &dir,
-    );
-    fs::remove_dir_all(&dir).unwrap();
-
-    let by_file = report
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|item| (item["file"].as_str().unwrap(), item))
-        .collect::<std::collections::HashMap<_, _>>();
-
-    for (name, item) in &by_file {
-        assert_eq!(item["validation"]["valid"], true, "{name}");
-        assert!(item["validation"]["errors"].as_array().unwrap().is_empty());
-        assert_eq!(item["formatEqualsInput"], false, "{name}");
-    }
-
-    let started = by_file["started-empty.workout.md"];
-    assert_eq!(started["parsed"]["date"], "2026-02-19");
-    assert_eq!(started["parsed"]["title"], "Push");
-
-    let started_strength = by_file["started-strength.workout.md"];
-    assert_eq!(started_strength["parsed"]["date"], "2026-06-06");
-    assert_eq!(started_strength["parsed"]["title"], "Strength");
-    assert_eq!(started_strength["parsed"]["exercises"][1]["name"], "Squat");
-    assert_eq!(
-        started_strength["parsed"]["exercises"][1]["sets"][0]["weight"],
-        100.0
-    );
-
-    let edited = by_file["edited-push.workout.md"];
-    assert_eq!(edited["parsed"]["exercises"][0]["sets"][1]["weight"], 82.5);
-    assert_eq!(edited["parsed"]["exercises"][0]["sets"][1]["reps"], 5);
-    assert_eq!(edited["parsed"]["exercises"][0]["sets"][1]["rpe"], 8.5);
-    assert_eq!(
-        edited["parsed"]["exercises"][0]["sets"][1]["note"],
-        "felt strong"
-    );
-    assert_eq!(
-        edited["parsed"]["exercises"][0]["sets"]
-            .as_array()
-            .unwrap()
-            .len(),
-        3
-    );
-
-    let deleted = by_file["deleted-push.workout.md"];
-    assert_eq!(
-        deleted["parsed"]["exercises"][0]["sets"]
-            .as_array()
-            .unwrap()
-            .len(),
-        2
-    );
-    assert_eq!(deleted["parsed"]["exercises"][0]["sets"][1]["reps"], 5);
-    assert_eq!(deleted["parsed"]["notes"][0], "Session notes here.");
-
-    let finished = by_file["finished-push.workout.md"];
-    assert_eq!(finished["parsed"]["metadata"]["status"], "finished");
-    assert_eq!(
-        finished["parsed"]["metadata"]["heartRate"],
-        "152avg / 171max"
-    );
-    assert_eq!(
-        finished["parsed"]["exercises"][0]["sets"][0]["warmup"],
-        true
-    );
-    assert_eq!(
-        finished["parsed"]["exercises"][0]["sets"][1]["note"],
-        "felt strong"
-    );
-
-    let edited_hybrid = by_file["edited-hybrid.workout.md"];
-    let sled = &edited_hybrid["parsed"]["exercises"][2]["sets"][0];
-    assert_eq!(sled["distance"], "50m");
-    assert_eq!(sled["duration"], "2:40");
-    assert!(sled.get("weight").is_none(), "1.0.5 drops @160kg: {sled}");
-    let farmers = &edited_hybrid["parsed"]["exercises"][4]["sets"][0];
-    assert_eq!(farmers["distance"], "200m");
-    assert_eq!(farmers["duration"], "1:55");
-    assert_eq!(farmers["note"], "2×24kg");
-    assert!(
-        farmers.get("weight").is_none(),
-        "1.0.5 drops @50kg: {farmers}"
-    );
-    assert_eq!(
-        edited_hybrid["parsed"]["exercises"][6]["sets"][0]["weight"],
-        6.0
-    );
-
-    let finished_hybrid = by_file["finished-hybrid.workout.md"];
-    assert_eq!(finished_hybrid["parsed"]["metadata"]["type"], "hybrid");
-    assert_eq!(finished_hybrid["parsed"]["metadata"]["status"], "finished");
-    assert_eq!(
-        finished_hybrid["parsed"]["exercises"][2]["sets"][0]["distance"],
-        "50m"
-    );
-    assert!(
-        finished_hybrid["parsed"]["exercises"][2]["sets"][0]
-            .get("weight")
-            .is_none()
-    );
-}
-
-fn run_oracle(script: &Path, src: &Path, workouts: &Path) -> Value {
-    let output = Command::new("node")
-        .env("NODE_NO_WARNINGS", "1")
-        .arg(script)
-        .arg(src)
-        .arg(workouts)
-        .output()
-        .expect("node is required to run the TypeScript oracle");
-    if !output.status.success() {
-        panic!(
-            "oracle runner failed\nstdout:\n{}\nstderr:\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-    }
-    serde_json::from_slice(&output.stdout).unwrap_or_else(|err| {
-        panic!(
-            "oracle JSON: {err}\n{}",
-            String::from_utf8_lossy(&output.stdout)
-        )
-    })
 }

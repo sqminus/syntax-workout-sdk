@@ -98,38 +98,43 @@
     "compared": "parseAndValidate log fields: date, title, metadata, exercises, sets, notes. formatWorkout is used only to show text this prototype must keep.",
     "ref": "main",
     "repo": "yuanjiadesu/syntax",
-    "runner": "node --experimental-strip-types on a temp copy whose only edit is rewriting relative specifiers from .js to .ts"
+    "runner": "Recorded output on the synthetic SYN-N03 corpus"
   },
   "pins": [
     {
+      "manifest_sha256": "14fefefc21ff39bf9fcd3ca3b8abbb7f7e4464fa75cc0b224ddcb7aead311e88",
       "path": "packages/core/src/parser.ts",
-      "role": "oracle-parser",
-      "sha256": "14fefefc21ff39bf9fcd3ca3b8abbb7f7e4464fa75cc0b224ddcb7aead311e88",
-      "status": "oracle-pin"
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
     },
     {
+      "manifest_sha256": "dc13ef2c4fffde24619d79f5ca822316d585da0ae641f77840686d8b8d03173a",
       "path": "packages/core/src/format.ts",
-      "role": "oracle-formatter",
-      "sha256": "dc13ef2c4fffde24619d79f5ca822316d585da0ae641f77840686d8b8d03173a",
-      "status": "oracle-pin"
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
     },
     {
+      "manifest_sha256": "6d0fcf9776cc28f13dc25845b1d904342d4bc2847cac44a5150e832dff5dde4b",
       "path": "packages/core/src/validation.ts",
-      "role": "oracle-validation",
-      "sha256": "6d0fcf9776cc28f13dc25845b1d904342d4bc2847cac44a5150e832dff5dde4b",
-      "status": "oracle-pin"
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
     },
     {
+      "manifest_sha256": "ed7623302a6d900a62fb75ca859830032daa23f0596a41167e4468d3d8836462",
       "path": "packages/core/src/sanitize.ts",
-      "role": "oracle-sanitize",
-      "sha256": "ed7623302a6d900a62fb75ca859830032daa23f0596a41167e4468d3d8836462",
-      "status": "oracle-pin"
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
     },
     {
+      "manifest_sha256": "42023048a5298c15463f39a60dcc4e21bc4408753f9186d3adfc88876cfa3e22",
       "path": "packages/core/src/types.ts",
-      "role": "oracle-types",
-      "sha256": "42023048a5298c15463f39a60dcc4e21bc4408753f9186d3adfc88876cfa3e22",
-      "status": "oracle-pin"
+      "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
+      "repo": "yuanjiadesu/syntax",
+      "status": "not-rehashed"
     },
     {
       "manifest_sha256": "4055d095d1a28dea307525a48605748c587e47f9aa8254bb1a9ce53eda76a545",

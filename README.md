@@ -1,6 +1,8 @@
 # syntax-workout-sdk
 
-Workout tree algebra -- represent any physical workout as a recursive tree.
+Syntax stores workouts and plans in plain Markdown. The SDK includes a
+source-preserving Markdown editor, a CLI and MCP server for local vaults, and a
+JSON workout-tree library for Rust, Node.js, and Python.
 
 [![crates.io](https://img.shields.io/crates/v/syntax-workout-core.svg)](https://crates.io/crates/syntax-workout-core)
 [![npm](https://img.shields.io/npm/v/@syntax-workout/sdk.svg)](https://www.npmjs.com/package/@syntax-workout/sdk)
@@ -8,13 +10,64 @@ Workout tree algebra -- represent any physical workout as a recursive tree.
 [![CI](https://github.com/sqminus/syntax-workout-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/sqminus/syntax-workout-sdk/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 
-## Install
+## Try a Syntax vault
+
+Run these commands from a checkout of this repository with Rust installed.
+
+```sh
+cargo install --locked --path crates/cli
+vault=$(mktemp -d)
+mkdir -p "$vault/workouts"
+cat > "$vault/workouts/2026-01-05_180000.workout.md" <<'EOF'
+# 2026-01-05 Upper Body
+
+status: finished
+
+## Bench Press
+- 60kg × 8 *warmup*
+- 80kg × 5 @RPE8
+EOF
+
+syntax --vault "$vault" summary --json
+syntax --vault "$vault" next set --title 'Upper Body' --exercise 'Bench Press | 3×5'
+syntax --vault "$vault" next show --json
+syntax --vault "$vault" validate --json
+```
+
+The summary reports one workout, one working set, and 400 kg of volume. The
+plan is written to `next.md`. Use the same commands with the path to your own
+vault when ready.
+
+### Connect an MCP client
+
+If your client supports local stdio servers with an `mcpServers` configuration,
+add the following entry. Replace both absolute paths. Run `command -v syntax`
+to find the installed binary and `printf '%s\n' "$vault"` to show the demo path.
+
+```json
+{
+  "mcpServers": {
+    "syntax": {
+      "command": "/absolute/path/to/syntax",
+      "args": ["--vault", "/absolute/path/to/vault", "mcp"]
+    }
+  }
+}
+```
+
+Restart or reload your client and ask it to call `syntax_summary` and
+`syntax_next_show`. Use [SKILL.md](SKILL.md) as agent guidance and
+[FORMAT.md](FORMAT.md) when building tools that read or write vault files.
+
+## Install the JSON workout-tree library
+
+The examples below use version 0.3.x.
 
 **Rust**
 
 ```toml
 [dependencies]
-syntax-workout-core = "0.2"
+syntax-workout-core = "0.3"
 ```
 
 The minimum supported Rust version is 1.89. Enable the `ts` feature to derive
@@ -23,13 +76,13 @@ The minimum supported Rust version is 1.89. Enable the `ts` feature to derive
 **Node.js**
 
 ```sh
-npm install @syntax-workout/sdk
+npm install "@syntax-workout/sdk@^0.3"
 ```
 
 **Python**
 
 ```sh
-pip install syntax-workout-sdk
+python -m pip install "syntax-workout-sdk>=0.3,<0.4"
 ```
 
 ## Workspace
@@ -46,7 +99,8 @@ pip install syntax-workout-sdk
 | [`bindings/kotlin`](bindings/kotlin) | — | Android Kotlin bindings generated from the same UniFFI crate. |
 | [`catalog`](catalog) | — | The standard exercise catalog (`exercise-catalog.json`) and its sync pipeline. |
 
-`crates/markdown`, `crates/import`, and `crates/cli` do not depend on `crates/core`; the Markdown grammar and the JSON tree are separate formats.
+The Markdown and import crates work directly with vault files. The CLI uses
+the JSON core's shared weight conversion and 1RM calculation.
 
 ## Core concept
 
@@ -197,3 +251,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the build and check commands, and
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 [MIT license](LICENSE-MIT) at your option.
+The [exercise catalog](catalog/README.md) and the
+[Hevy](crates/import/tests/fixtures/hevy/README.md) and
+[Strong](crates/import/tests/fixtures/strong/README.md) fixture credits list
+the terms for third-party material.

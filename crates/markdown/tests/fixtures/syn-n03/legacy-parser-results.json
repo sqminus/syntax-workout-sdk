@@ -1,0 +1,713 @@
+[
+    {
+        "file": "2026-06-01_090000.workout.md",
+        "parsed": {
+            "date": "2026-06-01",
+            "title": "Sample Strength Session",
+            "metadata": {
+                "bodyweight": "75kg",
+                "location": "Example Gym",
+                "duration": "45min",
+                "source": "syntax",
+                "exampleExtension": "keep-this-value"
+            },
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "warmup": true,
+                            "weight": 40,
+                            "unit": "kg",
+                            "reps": 8
+                        },
+                        {
+                            "note": "steady reps",
+                            "rpe": 8,
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 6
+                        }
+                    ]
+                },
+                {
+                    "name": "Plank",
+                    "sets": [
+                        {
+                            "duration": "45s"
+                        }
+                    ]
+                }
+            ],
+            "notes": [
+                "Synthetic note for compatibility examples."
+            ]
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-01 Sample Strength Session\n\nbodyweight: 75kg\nlocation: Example Gym\nduration: 45min\nsource: syntax\nexampleExtension: keep-this-value\n\n## Bench Press\n- 40kg × 8 *warmup*\n- 60kg × 6 @RPE8 \"steady reps\"\n\n## Plank\n- 45s\n\n> Synthetic note for compatibility examples.\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "2026-06-04_090000.workout.md",
+        "parsed": {
+            "date": "2026-06-03",
+            "title": "Filename Date Differs",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 5
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-03 Filename Date Differs\n\nsource: syntax\n\n## Bench Press\n- 60kg × 5\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "custom-and-duplicate-names.workout.md",
+        "parsed": {
+            "date": "2026-06-02",
+            "title": "Names",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Example Cable Row",
+                    "sets": [
+                        {
+                            "weight": 30,
+                            "unit": "kg",
+                            "reps": 10
+                        }
+                    ]
+                },
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 5
+                        }
+                    ]
+                },
+                {
+                    "name": "Example Cable Row",
+                    "sets": [
+                        {
+                            "weight": 32,
+                            "unit": "kg",
+                            "reps": 8
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-02 Names\n\nsource: syntax\n\n## Example Cable Row\n- 30kg × 10\n\n## Bench Press\n- 60kg × 5\n\n## Example Cable Row\n- 32kg × 8\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "empty.workout.md",
+        "parsed": {
+            "date": "",
+            "title": "",
+            "metadata": {},
+            "exercises": [],
+            "notes": []
+        },
+        "validation": {
+            "valid": false,
+            "errors": [
+                {
+                    "field": "date",
+                    "message": "Date is required"
+                }
+            ]
+        },
+        "formatted": "# \n\nsource: syntax\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "external-edit.workout.md",
+        "parsed": {
+            "date": "2026-06-05",
+            "title": "External Edit",
+            "metadata": {
+                "bodyweight": "75kg",
+                "source": "syntax",
+                "exampleExtension": "keep-this-value"
+            },
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 5
+                        }
+                    ]
+                }
+            ],
+            "notes": [
+                "Session note."
+            ]
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-05 External Edit\n\nbodyweight: 75kg\nsource: syntax\nexampleExtension: keep-this-value\n\n## Bench Press\n- 60kg × 5\n\n> Session note.\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "imported-healthkit.workout.md",
+        "parsed": {
+            "date": "2026-06-02",
+            "title": "Imported Health",
+            "metadata": {
+                "source": "healthkit",
+                "healthkitUuid": "00000000-0000-4000-8000-000000000001",
+                "healthkitSource": "Example Watch",
+                "syncedToHealthkit": "true",
+                "syncedAt": "2026-06-02T09:00:00Z",
+                "calories": "200kcal"
+            },
+            "exercises": [
+                {
+                    "name": "Walk",
+                    "sets": [
+                        {
+                            "distance": "2km",
+                            "duration": "20:00"
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-02 Imported Health\n\nsource: healthkit\nhealthkit_uuid: 00000000-0000-4000-8000-000000000001\nhealthkit_source: Example Watch\nsynced_to_healthkit: true\nsynced_at: 2026-06-02T09:00:00Z\ncalories: 200kcal\n\n## Walk\n- 20:00\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "imported-strava.workout.md",
+        "parsed": {
+            "date": "2026-06-02",
+            "title": "Imported Run",
+            "metadata": {
+                "type": "run",
+                "source": "strava",
+                "distance": "5.2km",
+                "pace": "5:29/km",
+                "heartRate": "152avg / 171max",
+                "route": "runs/2026-06-02-example.gpx",
+                "calories": "342kcal"
+            },
+            "exercises": [
+                {
+                    "name": "Running",
+                    "sets": [
+                        {
+                            "distance": "5.2km",
+                            "duration": "25:30"
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-02 Imported Run\n\ntype: run\nsource: strava\ndistance: 5.2km\npace: 5:29/km\nheart_rate: 152avg / 171max\nroute: runs/2026-06-02-example.gpx\ncalories: 342kcal\n\n## Running\n- 25:30\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "legacy-title-no-date.workout.md",
+        "parsed": {
+            "date": "",
+            "title": "Quick Session",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 5
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": false,
+            "errors": [
+                {
+                    "field": "date",
+                    "message": "Date is required"
+                }
+            ]
+        },
+        "formatted": "# Quick Session\n\nsource: syntax\n\n## Bench Press\n- 60kg × 5\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "legacy-title-prose-date.workout.md",
+        "parsed": {
+            "date": "",
+            "title": "19 Feb 2026 Push Day",
+            "metadata": {
+                "bodyweight": "75kg"
+            },
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 5
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": false,
+            "errors": [
+                {
+                    "field": "date",
+                    "message": "Date is required"
+                }
+            ]
+        },
+        "formatted": "# 19 Feb 2026 Push Day\n\nbodyweight: 75kg\nsource: syntax\n\n## Bench Press\n- 60kg × 5\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "malformed-unclosed-fence.workout.md",
+        "parsed": {
+            "date": "",
+            "title": "Push Day",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "rpe": 12,
+                            "weight": 2000,
+                            "unit": "kg",
+                            "reps": 5
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": false,
+            "errors": [
+                {
+                    "field": "date",
+                    "message": "Date is required"
+                },
+                {
+                    "field": "exercises[0].sets[0].weight",
+                    "message": "Weight 2000 out of range 0–1500"
+                },
+                {
+                    "field": "exercises[0].sets[0].rpe",
+                    "message": "RPE 12 out of range 1–10"
+                }
+            ]
+        },
+        "formatted": "# Push Day\n\nsource: syntax\n\n## Bench Press\n- 2000kg × 5 @RPE12\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "malformed.workout.md",
+        "parsed": {
+            "date": "2026-06-01",
+            "title": "Incomplete Example",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {}
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-01 Incomplete Example\n\nsource: syntax\n\n## Bench Press\n- \n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "rpe-warmup-notes.workout.md",
+        "parsed": {
+            "date": "2026-06-02",
+            "title": "Annotations",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "warmup": true,
+                            "weight": 40,
+                            "unit": "kg",
+                            "reps": 10
+                        },
+                        {
+                            "warmup": true,
+                            "note": "opening set",
+                            "rpe": 8.5,
+                            "weight": 80,
+                            "unit": "kg",
+                            "reps": 5
+                        },
+                        {
+                            "note": "top set",
+                            "rpe": 9,
+                            "weight": 80,
+                            "unit": "kg",
+                            "reps": 3
+                        }
+                    ]
+                }
+            ],
+            "notes": [
+                "Blockquote session note."
+            ]
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-02 Annotations\n\nsource: syntax\n\n## Bench Press\n- 40kg × 10 *warmup*\n- 80kg × 5 @RPE8.5 *warmup* \"opening set\"\n- 80kg × 3 @RPE9 \"top set\"\n\n> Blockquote session note.\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "set-lifecycle-added.workout.md",
+        "parsed": {
+            "date": "2026-06-06",
+            "title": "Lifecycle",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 5
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-06 Lifecycle\n\nsource: syntax\n\n## Bench Press\n- 60kg × 5\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "set-lifecycle-deleted.workout.md",
+        "parsed": {
+            "date": "2026-06-06",
+            "title": "Lifecycle",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": []
+                }
+            ],
+            "notes": [
+                "set removed"
+            ]
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-06 Lifecycle\n\nsource: syntax\n\n## Bench Press\n\n> set removed\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "set-lifecycle-edited.workout.md",
+        "parsed": {
+            "date": "2026-06-06",
+            "title": "Lifecycle",
+            "metadata": {},
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "note": "edited",
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 6
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-06 Lifecycle\n\nsource: syntax\n\n## Bench Press\n- 60kg × 6 \"edited\"\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "streams-and-laps.workout.md",
+        "parsed": {
+            "date": "2026-06-02",
+            "title": "Streams",
+            "metadata": {
+                "type": "run",
+                "distance": "2km",
+                "source": "syntax"
+            },
+            "exercises": [
+                {
+                    "name": "Running",
+                    "sets": [
+                        {
+                            "distance": "2km",
+                            "duration": "10:00"
+                        }
+                    ]
+                }
+            ],
+            "notes": [],
+            "streams": {
+                "timestamps": [
+                    0,
+                    5,
+                    10
+                ],
+                "channels": [
+                    {
+                        "metric": "HeartRate",
+                        "data": {
+                            "type": "Scalar",
+                            "values": [
+                                120,
+                                130,
+                                140
+                            ]
+                        }
+                    },
+                    {
+                        "metric": "Speed",
+                        "data": {
+                            "type": "Scalar",
+                            "values": [
+                                3,
+                                3.1,
+                                3.2
+                            ]
+                        }
+                    },
+                    {
+                        "metric": "Position",
+                        "data": {
+                            "type": "Position",
+                            "values": [
+                                {
+                                    "lat": 0,
+                                    "lng": 0,
+                                    "altitude": 10
+                                },
+                                {
+                                    "lat": 0.0001,
+                                    "lng": 0.0001,
+                                    "altitude": 11
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "laps": [
+                {
+                    "trigger": "Distance",
+                    "name": "km 1",
+                    "summary": {
+                        "distance": 1000,
+                        "duration": 300,
+                        "avg_hr": 125
+                    }
+                },
+                {
+                    "trigger": "Manual",
+                    "name": "km 2",
+                    "summary": {
+                        "distance": 1000,
+                        "duration": 300,
+                        "avg_hr": 135
+                    }
+                }
+            ]
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-02 Streams\n\ntype: run\ndistance: 2km\nsource: syntax\n\n## Running\n- 10:00\n\n```laps\n| # | Name | Distance | Duration | Avg HR | Trigger |\n| --- | --- | --- | --- | --- | --- |\n| 1 | km 1 | 1000m | 5:00 | 125 | distance |\n| 2 | km 2 | 1000m | 5:00 | 135 | manual |\n```\n\n```streams:heartrate\n0,120;5,130;10,140\n```\n\n```streams:speed\n0,3;5,3.1;10,3.2\n```\n\n```streams:position\n0,0,0,10;5,0.0001,0.0001,11\n```\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "timed-and-cardio.workout.md",
+        "parsed": {
+            "date": "2026-06-02",
+            "title": "Cardio And Timed",
+            "metadata": {
+                "type": "run",
+                "distance": "5km",
+                "duration": "25min",
+                "pace": "5:00/km"
+            },
+            "exercises": [
+                {
+                    "name": "Easy Run",
+                    "sets": [
+                        {
+                            "distance": "5km",
+                            "duration": "25:00"
+                        },
+                        {
+                            "distance": "1km"
+                        },
+                        {
+                            "note": "Pace: 5:30/km"
+                        },
+                        {
+                            "duration": "30s"
+                        }
+                    ]
+                },
+                {
+                    "name": "Plank",
+                    "sets": [
+                        {
+                            "duration": "1:30"
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-02 Cardio And Timed\n\ntype: run\ndistance: 5km\nduration: 25min\npace: 5:00/km\nsource: syntax\n\n## Easy Run\n- 25:00\n- \n- \"Pace: 5:30/km\"\n- 30s\n\n## Plank\n- 1:30\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "units-kg-lbs-bodyweight.workout.md",
+        "parsed": {
+            "date": "2026-06-02",
+            "title": "Units",
+            "metadata": {
+                "bodyweight": "165lbs",
+                "location": "Example Gym"
+            },
+            "exercises": [
+                {
+                    "name": "Bench Press",
+                    "sets": [
+                        {
+                            "weight": 60,
+                            "unit": "kg",
+                            "reps": 5
+                        },
+                        {
+                            "weight": 135,
+                            "unit": "lbs",
+                            "reps": 5
+                        }
+                    ]
+                },
+                {
+                    "name": "Pull-ups",
+                    "sets": [
+                        {
+                            "unit": "bw",
+                            "reps": 8
+                        }
+                    ]
+                }
+            ],
+            "notes": []
+        },
+        "validation": {
+            "valid": true,
+            "errors": []
+        },
+        "formatted": "# 2026-06-02 Units\n\nbodyweight: 165lbs\nlocation: Example Gym\nsource: syntax\n\n## Bench Press\n- 60kg × 5\n- 135lbs × 5\n\n## Pull-ups\n- BW × 8\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    },
+    {
+        "file": "whitespace-only.workout.md",
+        "parsed": {
+            "date": "",
+            "title": "",
+            "metadata": {},
+            "exercises": [],
+            "notes": []
+        },
+        "validation": {
+            "valid": false,
+            "errors": [
+                {
+                    "field": "date",
+                    "message": "Date is required"
+                }
+            ]
+        },
+        "formatted": "# \n\nsource: syntax\n\n---\n*syntax*\n",
+        "formatEqualsInput": false
+    }
+]

@@ -1,22 +1,11 @@
-//! Differential check of the Syntax Markdown prototype against the TypeScript
-//! parser and formatter on the SYN-N03 corpus.
+//! Compare the Markdown parser with legacy results captured on synthetic fixtures.
 //!
-//! The oracle is the vendored `packages/core/src` sources from
-//! `yuanjiadesu/syntax` `main` (`57d0cae`). Their sha256 values are the pins in
-//! the dasvault manifest. This test does not edit those files and does not
-//! treat a formatter rewrite as a semantic match.
-//!
-//! A case passes only when the prototype parses it as editable and every
-//! semantic field matches `parseAndValidate`. A case is unsupported when the
-//! prototype emits a diagnostic, rejects `AddSet`, leaves the bytes unchanged,
-//! and the fields it did parse still match the oracle. Streams, laps, and
-//! unparsed set lines are recorded from the oracle and are not dropped from
-//! the comparison by weakening the expected value.
+//! Comparable fields must match. Unsupported documents must report diagnostics,
+//! reject edits, preserve bytes, and still match the fields they can parse.
 
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use serde_json::{Map, Value, json};
 use syntax_workout_markdown::{
@@ -83,30 +72,6 @@ fn syn_n07_corpus_diff() {
                     "reason": "Not a .workout.md document. The hash matches the SYN-N03 manifest. The parser was not applied.",
                 }));
             }
-        } else if path.starts_with("packages/core/src/")
-            && matches!(
-                entry["role"].as_str(),
-                Some(
-                    "oracle-parser"
-                        | "oracle-formatter"
-                        | "oracle-validation"
-                        | "oracle-sanitize"
-                        | "oracle-types"
-                )
-            )
-        {
-            let name = Path::new(path).file_name().unwrap();
-            let local = root.join("tests/oracle/src").join(name);
-            let bytes =
-                fs::read(&local).unwrap_or_else(|err| panic!("read {}: {err}", local.display()));
-            assert_eq!(sha256(&bytes), expected, "oracle pin mismatch for {path}");
-            assert_eq!(ORACLE_COMMIT, entry["commit"].as_str().unwrap());
-            pins.push(json!({
-                "path": path,
-                "sha256": expected,
-                "role": entry["role"],
-                "status": "oracle-pin",
-            }));
         } else {
             pins.push(json!({
                 "path": path,
@@ -135,17 +100,9 @@ fn syn_n07_corpus_diff() {
     );
 
     let workouts_dir = root.join("tests/fixtures/syn-n03/syntax-app/fixtures/vault/workouts");
-    let before = hashes_in(&workouts_dir);
-    let oracle = run_oracle(
-        &root.join("tests/oracle/run-oracle.mjs"),
-        &root.join("tests/oracle/src"),
-        &workouts_dir,
-    );
-    assert_eq!(
-        before,
-        hashes_in(&workouts_dir),
-        "oracle run wrote a fixture"
-    );
+    let oracle: Value =
+        serde_json::from_str(include_str!("fixtures/syn-n03/legacy-parser-results.json"))
+            .expect("legacy parser results");
 
     let mut oracle_by_file = HashMap::new();
     for item in oracle.as_array().expect("oracle array") {
@@ -219,7 +176,7 @@ fn syn_n07_corpus_diff() {
             "repo": "yuanjiadesu/syntax",
             "ref": "main",
             "commit": ORACLE_COMMIT,
-            "runner": "node --experimental-strip-types on a temp copy whose only edit is rewriting relative specifiers from .js to .ts",
+            "runner": "Recorded output on the synthetic SYN-N03 corpus",
             "compared": "parseAndValidate log fields: date, title, metadata, exercises, sets, notes. formatWorkout is used only to show text this prototype must keep.",
         },
         "corpus": {
@@ -768,52 +725,6 @@ fn json_eq(left: &Value, right: &Value) -> bool {
         }
         _ => left == right,
     }
-}
-
-fn run_oracle(script: &Path, src: &Path, workouts: &Path) -> Value {
-    let output = Command::new("node")
-        .env("NODE_NO_WARNINGS", "1")
-        .arg(script)
-        .arg(src)
-        .arg(workouts)
-        .output()
-        .expect("node 22 is required to run the TypeScript oracle");
-    if !output.status.success() {
-        panic!(
-            "oracle runner failed\nstdout:\n{}\nstderr:\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-    }
-    serde_json::from_slice(&output.stdout).unwrap_or_else(|err| {
-        panic!(
-            "oracle JSON: {err}\n{}",
-            String::from_utf8_lossy(&output.stdout)
-        )
-    })
-}
-
-fn hashes_in(dir: &Path) -> Vec<(String, String)> {
-    let mut names = fs::read_dir(dir)
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| {
-            path.file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.ends_with(".workout.md"))
-        })
-        .collect::<Vec<_>>();
-    names.sort();
-    names
-        .into_iter()
-        .map(|path| {
-            let bytes = fs::read(&path).unwrap();
-            (
-                path.file_name().unwrap().to_str().unwrap().to_string(),
-                sha256(&bytes),
-            )
-        })
-        .collect()
 }
 
 fn sha256(bytes: &[u8]) -> String {

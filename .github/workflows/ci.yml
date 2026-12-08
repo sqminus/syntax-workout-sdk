@@ -586,7 +586,7 @@ jobs:
             target/xcframework/SyntaxWorkoutFFI.xcframework.zip
             target/xcframework/syntax_workout_uniffi.swift
             target/xcframework/SHA256SUMS
-          retention-days: 90
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}
           if-no-files-found: error
       - name: Summarize failure
         if: failure()

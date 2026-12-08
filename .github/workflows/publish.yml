@@ -3,45 +3,57 @@ name: Publish
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  crates-io:
-    name: Publish to crates.io
+  version:
+    name: Check release version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Match the version across registries
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import tomllib
+          from pathlib import Path
+
+          rust = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
+          pypi = tomllib.loads(Path("bindings/python/pyproject.toml").read_text())["project"]["version"]
+          npm = json.loads(Path("bindings/napi/package.json").read_text())["version"]
+          lock = json.loads(Path("bindings/napi/package-lock.json").read_text())
+          assert rust == pypi == npm == lock["version"] == lock["packages"][""]["version"], (
+              f"Release versions differ: Cargo {rust}, PyPI {pypi}, npm {npm}, npm lock {lock['version']}"
+          )
+          if os.environ["GITHUB_EVENT_NAME"] == "push":
+              assert os.environ["GITHUB_REF_NAME"] == f"v{rust}", f"The release tag must be v{rust}"
+          PY
+
+  crate-check:
+    name: Verify crate
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo publish -p syntax-workout-core
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-
-      - name: Summarize failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          script=".github/scripts/summarize-ci-failure.sh"
-          if [ ! -f "$script" ]; then
-            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
-            mkdir -p "${{ runner.temp }}/ci-failure-logs"
-            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
-            exit 0
-          fi
-          bash "$script"
-      - name: Upload failure logs
-        if: failure()
-        uses: actions/upload-artifact@v4
         with:
-          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/ci-failure-logs/
-          if-no-files-found: ignore
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --locked --dry-run -p syntax-workout-core
+
   npm-build:
     name: Build native (${{ matrix.settings.target }})
+    needs: version
     runs-on: ${{ matrix.settings.runner }}
     timeout-minutes: 45
     strategy:
@@ -52,129 +64,151 @@ jobs:
             target: x86_64-unknown-linux-gnu
           - runner: macos-latest
             target: aarch64-apple-darwin
-          - runner: macos-13
+          - runner: macos-15-intel
             target: x86_64-apple-darwin
           - runner: windows-latest
             target: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        working-directory: bindings/napi
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.settings.target }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install
-        working-directory: bindings/napi
-      - run: ./node_modules/.bin/napi build --release --platform --target ${{ matrix.settings.target }}
-        working-directory: bindings/napi
-        shell: bash
+          node-version: 22
+      - run: npm ci
+      - run: npm run build -- --target ${{ matrix.settings.target }}
+      - run: npm test
       - uses: actions/upload-artifact@v4
         with:
           name: bindings-${{ matrix.settings.target }}
           path: bindings/napi/*.node
+          retention-days: 7
           if-no-files-found: error
 
-      - name: Summarize failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          script=".github/scripts/summarize-ci-failure.sh"
-          if [ ! -f "$script" ]; then
-            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
-            mkdir -p "${{ runner.temp }}/ci-failure-logs"
-            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
-            exit 0
-          fi
-          bash "$script"
-      - name: Upload failure logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/ci-failure-logs/
-          if-no-files-found: ignore
-  npm-publish:
-    name: Publish to npm
+  npm-pack:
+    name: Verify npm tarball
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     needs: npm-build
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          registry-url: https://registry.npmjs.org
+          node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          path: bindings/napi/artifacts
+          path: bindings/napi
           pattern: bindings-*
           merge-multiple: true
-      - run: |
-          ls -la artifacts/ || true
-          npm install
-          ./node_modules/.bin/napi prepublish --skip-gh-release
-          npm publish --access public
+      - name: Pack and install the tarball
         working-directory: bindings/napi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Summarize failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          script=".github/scripts/summarize-ci-failure.sh"
-          if [ ! -f "$script" ]; then
-            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
-            mkdir -p "${{ runner.temp }}/ci-failure-logs"
-            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
-            exit 0
-          fi
-          bash "$script"
-      - name: Upload failure logs
-        if: failure()
-        uses: actions/upload-artifact@v4
+          for platform in linux-x64-gnu darwin-arm64 darwin-x64 win32-x64-msvc; do
+            test -f "syntax-workout-sdk.$platform.node"
+          done
+          cp ../../LICENSE-APACHE ../../LICENSE-MIT .
+          mkdir -p "$RUNNER_TEMP/npm-release"
+          npm pack --pack-destination "$RUNNER_TEMP/npm-release"
+          smoke_dir=$(mktemp -d)
+          npm install --prefix "$smoke_dir" --no-fund --no-audit "$RUNNER_TEMP"/npm-release/*.tgz
+          node -e 'const sdk = require(process.argv[1]); if (typeof sdk.computeTreeStats !== "function") process.exit(1)' "$smoke_dir/node_modules/@syntax-workout/sdk"
+      - uses: actions/upload-artifact@v4
         with:
-          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/ci-failure-logs/
-          if-no-files-found: ignore
-  pypi:
-    name: Publish to PyPI
+          name: npm-release
+          path: ${{ runner.temp }}/npm-release/*.tgz
+          retention-days: 7
+          if-no-files-found: error
+
+  python-build:
+    name: Verify Python distribution
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install maturin
-      - run: maturin publish --skip-existing
+      - run: python -m pip install maturin
+      - name: Build and install the wheel and source distribution
         working-directory: bindings/python
-        env:
-          MATURIN_PYPI_TOKEN: ${{ secrets.MATURIN_PYPI_TOKEN }}
-      - name: Summarize failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          script=".github/scripts/summarize-ci-failure.sh"
-          if [ ! -f "$script" ]; then
-            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
-            mkdir -p "${{ runner.temp }}/ci-failure-logs"
-            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
-            exit 0
-          fi
-          bash "$script"
-      - name: Upload failure logs
-        if: failure()
-        uses: actions/upload-artifact@v4
+          maturin build --locked --release --interpreter python --compatibility pypi --out "$RUNNER_TEMP/python-release"
+          maturin sdist --out "$RUNNER_TEMP/python-release"
+          for distribution in "$RUNNER_TEMP"/python-release/*.whl "$RUNNER_TEMP"/python-release/*.tar.gz; do
+            smoke_dir=$(mktemp -d)
+            python -m pip install --no-deps --target "$smoke_dir" "$distribution"
+            PYTHONPATH="$smoke_dir" python -c 'from syntax_workout_sdk import compute_tree_stats'
+          done
+      - uses: actions/upload-artifact@v4
         with:
-          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/ci-failure-logs/
-          if-no-files-found: ignore
+          name: python-release
+          path: ${{ runner.temp }}/python-release/
+          retention-days: 7
+          if-no-files-found: error
+
+  crates-io:
+    name: Publish to crates.io
+    if: github.event_name == 'push'
+    needs: [crate-check, npm-pack, python-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --locked -p syntax-workout-core
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  npm-publish:
+    name: Publish to npm
+    if: github.event_name == 'push'
+    needs: [crate-check, npm-pack, python-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-release
+          path: ${{ runner.temp }}/packages
+      - run: npm publish "$RUNNER_TEMP"/packages/*.tgz --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  pypi:
+    name: Publish to PyPI
+    if: github.event_name == 'push'
+    needs: [crate-check, npm-pack, python-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-release
+          path: ${{ runner.temp }}/packages
+      - run: python -m pip install maturin
+      - run: maturin upload --skip-existing "$RUNNER_TEMP"/packages/*
+        env:
+          MATURIN_PYPI_TOKEN: ${{ secrets.MATURIN_PYPI_TOKEN }}

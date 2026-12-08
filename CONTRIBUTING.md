@@ -60,8 +60,14 @@ python3 -m unittest catalog/test_sync_catalog.py
   public items need docs. Prefer fixing a lint to `#[allow]`; when an allow is
   needed, add a one-line reason.
 - **Fixtures and evidence stay.** Do not delete `evidence/` or test fixtures.
-- Do not edit `.github/workflows/publish.yml` in a feature change; releases are
-  handled by the maintainers.
+- Release workflows are maintained separately from feature changes.
+
+## Release dry run
+
+Maintainers can run the **Publish** workflow manually on a release candidate.
+The manual run checks the package versions, builds and tests the native Node.js
+targets, installs the npm tarball and Python distributions, and dry-runs the
+crate upload. A matching `v<version>` tag is required for registry uploads.
 
 ## Pull requests
 

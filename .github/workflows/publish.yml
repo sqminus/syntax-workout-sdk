@@ -2,6 +2,7 @@ name: Publish
 
 on:
   push:
+    branches: ["release/**"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -36,7 +37,8 @@ jobs:
               f"Release versions differ: Cargo {rust}, PyPI {pypi}, npm {npm}, npm lock {lock['version']}"
           )
           if os.environ["GITHUB_EVENT_NAME"] == "push":
-              assert os.environ["GITHUB_REF_NAME"] == f"v{rust}", f"The release tag must be v{rust}"
+              expected = f"v{rust}" if os.environ["GITHUB_REF_TYPE"] == "tag" else f"release/{rust}"
+              assert os.environ["GITHUB_REF_NAME"] == expected, f"The release ref must be {expected}"
           PY
 
   crate-check:
@@ -162,7 +164,7 @@ jobs:
 
   crates-io:
     name: Publish to crates.io
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [crate-check, npm-pack, python-build]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -177,7 +179,7 @@ jobs:
 
   npm-publish:
     name: Publish to npm
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [crate-check, npm-pack, python-build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -196,7 +198,7 @@ jobs:
 
   pypi:
     name: Publish to PyPI
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [crate-check, npm-pack, python-build]
     runs-on: ubuntu-latest
     timeout-minutes: 10

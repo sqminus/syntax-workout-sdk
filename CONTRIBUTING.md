@@ -64,10 +64,12 @@ python3 -m unittest catalog/test_sync_catalog.py
 
 ## Release dry run
 
-Maintainers can run the **Publish** workflow manually on a release candidate.
-The manual run checks the package versions, builds and tests the native Node.js
+Push a `release/<version>` branch to run the **Publish** workflow in dry-run
+mode. It checks the package versions, builds and tests the native Node.js
 targets, installs the npm tarball and Python distributions, and dry-runs the
-crate upload. A matching `v<version>` tag is required for registry uploads.
+crate upload. The workflow also supports manual dispatch after it is on the
+default branch. Pushing a matching `v<version>` tag runs the checks and then
+uploads the verified packages to the registries.
 
 ## Pull requests
 

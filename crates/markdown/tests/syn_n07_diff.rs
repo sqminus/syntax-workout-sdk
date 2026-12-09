@@ -3,7 +3,7 @@
 //!
 //! The oracle is the vendored `packages/core/src` sources from
 //! `yuanjiadesu/syntax` `main` (`57d0cae`). Their sha256 values are the pins in
-//! the dasvault manifest. This test does not edit those files and does not
+//! the corpus manifest. This test does not edit those files and does not
 //! treat a formatter rewrite as a semantic match.
 //!
 //! A case passes only when the prototype parses it as editable and every
@@ -226,7 +226,7 @@ fn syn_n07_corpus_diff() {
             "repo": "yuanjiadesu/syntax-app",
             "ref": "main",
             "commit": SYNTAX_APP_MAIN,
-            "manifest": "yuanjiadesu/dasvault brain/projects/syntax/evidence/SYN-N03/manifest.json",
+            "manifest": "corpus-manifest.json",
             "manifest_sha256": MANIFEST_SHA256,
             "manifest_corpus_commit": "dd9a58d1b284f3374343d4993955440812174ae4",
             "note": "Fixture bytes on syntax-app main match the manifest hashes from dd9a58d.",

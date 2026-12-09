@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lint workflow concurrency and the XCFramework artifact head SHA.
 
-Same concurrency check as syntax-app's AW-14C lint. GitHub cancels a pending
+Concurrency check for GitHub Actions workflows. GitHub cancels a pending
 run when a later run joins the same concurrency group, even when
 cancel-in-progress is false. A group shared by master runs can therefore
 cancel a queued master run. A workflow or job that sets concurrency and can
@@ -12,7 +12,7 @@ pull_request. Literal true on a workflow that also triggers on push fails.
 
 Tag-only and non-master branch filters do not queue a master run, so they
 do not need run_id. cancel-in-progress true on those pushes still fails.
-This file does not check syntax-app AGENTS.md destination or secret-print
+This file checks workflow concurrency and runner hygiene.
 rules, and it has no testflight shared-group exception.
 
 Jobs that build or upload the XCFramework must set ARTIFACT_HEAD_SHA to
@@ -280,7 +280,7 @@ def context_for(event_name: str) -> dict[str, object]:
             "run_attempt": "1",
             "run_number": "100",
             "workflow": "workflow",
-            "repository": "yuanjiadesu/syntax-workout-sdk",
+            "repository": "sqminus/syntax-workout-sdk",
             "sha": sha,
             "job": "job",
             "action": "",

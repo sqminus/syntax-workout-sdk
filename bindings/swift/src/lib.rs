@@ -2,7 +2,9 @@
 //!
 //! Swift and Kotlin receive owned records and enums through UniFFI.
 //! `parse_document` and `apply_command` take a markdown string and return a
-//! new value. Heading edits and plan/routine operations also work on values.
+//! new value. Heading edits and plan/routine operations also work on values,
+//! as do `goals.md` and `schedule.md` (`read_goals`, `write_goals`,
+//! `read_schedule`, `write_schedule`, `query_schedule`, `next_planned_entry`).
 //! File I/O stays outside the boundary.
 //!
 //! [`BoundaryError`] separates three outcomes:
@@ -22,8 +24,14 @@
     reason = "UniFFI copies Rust doc comments into byte-checked generated Swift; records mirror syntax-workout-markdown"
 )]
 
+mod planning;
 mod report;
 
+pub use planning::{
+    GoalRecord, GoalStatusView, GoalsView, IssueRecord, ScheduleEntryRecord, ScheduleStatusView,
+    ScheduleView, goal_slug, next_planned_entry, query_schedule, read_goals, read_schedule,
+    write_goals, write_schedule,
+};
 pub use report::comparison_report;
 
 use syntax_workout_markdown::plan::{Plan, collapse_ws, parse_spec};

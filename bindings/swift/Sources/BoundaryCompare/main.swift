@@ -44,6 +44,34 @@ func render(repoRoot: URL, name: String, op: String, item: [String: Any]) throws
     }
     let markdown = try caseMarkdown(repoRoot: repoRoot, item: item)
     switch op {
+    case "read_goals":
+        let view = readGoals(markdown: markdown)
+        return try valueLine(name: name, key: "goals", value: [
+            "goals": view.goals.map(goalJSON),
+            "errors": view.errors.map(issueJSON),
+            "warnings": view.warnings.map(issueJSON),
+        ])
+    case "read_schedule":
+        let view = readSchedule(markdown: markdown)
+        return try valueLine(name: name, key: "schedule", value: [
+            "entries": view.entries.map(entryJSON),
+            "errors": view.errors.map(issueJSON),
+            "warnings": view.warnings.map(issueJSON),
+        ])
+    case "write_goals_round_trip":
+        let written = try writeGoals(goals: readGoals(markdown: markdown).goals)
+        return try valueLine(name: name, key: "written", value: ["markdown": written])
+    case "write_schedule_round_trip":
+        let written = try writeSchedule(entries: readSchedule(markdown: markdown).entries)
+        return try valueLine(name: name, key: "written", value: ["markdown": written])
+    case "query_schedule":
+        let entries = try querySchedule(
+            markdown: markdown, from: optionalString(item["from"]), to: optionalString(item["to"])
+        )
+        return try valueLine(name: name, key: "query", value: ["entries": entries.map(entryJSON)])
+    case "next_planned_entry":
+        let entry = try nextPlannedEntry(markdown: markdown, onOrAfter: item["on_or_after"] as! String)
+        return try valueLine(name: name, key: "next", value: ["entry": entry.map(entryJSON) as Any? ?? NSNull()])
     case "read_plan":
         let plan = readPlan(markdown: markdown)
         return try valueLine(name: name, key: "plan", value: [
@@ -110,6 +138,48 @@ func headingEdit(op: String, item: [String: Any]) -> HeadingEdit {
     default:
         die("unknown op \(op)")
     }
+}
+
+func orNull(_ value: Any?) -> Any {
+    return value ?? NSNull()
+}
+
+func issueJSON(_ issue: IssueRecord) -> [String: Any] {
+    return ["line": orNull(issue.line), "message": issue.message]
+}
+
+func extraJSON(_ extra: [MetadataRecord]) -> [[String: Any]] {
+    return extra.map { ["key": $0.key, "value": $0.value] }
+}
+
+func goalJSON(_ goal: GoalRecord) -> [String: Any] {
+    let status: String
+    switch goal.status {
+    case .active: status = "active"
+    case .completed: status = "completed"
+    case .paused: status = "paused"
+    case .archived: status = "archived"
+    }
+    return [
+        "id": goal.id, "title": goal.title, "status": status,
+        "target_date": orNull(goal.targetDate), "target": orNull(goal.target),
+        "current": orNull(goal.current), "note": orNull(goal.note), "extra": extraJSON(goal.extra),
+    ]
+}
+
+func entryJSON(_ entry: ScheduleEntryRecord) -> [String: Any] {
+    let status: String
+    switch entry.status {
+    case .planned: status = "planned"
+    case .completed: status = "completed"
+    case .skipped: status = "skipped"
+    }
+    return [
+        "date": entry.date, "title": entry.title, "routine": orNull(entry.routine),
+        "goal": orNull(entry.goal), "status": status, "note": orNull(entry.note),
+        "exercises": entry.exercises.map { ["name": $0.name, "target": orNull($0.target)] },
+        "extra": extraJSON(entry.extra),
+    ]
 }
 
 func valueLine(name: String, key: String, value: [String: Any]) throws -> String {

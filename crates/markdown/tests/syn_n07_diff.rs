@@ -68,7 +68,7 @@ fn syn_n07_corpus_diff() {
         let repo = entry["repo"].as_str().unwrap();
         let path = entry["path"].as_str().unwrap();
         let expected = entry["sha256"].as_str().unwrap();
-        if repo == "sqminus/syntax" {
+        if repo.ends_with("/syntax-app") {
             let local = root.join("tests/fixtures/syn-n03/syntax-app").join(path);
             let bytes =
                 fs::read(&local).unwrap_or_else(|err| panic!("read {}: {err}", local.display()));
@@ -110,7 +110,7 @@ fn syn_n07_corpus_diff() {
         } else {
             pins.push(json!({
                 "path": path,
-                "repo": repo,
+                "repo": "sqminus/syntax",
                 "status": "not-rehashed",
                 "manifest_sha256": expected,
                 "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
@@ -155,7 +155,11 @@ fn syn_n07_corpus_diff() {
     let mut cases = Vec::new();
     for entry in files {
         let path = entry["path"].as_str().unwrap();
-        if entry["repo"] != "sqminus/syntax" || !path.ends_with(".workout.md") {
+        if !entry["repo"]
+            .as_str()
+            .is_some_and(|r| r.ends_with("/syntax-app"))
+            || !path.ends_with(".workout.md")
+        {
             continue;
         }
         let name = Path::new(path).file_name().unwrap().to_str().unwrap();

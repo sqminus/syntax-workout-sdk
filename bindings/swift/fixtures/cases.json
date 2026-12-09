@@ -325,6 +325,50 @@
     ]
   },
   {
+    "name": "read_goals_multibyte",
+    "op": "read_goals",
+    "markdown": "# Goals\n\n## 减脂 到 70kg\ntarget_date: 2027-06-01\ntarget: 70kg\ncurrent: 78kg\npriority: high\n\n每周三次有氧。\n\n## Bench 100kg\nstatus: Paused\n"
+  },
+  {
+    "name": "write_goals_round_trip",
+    "op": "write_goals_round_trip",
+    "markdown": "# Goals\n\n## 减脂 到 70kg\ntarget_date: 2027-06-01\ntarget: 70kg\ncurrent: 78kg\npriority: high\n\n每周三次有氧。\n\n## Bench 100kg\nstatus: Paused\n"
+  },
+  {
+    "name": "write_goals_duplicate_id",
+    "op": "write_goals_round_trip",
+    "markdown": "## A\n## a\n"
+  },
+  {
+    "name": "read_schedule_multibyte",
+    "op": "read_schedule",
+    "markdown": "# Schedule\nintro line\n\n## 2026-12-12 长距离慢跑 🏃\nstatus: completed\n- 跑步 | 15km\n\n## 2026-12-10 | Leg Day\nroutine: leg-day\ngoal: 减脂-到-70kg\nnote: go heavy\nrpe_cap: 8\n\n- Back Squat | 5×5\n- Romanian Deadlift\n"
+  },
+  {
+    "name": "write_schedule_round_trip",
+    "op": "write_schedule_round_trip",
+    "markdown": "# Schedule\nintro line\n\n## 2026-12-12 长距离慢跑 🏃\nstatus: completed\n- 跑步 | 15km\n\n## 2026-12-10 | Leg Day\nroutine: leg-day\ngoal: 减脂-到-70kg\nnote: go heavy\nrpe_cap: 8\n\n- Back Squat | 5×5\n- Romanian Deadlift\n"
+  },
+  {
+    "name": "query_schedule_range",
+    "op": "query_schedule",
+    "markdown": "# Schedule\nintro line\n\n## 2026-12-12 长距离慢跑 🏃\nstatus: completed\n- 跑步 | 15km\n\n## 2026-12-10 | Leg Day\nroutine: leg-day\ngoal: 减脂-到-70kg\nnote: go heavy\nrpe_cap: 8\n\n- Back Squat | 5×5\n- Romanian Deadlift\n",
+    "from": "2026-12-11",
+    "to": null
+  },
+  {
+    "name": "next_planned_entry",
+    "op": "next_planned_entry",
+    "markdown": "# Schedule\nintro line\n\n## 2026-12-12 长距离慢跑 🏃\nstatus: completed\n- 跑步 | 15km\n\n## 2026-12-10 | Leg Day\nroutine: leg-day\ngoal: 减脂-到-70kg\nnote: go heavy\nrpe_cap: 8\n\n- Back Squat | 5×5\n- Romanian Deadlift\n",
+    "on_or_after": "2026-12-01"
+  },
+  {
+    "name": "next_planned_entry_invalid_date",
+    "op": "next_planned_entry",
+    "markdown": "# Schedule\nintro line\n\n## 2026-12-12 长距离慢跑 🏃\nstatus: completed\n- 跑步 | 15km\n\n## 2026-12-10 | Leg Day\nroutine: leg-day\ngoal: 减脂-到-70kg\nnote: go heavy\nrpe_cap: 8\n\n- Back Squat | 5×5\n- Romanian Deadlift\n",
+    "on_or_after": "2026-12-32"
+  },
+  {
     "name": "append_exercises_before_footer",
     "op": "append_exercises",
     "markdown": "# 全身力量訓練\r\n\r\n### 1. Squat\r\n- 80kg × 5\r\n\r\n## Row\r\n\r\n---\r\n*syntax*\r\n",

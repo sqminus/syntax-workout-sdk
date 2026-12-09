@@ -27,6 +27,15 @@ const VALUE_OPTIONS: &[&str] = &[
     "instructions",
     "base-exercise",
     "target",
+    "id",
+    "status",
+    "target-date",
+    "current",
+    "from",
+    "to",
+    "date",
+    "routine",
+    "goal",
 ];
 const FLAGS: &[&str] = &["json", "strict", "help", "version", "update", "force"];
 

@@ -13,7 +13,9 @@ use std::path::{Component, Path};
 
 use serde_json::{Map, Value, json};
 
-use crate::commands::{self, CommandError, CommandResult, ExerciseAdd, NextSet, RoutineSet};
+use crate::commands::{
+    self, CommandError, CommandResult, ExerciseAdd, GoalSet, NextSet, RoutineSet, ScheduleSet,
+};
 use crate::vault::Vault;
 
 /// MCP protocol versions this server accepts, newest first.
@@ -34,6 +36,10 @@ pub const RESOURCE_NOT_FOUND: i64 = -32002;
 pub const NEXT_URI: &str = "syntax://vault/next";
 /// Resource URI for the coach profile.
 pub const COACH_URI: &str = "syntax://vault/coach";
+/// Resource URI for `goals.md`.
+pub const GOALS_URI: &str = "syntax://vault/goals";
+/// Resource URI for `schedule.md`.
+pub const SCHEDULE_URI: &str = "syntax://vault/schedule";
 
 /// Reads newline-delimited JSON-RPC from `input` until EOF.
 pub fn serve(vault: &Vault, input: &mut dyn BufRead, output: &mut dyn Write) -> io::Result<()> {
@@ -183,9 +189,10 @@ impl Server {
                         "resources": { "listChanged": false, "subscribe": false },
                     },
                     "serverInfo": { "name": "syntax", "version": crate::VERSION },
-                    "instructions": "Tools read a Syntax workout vault (workouts/*.workout.md, programs/, next.md, coach.md). \
+                    "instructions": "Tools read a Syntax workout vault (workouts/*.workout.md, programs/, next.md, coach.md, goals.md, schedule.md). \
                 Weights are kilograms; e1RM is Epley w*(1+r/30); warmup sets are excluded. \
-                Use syntax_next_set to plan the next session; exercise names are matched case-insensitively against vault history.",
+                Use syntax_next_set to plan the next session; exercise names are matched case-insensitively against vault history. \
+                Use syntax_goal_set for goals and syntax_schedule_set for multi-day plans (one entry per YYYY-MM-DD date, linked to a goal id and optional routine).",
                 }))
             }
             "ping" => Ok(json!({})),
@@ -254,6 +261,8 @@ fn tool_result(result: CommandResult) -> Value {
 fn read_resource(vault: &Vault, uri: &str) -> Result<Value, (i64, String, Option<Value>)> {
     let files: &[(&str, &str)] = match uri {
         NEXT_URI => &[("next.md", NEXT_URI)],
+        GOALS_URI => &[("goals.md", GOALS_URI)],
+        SCHEDULE_URI => &[("schedule.md", SCHEDULE_URI)],
         COACH_URI => &[
             ("coach.md", COACH_URI),
             ("preferences.md", "syntax://vault/preferences"),
@@ -306,6 +315,20 @@ fn resource_definitions() -> Value {
             "mimeType": "text/markdown",
         },
         {
+            "uri": GOALS_URI,
+            "name": "goals",
+            "title": "Goals",
+            "description": "Athlete goals, <vault>/goals.md.",
+            "mimeType": "text/markdown",
+        },
+        {
+            "uri": SCHEDULE_URI,
+            "name": "schedule",
+            "title": "Training schedule",
+            "description": "Date-indexed training calendar, <vault>/schedule.md.",
+            "mimeType": "text/markdown",
+        },
+        {
             "uri": COACH_URI,
             "name": "coach",
             "title": "Coach notes",
@@ -328,6 +351,21 @@ fn schema(properties: Value, required: &[&str]) -> Value {
 pub fn tool_definitions() -> Vec<Value> {
     let exercise_name =
         json!({ "type": "string", "description": "Exercise name, matched case-insensitively." });
+    let exercise_items = json!({
+        "anyOf": [
+            { "type": "string", "description": "`Name` or `Name | Target`" },
+            {
+                "type": "object",
+                "properties": { "name": { "type": "string" }, "target": { "type": "string" } },
+                "required": ["name"],
+                "additionalProperties": false
+            }
+        ]
+    });
+    let goal_status =
+        json!({ "type": "string", "enum": ["active", "completed", "paused", "archived"] });
+    let schedule_status = json!({ "type": "string", "enum": ["planned", "completed", "skipped"] });
+    let date = json!({ "type": "string", "description": "YYYY-MM-DD" });
     vec![
         json!({
             "name": "syntax_summary",
@@ -475,6 +513,70 @@ pub fn tool_definitions() -> Vec<Value> {
             "name": "syntax_next_clear",
             "description": "Delete next.md. `cleared` is false when there was nothing to delete.",
             "inputSchema": schema(json!({}), &[]),
+        }),
+        json!({
+            "name": "syntax_goal_list",
+            "description": "List goals from goals.md with id, title, status, target_date, target, current, and note. A missing goals.md is an empty list.",
+            "inputSchema": schema(json!({ "status": goal_status }), &[]),
+        }),
+        json!({
+            "name": "syntax_goal_show",
+            "description": "Show one goal by id, slug, or title, plus the schedule.md entries that reference it.",
+            "inputSchema": schema(json!({
+                "id": { "type": "string", "description": "Goal id, slug, or title." }
+            }), &["id"]),
+        }),
+        json!({
+            "name": "syntax_goal_set",
+            "description": "Create or update a goal in goals.md, matched by id (default: slug of the title). Omitted fields keep their value; an empty string clears an optional field.",
+            "inputSchema": schema(json!({
+                "title": { "type": "string" },
+                "id": { "type": "string", "description": "Lowercase slug; defaults to the slug of the title." },
+                "status": goal_status,
+                "target_date": date,
+                "target": { "type": "string", "description": "e.g. `Sub 1:15:00` or `100kg x 5`" },
+                "current": { "type": "string", "description": "Current level, e.g. `85kg x 5`" },
+                "note": { "type": "string", "description": "Free-form note; may span several lines." }
+            }), &["title"]),
+        }),
+        json!({
+            "name": "syntax_goal_remove",
+            "description": "Remove a goal from goals.md by id, slug, or title. `removed` is false when nothing matched.",
+            "inputSchema": schema(json!({
+                "id": { "type": "string", "description": "Goal id, slug, or title." }
+            }), &["id"]),
+        }),
+        json!({
+            "name": "syntax_schedule_list",
+            "description": "List schedule.md entries sorted by date, optionally within from..to (inclusive) and by status. Also returns `next_planned`, the first planned entry on or after today.",
+            "inputSchema": schema(json!({
+                "from": date,
+                "to": date,
+                "status": schedule_status
+            }), &[]),
+        }),
+        json!({
+            "name": "syntax_schedule_show",
+            "description": "Show the schedule.md entry on one date.",
+            "inputSchema": schema(json!({ "date": date }), &["date"]),
+        }),
+        json!({
+            "name": "syntax_schedule_set",
+            "description": "Create or update the schedule.md entry on one date (one entry per date). Omitted fields keep their value; an empty string clears an optional field; `exercises` replaces the list. Exercise names are normalized to vault spellings; unknown names and unresolved routine/goal references are listed in `warnings`.",
+            "inputSchema": schema(json!({
+                "date": date,
+                "title": { "type": "string" },
+                "routine": { "type": "string", "description": "programs/*.md slug or title." },
+                "goal": { "type": "string", "description": "goals.md id." },
+                "status": schedule_status,
+                "note": { "type": "string" },
+                "exercises": { "type": "array", "items": exercise_items }
+            }), &["date", "title"]),
+        }),
+        json!({
+            "name": "syntax_schedule_remove",
+            "description": "Remove the schedule.md entry on one date. `removed` is false when there was none.",
+            "inputSchema": schema(json!({ "date": date }), &["date"]),
         }),
         json!({
             "name": "syntax_coach_show",
@@ -734,6 +836,105 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args<'_>) -> Option<CommandRes
             "syntax_coach_show" => {
                 check_keys(args, &[])?;
                 commands::coach_show(vault)
+            }
+            "syntax_goal_list" => {
+                check_keys(args, &["status"])?;
+                commands::goal_list(vault, opt_str(args, "status")?.as_deref())
+            }
+            "syntax_goal_show" => {
+                check_keys(args, &["id"])?;
+                let id =
+                    opt_str(args, "id")?.ok_or_else(|| CommandError::input("`id` is required"))?;
+                commands::goal_show(vault, &id)
+            }
+            "syntax_goal_set" => {
+                check_keys(
+                    args,
+                    &[
+                        "title",
+                        "id",
+                        "status",
+                        "target_date",
+                        "target",
+                        "current",
+                        "note",
+                    ],
+                )?;
+                let title = opt_str(args, "title")?
+                    .ok_or_else(|| CommandError::input("`title` is required"))?;
+                commands::goal_set(
+                    vault,
+                    GoalSet {
+                        title,
+                        id: opt_str(args, "id")?,
+                        status: opt_str(args, "status")?,
+                        target_date: opt_str(args, "target_date")?,
+                        target: opt_str(args, "target")?,
+                        current: opt_str(args, "current")?,
+                        note: opt_str(args, "note")?,
+                    },
+                )
+            }
+            "syntax_goal_remove" => {
+                check_keys(args, &["id"])?;
+                let id =
+                    opt_str(args, "id")?.ok_or_else(|| CommandError::input("`id` is required"))?;
+                commands::goal_rm(vault, &id)
+            }
+            "syntax_schedule_list" => {
+                check_keys(args, &["from", "to", "status"])?;
+                commands::schedule_list(
+                    vault,
+                    opt_str(args, "from")?.as_deref(),
+                    opt_str(args, "to")?.as_deref(),
+                    opt_str(args, "status")?.as_deref(),
+                )
+            }
+            "syntax_schedule_show" => {
+                check_keys(args, &["date"])?;
+                let date = opt_str(args, "date")?
+                    .ok_or_else(|| CommandError::input("`date` is required"))?;
+                commands::schedule_show(vault, &date)
+            }
+            "syntax_schedule_set" => {
+                check_keys(
+                    args,
+                    &[
+                        "date",
+                        "title",
+                        "routine",
+                        "goal",
+                        "status",
+                        "note",
+                        "exercises",
+                    ],
+                )?;
+                let date = opt_str(args, "date")?
+                    .ok_or_else(|| CommandError::input("`date` is required"))?;
+                let title = opt_str(args, "title")?
+                    .ok_or_else(|| CommandError::input("`title` is required"))?;
+                let exercises = match args.get("exercises") {
+                    None | Some(Value::Null) => Vec::new(),
+                    value => exercise_specs(value)?,
+                };
+                commands::schedule_set(
+                    vault,
+                    ScheduleSet {
+                        date,
+                        title,
+                        routine: opt_str(args, "routine")?,
+                        goal: opt_str(args, "goal")?,
+                        status: opt_str(args, "status")?,
+                        note: opt_str(args, "note")?,
+                        exercises,
+                    },
+                )
+            }
+            "syntax_schedule_remove" => {
+                check_keys(args, &["date"])?;
+                let date = opt_str(args, "date")?
+                    .ok_or_else(|| CommandError::input("`date` is required"))?;
+                commands::schedule_rm(vault, &date)
             }
             _ => unreachable!(),
         }

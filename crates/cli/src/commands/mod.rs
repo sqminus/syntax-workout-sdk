@@ -104,17 +104,23 @@ pub fn num(value: f64) -> String {
 
 mod check;
 mod coach;
+mod goals;
 mod library;
 mod next;
 mod queries;
 mod routines;
+mod schedule;
 
 pub use check::validate;
 pub use coach::{COACH_FILES, coach_show};
+pub use goals::{GOALS_FILE, GoalSet, goal_json, goal_list, goal_rm, goal_set, goal_show};
 pub use library::{ExerciseAdd, exercises, exercises_add, exercises_rm};
 pub use next::{NextSet, next_clear, next_set, next_show};
 pub use queries::{history, pr, summary};
 pub use routines::{RoutineSet, routine_list, routine_rm, routine_set, routine_show};
+pub use schedule::{
+    SCHEDULE_FILE, ScheduleSet, entry_json, schedule_list, schedule_rm, schedule_set, schedule_show,
+};
 
 fn single_line(field: &str, value: &str) -> Result<String, CommandError> {
     if value.contains(['\n', '\r']) {

@@ -1311,3 +1311,350 @@ fn routine_list_show_set_and_rm() {
     let missing = run(&vault.root, &["routine", "show", "nope"]);
     assert_eq!(missing.code, 1);
 }
+
+// ------------------------------------------------------------- goals and schedule
+
+#[test]
+fn goal_list_show_set_and_rm() {
+    let vault = TempVault::sample();
+    let empty = run(&vault.root, &["goal", "list", "--json"]);
+    assert_eq!(empty.code, 0, "{}", empty.stderr);
+    assert_eq!(empty.json()["count"], 0);
+    assert!(!vault.exists("goals.md"));
+
+    let created = run(
+        &vault.root,
+        &[
+            "goal",
+            "set",
+            "--title",
+            "Half Marathon Sub 1:15",
+            "--target-date",
+            "2027-03-15",
+            "--target",
+            "Sub 1:15:00",
+            "--current",
+            "1:22:00",
+            "--note",
+            "Build mileage.\nLong run on Sundays.",
+            "--json",
+        ],
+    );
+    assert_eq!(created.code, 0, "{}", created.stdout);
+    assert_eq!(created.json()["id"], "half-marathon-sub-1-15");
+    let chinese = run(
+        &vault.root,
+        &["goal", "set", "--title", "卧推 100kg", "--status", "paused"],
+    );
+    assert_eq!(chinese.code, 0, "{}", chinese.stderr);
+
+    // Partial update: only `current` changes, other fields stay.
+    let updated = run(
+        &vault.root,
+        &[
+            "goal",
+            "set",
+            "--title",
+            "Half Marathon Sub 1:15",
+            "--current",
+            "1:20:00",
+            "--json",
+        ],
+    )
+    .json();
+    assert_eq!(updated["created"], false);
+    assert_eq!(updated["target"], "Sub 1:15:00");
+    assert_eq!(
+        vault.read("goals.md"),
+        "# Goals\n\n## Half Marathon Sub 1:15\nid: half-marathon-sub-1-15\nstatus: active\ntarget_date: 2027-03-15\ntarget: Sub 1:15:00\ncurrent: 1:20:00\n\nBuild mileage.\nLong run on Sundays.\n\n## 卧推 100kg\nid: 卧推-100kg\nstatus: paused\n"
+    );
+
+    let paused = run(
+        &vault.root,
+        &["goal", "list", "--status", "paused", "--json"],
+    )
+    .json();
+    assert_eq!(paused["count"], 1);
+    assert_eq!(paused["goals"][0]["id"], "卧推-100kg");
+    let shown = run(&vault.root, &["goal", "show", "卧推 100KG", "--json"]).json();
+    assert_eq!(shown["title"], "卧推 100kg");
+
+    // Clearing a field with an empty value.
+    let cleared = run(
+        &vault.root,
+        &[
+            "goal",
+            "set",
+            "--title",
+            "Half Marathon Sub 1:15",
+            "--note",
+            "",
+            "--json",
+        ],
+    )
+    .json();
+    assert_eq!(cleared["note"], serde_json::Value::Null);
+
+    for args in [
+        &["goal", "set", "--title", "x", "--status", "done"][..],
+        &["goal", "set", "--title", "x", "--target-date", "2026-02-30"],
+        &["goal", "set", "--title", "x", "--id", "Not A Slug"],
+        &["goal", "set", "--title", "!!!"],
+        &["goal", "set", "--title", "x", "--note", "## heading"],
+        &["goal", "set"],
+        &["goal", "show"],
+        &["goal", "frob"],
+        &["goal"],
+        &["goal", "list", "--routine", "x"],
+    ] {
+        let out = run(&vault.root, args);
+        assert_eq!(out.code, 2, "{args:?}: {}", out.stderr);
+    }
+    assert_eq!(run(&vault.root, &["goal", "show", "nope"]).code, 1);
+
+    let validated = run(&vault.root, &["validate", "--strict", "--json"]);
+    assert_eq!(validated.code, 0, "{}", validated.stdout);
+
+    let rm = run(&vault.root, &["goal", "rm", "卧推-100kg", "--json"]).json();
+    assert_eq!(rm["removed"], true);
+    let rm = run(&vault.root, &["goal", "rm", "卧推-100kg", "--json"]).json();
+    assert_eq!(rm["removed"], false);
+}
+
+#[test]
+fn schedule_list_show_set_and_rm() {
+    let vault = TempVault::sample();
+    let empty = run(&vault.root, &["schedule", "list", "--json"]).json();
+    assert_eq!(empty["count"], 0);
+    assert!(!vault.exists("schedule.md"));
+
+    run(&vault.root, &["goal", "set", "--title", "Bench 100kg"]);
+    let created = run(
+        &vault.root,
+        &[
+            "schedule",
+            "set",
+            "--date",
+            "2026-12-03",
+            "--title",
+            "Push",
+            "--routine",
+            "Push Program",
+            "--goal",
+            "bench-100kg",
+            "--note",
+            "go heavy",
+            "--exercise",
+            "bench press | 5x5 @ 85kg",
+            "--exercise",
+            "Sled Zig Zag",
+            "--json",
+        ],
+    );
+    assert_eq!(created.code, 0, "{}", created.stdout);
+    let cj = created.json();
+    assert_eq!(cj["exercises"][0]["name"], "Bench Press");
+    assert_eq!(cj["new_exercises"], json!(["Sled Zig Zag"]));
+    assert_eq!(cj["warnings"].as_array().unwrap().len(), 1, "{cj}");
+
+    let other = run(
+        &vault.root,
+        &[
+            "schedule",
+            "set",
+            "--date",
+            "2026-12-01",
+            "--title",
+            "长距离慢跑",
+            "--goal",
+            "missing",
+            "--routine",
+            "nope",
+            "--json",
+        ],
+    )
+    .json();
+    let warnings = other["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 2, "{other}");
+    assert_eq!(
+        vault.read("schedule.md"),
+        "# Schedule\n\n## 2026-12-01 长距离慢跑\nroutine: nope\ngoal: missing\nstatus: planned\n\n## 2026-12-03 Push\nroutine: Push Program\ngoal: bench-100kg\nstatus: planned\nnote: go heavy\n\n- Bench Press | 5x5 @ 85kg\n- Sled Zig Zag\n"
+    );
+
+    // Range and status filters; SYNTAX_TODAY is 2026-11-30.
+    let listed = run(&vault.root, &["schedule", "list", "--json"]).json();
+    assert_eq!(listed["count"], 2);
+    assert_eq!(listed["today"], "2026-11-30");
+    assert_eq!(listed["next_planned"]["date"], "2026-12-01");
+    let ranged = run(
+        &vault.root,
+        &[
+            "schedule",
+            "list",
+            "--from",
+            "2026-12-02",
+            "--to",
+            "2026-12-31",
+            "--json",
+        ],
+    )
+    .json();
+    assert_eq!(ranged["count"], 1);
+    assert_eq!(ranged["entries"][0]["title"], "Push");
+
+    let done = run(
+        &vault.root,
+        &[
+            "schedule",
+            "set",
+            "--date",
+            "2026-12-01",
+            "--title",
+            "长距离慢跑",
+            "--status",
+            "completed",
+            "--goal",
+            "",
+            "--routine",
+            "",
+        ],
+    );
+    assert_eq!(done.code, 0, "{}", done.stderr);
+    let listed = run(
+        &vault.root,
+        &["schedule", "list", "--status", "planned", "--json"],
+    )
+    .json();
+    assert_eq!(listed["count"], 1);
+    assert_eq!(listed["next_planned"]["date"], "2026-12-03");
+
+    let shown = run(&vault.root, &["schedule", "show", "2026-12-03", "--json"]).json();
+    assert_eq!(shown["routine"], "Push Program");
+    assert_eq!(shown["exercises"].as_array().unwrap().len(), 2);
+    let text = run(&vault.root, &["schedule", "show", "2026-12-03"]).stdout;
+    assert!(
+        text.starts_with("2026-12-03 Push\nstatus: planned\n"),
+        "{text}"
+    );
+
+    // Validate: unknown exercise is a warning; clean otherwise.
+    let validated = run(&vault.root, &["validate", "--json"]).json();
+    assert_eq!(validated["ok"], true);
+    let schedule = validated["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["kind"] == "schedule")
+        .unwrap()
+        .clone();
+    assert_eq!(schedule["path"], "schedule.md");
+    assert_eq!(
+        schedule["warnings"].as_array().unwrap().len(),
+        1,
+        "{schedule}"
+    );
+
+    for args in [
+        &["schedule", "set", "--date", "2026-02-30", "--title", "x"][..],
+        &["schedule", "set", "--date", "2026-12-05"],
+        &["schedule", "set", "--title", "x"],
+        &[
+            "schedule",
+            "set",
+            "--date",
+            "2026-12-05",
+            "--title",
+            "x",
+            "--status",
+            "done",
+        ],
+        &[
+            "schedule",
+            "set",
+            "--date",
+            "2026-12-05",
+            "--title",
+            "x",
+            "--exercise",
+            "| 5x5",
+        ],
+        &[
+            "schedule",
+            "list",
+            "--from",
+            "2026-12-05",
+            "--to",
+            "2026-12-01",
+        ],
+        &["schedule", "list", "--from", "tomorrow"],
+        &["schedule", "show", "12/03"],
+        &["schedule", "show"],
+        &["schedule", "frob"],
+        &["schedule"],
+    ] {
+        let out = run(&vault.root, args);
+        assert_eq!(out.code, 2, "{args:?}: {}", out.stderr);
+    }
+    assert_eq!(
+        run(&vault.root, &["schedule", "show", "2026-12-09"]).code,
+        1
+    );
+
+    let rm = run(&vault.root, &["schedule", "rm", "2026-12-01", "--json"]).json();
+    assert_eq!(rm["removed"], true);
+    let rm = run(&vault.root, &["schedule", "rm", "2026-12-01", "--json"]).json();
+    assert_eq!(rm["removed"], false);
+}
+
+#[test]
+fn hand_edited_goals_and_schedule_are_validated_and_protected() {
+    let vault = TempVault::sample();
+    vault.write(
+        "schedule.md",
+        "# Schedule\n\n## 2026-12-01 A\nstatus: maybe\n\n## 2026-12-01 B\n",
+    );
+    vault.write("goals.md", "# Goals\n\n## A\nid: Bad Id\n");
+    vault.write("notes/goals.md", "not a goals file\n");
+    let validated = run(&vault.root, &["validate", "--json"]);
+    assert_eq!(validated.code, 1);
+    let json = validated.json();
+    let kinds: Vec<_> = json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["kind"] == "goals" || f["kind"] == "schedule")
+        .map(|f| {
+            (
+                f["path"].as_str().unwrap().to_string(),
+                f["errors"].as_array().unwrap().len(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        [("goals.md".to_string(), 1), ("schedule.md".to_string(), 2)]
+    );
+
+    // A file with errors is never rewritten.
+    let before = vault.read("schedule.md");
+    let out = run(
+        &vault.root,
+        &["schedule", "set", "--date", "2026-12-05", "--title", "x"],
+    );
+    assert_eq!(out.code, 1);
+    assert!(
+        out.stderr.contains("schedule.md has 2 error(s)"),
+        "{}",
+        out.stderr
+    );
+    assert_eq!(vault.read("schedule.md"), before);
+    let out = run(&vault.root, &["goal", "set", "--title", "B"]);
+    assert_eq!(out.code, 1);
+
+    // Reads still work and report the problems.
+    let listed = run(&vault.root, &["schedule", "list", "--json"]).json();
+    assert_eq!(listed["errors"].as_array().unwrap().len(), 2);
+
+    // next.md is untouched by schedule commands.
+    assert!(!vault.exists("next.md"));
+}

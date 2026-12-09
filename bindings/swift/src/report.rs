@@ -10,6 +10,13 @@
 //! `formatted`, `diagnostics`, `heading`, `metadata`, `exercises`,
 //! `candidate_markdown` (null for parse).
 //! Plan and routine successes contain `case`, `status`, and `plan` or `routine`.
+//! Goal and schedule successes contain `case`, `status`, and one of `goals`
+//! (`goals`, `errors`, `warnings`), `schedule` (`entries`, `errors`,
+//! `warnings`), `written` (`markdown`), `query` (`entries`), or `next`
+//! (`entry`). A goal is `id`, `title`, `status`, `target_date`, `target`,
+//! `current`, `note`, `extra`; an entry is `date`, `title`, `routine`,
+//! `goal`, `status`, `note`, `exercises`, `extra`; an issue is `line`,
+//! `message`.
 //!
 //! Error:
 //! `case`, `status` ("error"), `kind`
@@ -32,9 +39,12 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use crate::{
-    ApplyResult, BoundaryError, DocumentView, ExerciseRecord, HeadingEdit, MassUnitSpec,
-    SetBodyView, SetLabelView, SetRecord, SetSpec, SetUnitView, WorkoutCommand, apply_command,
-    edit_heading, f64_bits, parse_document, probe_panic_is_internal, read_plan, write_routine,
+    ApplyResult, BoundaryError, DocumentView, ExerciseRecord, GoalRecord, GoalStatusView,
+    HeadingEdit, IssueRecord, MassUnitSpec, MetadataRecord, ScheduleEntryRecord,
+    ScheduleStatusView, SetBodyView, SetLabelView, SetRecord, SetSpec, SetUnitView, WorkoutCommand,
+    apply_command, edit_heading, f64_bits, next_planned_entry, parse_document,
+    probe_panic_is_internal, query_schedule, read_goals, read_plan, read_schedule, write_goals,
+    write_routine, write_schedule,
 };
 
 pub fn comparison_report(repo_root: &Path) -> Result<String, String> {
@@ -99,6 +109,9 @@ fn render_case(repo_root: &Path, name: &str, case: &Value) -> Result<String, Str
             }
         })
         .to_string());
+    }
+    if let Some(line) = render_planning_case(name, op, case, markdown.clone())? {
+        return Ok(line);
     }
     let result = match op {
         "parse" => parse_document(markdown).map(Outcome::Parsed),
@@ -187,6 +200,108 @@ fn required_string(case: &Value, key: &str) -> Result<String, String> {
 enum Outcome {
     Parsed(DocumentView),
     Applied(ApplyResult),
+}
+
+fn render_planning_case(
+    name: &str,
+    op: &str,
+    case: &Value,
+    markdown: String,
+) -> Result<Option<String>, String> {
+    let ok =
+        |key: &str, value: Value| json!({ "case": name, "status": "ok", key: value }).to_string();
+    let written = |result: Result<String, BoundaryError>| match result {
+        Ok(markdown) => ok("written", json!({ "markdown": markdown })),
+        Err(error) => error_line(name, &error),
+    };
+    Ok(Some(match op {
+        "read_goals" => {
+            let view = read_goals(markdown);
+            ok(
+                "goals",
+                json!({
+                    "goals": view.goals.iter().map(goal_json).collect::<Vec<_>>(),
+                    "errors": issues_json(&view.errors),
+                    "warnings": issues_json(&view.warnings),
+                }),
+            )
+        }
+        "read_schedule" => {
+            let view = read_schedule(markdown);
+            ok(
+                "schedule",
+                json!({
+                    "entries": view.entries.iter().map(entry_json).collect::<Vec<_>>(),
+                    "errors": issues_json(&view.errors),
+                    "warnings": issues_json(&view.warnings),
+                }),
+            )
+        }
+        "write_goals_round_trip" => written(write_goals(read_goals(markdown).goals)),
+        "write_schedule_round_trip" => written(write_schedule(read_schedule(markdown).entries)),
+        "query_schedule" => match query_schedule(
+            markdown,
+            optional_string(case.get("from"))?,
+            optional_string(case.get("to"))?,
+        ) {
+            Ok(entries) => ok(
+                "query",
+                json!({ "entries": entries.iter().map(entry_json).collect::<Vec<_>>() }),
+            ),
+            Err(error) => error_line(name, &error),
+        },
+        "next_planned_entry" => {
+            match next_planned_entry(markdown, required_string(case, "on_or_after")?) {
+                Ok(entry) => ok("next", json!({ "entry": entry.as_ref().map(entry_json) })),
+                Err(error) => error_line(name, &error),
+            }
+        }
+        _ => return Ok(None),
+    }))
+}
+
+fn issues_json(issues: &[IssueRecord]) -> Vec<Value> {
+    issues
+        .iter()
+        .map(|issue| json!({ "line": issue.line, "message": issue.message }))
+        .collect()
+}
+
+fn extra_json(extra: &[MetadataRecord]) -> Vec<Value> {
+    extra
+        .iter()
+        .map(|record| json!({ "key": record.key, "value": record.value }))
+        .collect()
+}
+
+fn goal_json(goal: &GoalRecord) -> Value {
+    let status = match goal.status {
+        GoalStatusView::Active => "active",
+        GoalStatusView::Completed => "completed",
+        GoalStatusView::Paused => "paused",
+        GoalStatusView::Archived => "archived",
+    };
+    json!({
+        "id": goal.id, "title": goal.title, "status": status,
+        "target_date": goal.target_date, "target": goal.target, "current": goal.current,
+        "note": goal.note, "extra": extra_json(&goal.extra),
+    })
+}
+
+fn entry_json(entry: &ScheduleEntryRecord) -> Value {
+    let status = match entry.status {
+        ScheduleStatusView::Planned => "planned",
+        ScheduleStatusView::Completed => "completed",
+        ScheduleStatusView::Skipped => "skipped",
+    };
+    json!({
+        "date": entry.date, "title": entry.title, "routine": entry.routine, "goal": entry.goal,
+        "status": status, "note": entry.note,
+        "exercises": entry.exercises.iter()
+            .map(|exercise| json!({ "name": exercise.name, "target": exercise.target }))
+            .collect::<Vec<_>>(),
+        "extra": extra_json(&entry.extra),
+    })
 }
 
 fn case_markdown(repo_root: &Path, case: &Value) -> Result<String, String> {
@@ -588,6 +703,39 @@ mod tests {
         assert_eq!(
             case(&parsed, "write_routine_invalid_name")["code"],
             "invalid_routine"
+        );
+
+        let goals = &case(&parsed, "read_goals_multibyte")["goals"];
+        assert_eq!(goals["goals"][0]["id"], "减脂-到-70kg");
+        assert_eq!(goals["goals"][1]["status"], "paused");
+        assert_eq!(goals["errors"], json!([]));
+        let schedule = &case(&parsed, "read_schedule_multibyte")["schedule"];
+        assert_eq!(schedule["entries"][0]["date"], "2026-12-10");
+        assert_eq!(schedule["warnings"][0]["line"], 2);
+        assert_eq!(
+            case(&parsed, "next_planned_entry")["next"]["entry"]["title"],
+            "Leg Day"
+        );
+        assert_eq!(
+            case(&parsed, "next_planned_entry_invalid_date")["code"],
+            "invalid_date"
+        );
+        assert_eq!(
+            case(&parsed, "query_schedule_range")["query"]["entries"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(
+            case(&parsed, "write_schedule_round_trip")["written"]["markdown"]
+                .as_str()
+                .unwrap()
+                .starts_with("# Schedule\n\n## 2026-12-10 Leg Day\n")
+        );
+        assert_eq!(
+            case(&parsed, "write_goals_duplicate_id")["code"],
+            "invalid_goal"
         );
 
         let appended = case(&parsed, "append_exercises_before_footer");

@@ -177,6 +177,14 @@ fn tools_and_resources_are_listed() {
             "syntax_next_show",
             "syntax_next_set",
             "syntax_next_clear",
+            "syntax_goal_list",
+            "syntax_goal_show",
+            "syntax_goal_set",
+            "syntax_goal_remove",
+            "syntax_schedule_list",
+            "syntax_schedule_show",
+            "syntax_schedule_set",
+            "syntax_schedule_remove",
             "syntax_coach_show",
         ]
     );
@@ -199,7 +207,15 @@ fn tools_and_resources_are_listed() {
         .iter()
         .map(|r| r["uri"].as_str().unwrap().to_string())
         .collect();
-    assert_eq!(uris, ["syntax://vault/next", "syntax://vault/coach"]);
+    assert_eq!(
+        uris,
+        [
+            "syntax://vault/next",
+            "syntax://vault/goals",
+            "syntax://vault/schedule",
+            "syntax://vault/coach"
+        ]
+    );
 }
 
 // ------------------------------------------------------------- tools
@@ -674,4 +690,137 @@ fn exercises_and_routine_tools_round_trip() {
     let (rest, code) = client.finish();
     assert!(rest.is_empty(), "{rest:?}");
     assert_eq!(code, 0);
+}
+
+// ------------------------------------------------------------- goals and schedule
+
+#[test]
+fn goal_and_schedule_tools_round_trip_and_match_cli_json() {
+    let vault = TempVault::sample();
+    let mut client = Client::start(&vault.root);
+    client.initialize();
+
+    let empty = structured(&client.call("syntax_goal_list", json!({})));
+    assert_eq!(empty["count"], 0);
+    let empty = structured(&client.call("syntax_schedule_list", json!({})));
+    assert_eq!(empty["count"], 0);
+    assert_eq!(empty["next_planned"], Value::Null);
+
+    let goal = structured(&client.call(
+        "syntax_goal_set",
+        json!({
+            "title": "Bench 100kg",
+            "target": "100kg x 5",
+            "current": "85kg x 5",
+            "target_date": "2027-03-01",
+        }),
+    ));
+    assert_eq!(goal["id"], "bench-100kg");
+    assert_eq!(goal["created"], true);
+    assert_eq!(goal["status"], "active");
+
+    let entry = structured(&client.call(
+        "syntax_schedule_set",
+        json!({
+            "date": "2026-12-02",
+            "title": "Push",
+            "routine": "push",
+            "goal": "bench-100kg",
+            "exercises": ["bench press | 5x5", { "name": "Dips", "target": "3x10" }],
+        }),
+    ));
+    assert_eq!(entry["warnings"], json!([]), "{entry}");
+    assert_eq!(entry["exercises"][0]["name"], "Bench Press");
+    assert_eq!(entry["exercises"][1]["target"], "3x10");
+
+    // Partial update keeps the exercises and routine.
+    let updated = structured(&client.call(
+        "syntax_schedule_set",
+        json!({ "date": "2026-12-02", "title": "Push", "status": "completed" }),
+    ));
+    assert_eq!(updated["created"], false);
+    assert_eq!(updated["routine"], "push");
+    assert_eq!(updated["exercises"].as_array().unwrap().len(), 2);
+
+    let cases: Vec<(&str, Value, Vec<&str>)> = vec![
+        ("syntax_goal_list", json!({}), vec!["goal", "list"]),
+        (
+            "syntax_goal_list",
+            json!({ "status": "active" }),
+            vec!["goal", "list", "--status", "active"],
+        ),
+        (
+            "syntax_goal_show",
+            json!({ "id": "bench-100kg" }),
+            vec!["goal", "show", "bench-100kg"],
+        ),
+        ("syntax_schedule_list", json!({}), vec!["schedule", "list"]),
+        (
+            "syntax_schedule_list",
+            json!({ "from": "2026-12-01", "to": "2026-12-31", "status": "completed" }),
+            vec![
+                "schedule",
+                "list",
+                "--from",
+                "2026-12-01",
+                "--to",
+                "2026-12-31",
+                "--status",
+                "completed",
+            ],
+        ),
+        (
+            "syntax_schedule_show",
+            json!({ "date": "2026-12-02" }),
+            vec!["schedule", "show", "2026-12-02"],
+        ),
+    ];
+    for (tool, arguments, cli) in cases {
+        let from_mcp = structured(&client.call(tool, arguments.clone()));
+        let mut args = cli.clone();
+        args.push("--json");
+        let from_cli = run(&vault.root, &args).json();
+        assert_eq!(from_mcp, from_cli, "{tool} {arguments}");
+    }
+    let shown = structured(&client.call("syntax_goal_show", json!({ "id": "Bench 100KG" })));
+    assert_eq!(shown["scheduled"][0]["date"], "2026-12-02");
+
+    let goals = client.request("resources/read", json!({ "uri": "syntax://vault/goals" }));
+    assert!(
+        goals["result"]["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("# Goals\n\n## Bench 100kg\n")
+    );
+    let schedule = client.request(
+        "resources/read",
+        json!({ "uri": "syntax://vault/schedule" }),
+    );
+    assert!(
+        schedule["result"]["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("## 2026-12-02 Push\nroutine: push\ngoal: bench-100kg\nstatus: completed\n")
+    );
+
+    let bad = tool_error(&client.call(
+        "syntax_schedule_set",
+        json!({ "date": "2026-13-01", "title": "x" }),
+    ));
+    assert!(bad.contains("YYYY-MM-DD"), "{bad}");
+    let bad =
+        tool_error(&client.call("syntax_goal_set", json!({ "title": "x", "status": "done" })));
+    assert!(bad.contains("goal status"), "{bad}");
+    let bad = tool_error(&client.call("syntax_goal_list", json!({ "bogus": 1 })));
+    assert!(bad.contains("unknown argument"), "{bad}");
+
+    let removed =
+        structured(&client.call("syntax_schedule_remove", json!({ "date": "2026-12-02" })));
+    assert_eq!(removed["removed"], true);
+    let removed = structured(&client.call("syntax_goal_remove", json!({ "id": "bench-100kg" })));
+    assert_eq!(removed["removed"], true);
+    let again = structured(&client.call("syntax_goal_remove", json!({ "id": "bench-100kg" })));
+    assert_eq!(again["removed"], false);
+    assert_eq!(vault.read("goals.md"), "# Goals\n");
+    assert_eq!(vault.read("schedule.md"), "# Schedule\n");
 }

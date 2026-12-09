@@ -886,6 +886,148 @@ public func FfiConverterTypeExerciseRecord_lower(_ value: ExerciseRecord) -> Rus
 }
 
 
+public struct GoalRecord: Equatable, Hashable {
+    public var id: String
+    public var title: String
+    public var status: GoalStatusView
+    public var targetDate: String?
+    public var target: String?
+    public var current: String?
+    public var note: String?
+    /**
+     * Unknown `key: value` lines, written back unchanged.
+     */
+    public var extra: [MetadataRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, title: String, status: GoalStatusView, targetDate: String?, target: String?, current: String?, note: String?, 
+        /**
+         * Unknown `key: value` lines, written back unchanged.
+         */extra: [MetadataRecord]) {
+        self.id = id
+        self.title = title
+        self.status = status
+        self.targetDate = targetDate
+        self.target = target
+        self.current = current
+        self.note = note
+        self.extra = extra
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GoalRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGoalRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GoalRecord {
+        return
+            try GoalRecord(
+                id: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                status: FfiConverterTypeGoalStatusView.read(from: &buf), 
+                targetDate: FfiConverterOptionString.read(from: &buf), 
+                target: FfiConverterOptionString.read(from: &buf), 
+                current: FfiConverterOptionString.read(from: &buf), 
+                note: FfiConverterOptionString.read(from: &buf), 
+                extra: FfiConverterSequenceTypeMetadataRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GoalRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterTypeGoalStatusView.write(value.status, into: &buf)
+        FfiConverterOptionString.write(value.targetDate, into: &buf)
+        FfiConverterOptionString.write(value.target, into: &buf)
+        FfiConverterOptionString.write(value.current, into: &buf)
+        FfiConverterOptionString.write(value.note, into: &buf)
+        FfiConverterSequenceTypeMetadataRecord.write(value.extra, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGoalRecord_lift(_ buf: RustBuffer) throws -> GoalRecord {
+    return try FfiConverterTypeGoalRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGoalRecord_lower(_ value: GoalRecord) -> RustBuffer {
+    return FfiConverterTypeGoalRecord.lower(value)
+}
+
+
+public struct GoalsView: Equatable, Hashable {
+    public var goals: [GoalRecord]
+    public var errors: [IssueRecord]
+    public var warnings: [IssueRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(goals: [GoalRecord], errors: [IssueRecord], warnings: [IssueRecord]) {
+        self.goals = goals
+        self.errors = errors
+        self.warnings = warnings
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GoalsView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGoalsView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GoalsView {
+        return
+            try GoalsView(
+                goals: FfiConverterSequenceTypeGoalRecord.read(from: &buf), 
+                errors: FfiConverterSequenceTypeIssueRecord.read(from: &buf), 
+                warnings: FfiConverterSequenceTypeIssueRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GoalsView, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeGoalRecord.write(value.goals, into: &buf)
+        FfiConverterSequenceTypeIssueRecord.write(value.errors, into: &buf)
+        FfiConverterSequenceTypeIssueRecord.write(value.warnings, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGoalsView_lift(_ buf: RustBuffer) throws -> GoalsView {
+    return try FfiConverterTypeGoalsView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGoalsView_lower(_ value: GoalsView) -> RustBuffer {
+    return FfiConverterTypeGoalsView.lower(value)
+}
+
+
 public struct HeadingView: Equatable, Hashable {
     public var date: String?
     public var title: String
@@ -937,6 +1079,63 @@ public func FfiConverterTypeHeadingView_lift(_ buf: RustBuffer) throws -> Headin
 #endif
 public func FfiConverterTypeHeadingView_lower(_ value: HeadingView) -> RustBuffer {
     return FfiConverterTypeHeadingView.lower(value)
+}
+
+
+/**
+ * A parse error or warning. `line` is 1-based; absent for file-level issues.
+ */
+public struct IssueRecord: Equatable, Hashable {
+    public var line: UInt32?
+    public var message: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(line: UInt32?, message: String) {
+        self.line = line
+        self.message = message
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension IssueRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeIssueRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> IssueRecord {
+        return
+            try IssueRecord(
+                line: FfiConverterOptionUInt32.read(from: &buf), 
+                message: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: IssueRecord, into buf: inout [UInt8]) {
+        FfiConverterOptionUInt32.write(value.line, into: &buf)
+        FfiConverterString.write(value.message, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeIssueRecord_lift(_ buf: RustBuffer) throws -> IssueRecord {
+    return try FfiConverterTypeIssueRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeIssueRecord_lower(_ value: IssueRecord) -> RustBuffer {
+    return FfiConverterTypeIssueRecord.lower(value)
 }
 
 
@@ -1161,6 +1360,151 @@ public func FfiConverterTypeRoutineWrite_lift(_ buf: RustBuffer) throws -> Routi
 #endif
 public func FfiConverterTypeRoutineWrite_lower(_ value: RoutineWrite) -> RustBuffer {
     return FfiConverterTypeRoutineWrite.lower(value)
+}
+
+
+public struct ScheduleEntryRecord: Equatable, Hashable {
+    public var date: String
+    public var title: String
+    public var routine: String?
+    public var goal: String?
+    public var status: ScheduleStatusView
+    public var note: String?
+    public var exercises: [PlanExercise]
+    /**
+     * Unknown `key: value` lines, written back unchanged.
+     */
+    public var extra: [MetadataRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(date: String, title: String, routine: String?, goal: String?, status: ScheduleStatusView, note: String?, exercises: [PlanExercise], 
+        /**
+         * Unknown `key: value` lines, written back unchanged.
+         */extra: [MetadataRecord]) {
+        self.date = date
+        self.title = title
+        self.routine = routine
+        self.goal = goal
+        self.status = status
+        self.note = note
+        self.exercises = exercises
+        self.extra = extra
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ScheduleEntryRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeScheduleEntryRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ScheduleEntryRecord {
+        return
+            try ScheduleEntryRecord(
+                date: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                routine: FfiConverterOptionString.read(from: &buf), 
+                goal: FfiConverterOptionString.read(from: &buf), 
+                status: FfiConverterTypeScheduleStatusView.read(from: &buf), 
+                note: FfiConverterOptionString.read(from: &buf), 
+                exercises: FfiConverterSequenceTypePlanExercise.read(from: &buf), 
+                extra: FfiConverterSequenceTypeMetadataRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ScheduleEntryRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.date, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterOptionString.write(value.routine, into: &buf)
+        FfiConverterOptionString.write(value.goal, into: &buf)
+        FfiConverterTypeScheduleStatusView.write(value.status, into: &buf)
+        FfiConverterOptionString.write(value.note, into: &buf)
+        FfiConverterSequenceTypePlanExercise.write(value.exercises, into: &buf)
+        FfiConverterSequenceTypeMetadataRecord.write(value.extra, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeScheduleEntryRecord_lift(_ buf: RustBuffer) throws -> ScheduleEntryRecord {
+    return try FfiConverterTypeScheduleEntryRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeScheduleEntryRecord_lower(_ value: ScheduleEntryRecord) -> RustBuffer {
+    return FfiConverterTypeScheduleEntryRecord.lower(value)
+}
+
+
+/**
+ * Entries are sorted by date.
+ */
+public struct ScheduleView: Equatable, Hashable {
+    public var entries: [ScheduleEntryRecord]
+    public var errors: [IssueRecord]
+    public var warnings: [IssueRecord]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(entries: [ScheduleEntryRecord], errors: [IssueRecord], warnings: [IssueRecord]) {
+        self.entries = entries
+        self.errors = errors
+        self.warnings = warnings
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ScheduleView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeScheduleView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ScheduleView {
+        return
+            try ScheduleView(
+                entries: FfiConverterSequenceTypeScheduleEntryRecord.read(from: &buf), 
+                errors: FfiConverterSequenceTypeIssueRecord.read(from: &buf), 
+                warnings: FfiConverterSequenceTypeIssueRecord.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ScheduleView, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeScheduleEntryRecord.write(value.entries, into: &buf)
+        FfiConverterSequenceTypeIssueRecord.write(value.errors, into: &buf)
+        FfiConverterSequenceTypeIssueRecord.write(value.warnings, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeScheduleView_lift(_ buf: RustBuffer) throws -> ScheduleView {
+    return try FfiConverterTypeScheduleView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeScheduleView_lower(_ value: ScheduleView) -> RustBuffer {
+    return FfiConverterTypeScheduleView.lower(value)
 }
 
 
@@ -1483,6 +1827,86 @@ public func FfiConverterTypeEditabilityView_lower(_ value: EditabilityView) -> R
 
 
 
+public enum GoalStatusView: Equatable, Hashable {
+    
+    case active
+    case completed
+    case paused
+    case archived
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension GoalStatusView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGoalStatusView: FfiConverterRustBuffer {
+    typealias SwiftType = GoalStatusView
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GoalStatusView {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .active
+        
+        case 2: return .completed
+        
+        case 3: return .paused
+        
+        case 4: return .archived
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: GoalStatusView, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .active:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .completed:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .paused:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .archived:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGoalStatusView_lift(_ buf: RustBuffer) throws -> GoalStatusView {
+    return try FfiConverterTypeGoalStatusView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGoalStatusView_lower(_ value: GoalStatusView) -> RustBuffer {
+    return FfiConverterTypeGoalStatusView.lower(value)
+}
+
+
+
+
 public enum HeadingEdit: Equatable, Hashable {
     
     case appendExercises(names: [String]
@@ -1650,6 +2074,79 @@ public func FfiConverterTypeMassUnitSpec_lift(_ buf: RustBuffer) throws -> MassU
 #endif
 public func FfiConverterTypeMassUnitSpec_lower(_ value: MassUnitSpec) -> RustBuffer {
     return FfiConverterTypeMassUnitSpec.lower(value)
+}
+
+
+
+
+public enum ScheduleStatusView: Equatable, Hashable {
+    
+    case planned
+    case completed
+    case skipped
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ScheduleStatusView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeScheduleStatusView: FfiConverterRustBuffer {
+    typealias SwiftType = ScheduleStatusView
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ScheduleStatusView {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .planned
+        
+        case 2: return .completed
+        
+        case 3: return .skipped
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ScheduleStatusView, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .planned:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .completed:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .skipped:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeScheduleStatusView_lift(_ buf: RustBuffer) throws -> ScheduleStatusView {
+    return try FfiConverterTypeScheduleStatusView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeScheduleStatusView_lower(_ value: ScheduleStatusView) -> RustBuffer {
+    return FfiConverterTypeScheduleStatusView.lower(value)
 }
 
 
@@ -2148,6 +2645,30 @@ fileprivate struct FfiConverterOptionTypeHeadingView: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeScheduleEntryRecord: FfiConverterRustBuffer {
+    typealias SwiftType = ScheduleEntryRecord?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeScheduleEntryRecord.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeScheduleEntryRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeMassUnitSpec: FfiConverterRustBuffer {
     typealias SwiftType = MassUnitSpec?
 
@@ -2247,6 +2768,56 @@ fileprivate struct FfiConverterSequenceTypeExerciseRecord: FfiConverterRustBuffe
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeGoalRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [GoalRecord]
+
+    public static func write(_ value: [GoalRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGoalRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GoalRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GoalRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGoalRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeIssueRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [IssueRecord]
+
+    public static func write(_ value: [IssueRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeIssueRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [IssueRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [IssueRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeIssueRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeMetadataRecord: FfiConverterRustBuffer {
     typealias SwiftType = [MetadataRecord]
 
@@ -2289,6 +2860,31 @@ fileprivate struct FfiConverterSequenceTypePlanExercise: FfiConverterRustBuffer 
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypePlanExercise.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeScheduleEntryRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [ScheduleEntryRecord]
+
+    public static func write(_ value: [ScheduleEntryRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeScheduleEntryRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ScheduleEntryRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ScheduleEntryRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeScheduleEntryRecord.read(from: &buf))
         }
         return seq
     }
@@ -2379,6 +2975,88 @@ public func writeRoutine(title: String, names: [String])throws  -> RoutineWrite 
     )
 })
 }
+/**
+ * The id a goal titled `title` gets when it has no explicit `id:`.
+ */
+public func goalSlug(title: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_syntax_workout_uniffi_fn_func_goal_slug(
+        FfiConverterString.lower(title),uniffiCallStatus
+    )
+})
+}
+/**
+ * The earliest `planned` entry on or after `on_or_after` (`YYYY-MM-DD`).
+ */
+public func nextPlannedEntry(markdown: String, onOrAfter: String)throws  -> ScheduleEntryRecord?  {
+    return try  FfiConverterOptionTypeScheduleEntryRecord.lift(try rustCallWithError(FfiConverterTypeBoundaryError_lift) {
+        uniffiCallStatus in
+    uniffi_syntax_workout_uniffi_fn_func_next_planned_entry(
+        FfiConverterString.lower(markdown),
+        FfiConverterString.lower(onOrAfter),uniffiCallStatus
+    )
+})
+}
+/**
+ * Entries with `from <= date <= to` (each bound optional), sorted by date.
+ */
+public func querySchedule(markdown: String, from: String?, to: String?)throws  -> [ScheduleEntryRecord]  {
+    return try  FfiConverterSequenceTypeScheduleEntryRecord.lift(try rustCallWithError(FfiConverterTypeBoundaryError_lift) {
+        uniffiCallStatus in
+    uniffi_syntax_workout_uniffi_fn_func_query_schedule(
+        FfiConverterString.lower(markdown),
+        FfiConverterOptionString.lower(from),
+        FfiConverterOptionString.lower(to),uniffiCallStatus
+    )
+})
+}
+/**
+ * Read every goal from `goals.md`. An empty string is an empty list.
+ */
+public func readGoals(markdown: String) -> GoalsView  {
+    return try!  FfiConverterTypeGoalsView_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_syntax_workout_uniffi_fn_func_read_goals(
+        FfiConverterString.lower(markdown),uniffiCallStatus
+    )
+})
+}
+/**
+ * Read every entry from `schedule.md`, sorted by date. An empty string is
+ * an empty schedule.
+ */
+public func readSchedule(markdown: String) -> ScheduleView  {
+    return try!  FfiConverterTypeScheduleView_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_syntax_workout_uniffi_fn_func_read_schedule(
+        FfiConverterString.lower(markdown),uniffiCallStatus
+    )
+})
+}
+/**
+ * Render `goals.md` in file order. Rejects invalid fields and duplicate ids.
+ */
+public func writeGoals(goals: [GoalRecord])throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeBoundaryError_lift) {
+        uniffiCallStatus in
+    uniffi_syntax_workout_uniffi_fn_func_write_goals(
+        FfiConverterSequenceTypeGoalRecord.lower(goals),uniffiCallStatus
+    )
+})
+}
+/**
+ * Render `schedule.md` sorted by date. Rejects invalid fields and two
+ * entries on one date.
+ */
+public func writeSchedule(entries: [ScheduleEntryRecord])throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeBoundaryError_lift) {
+        uniffiCallStatus in
+    uniffi_syntax_workout_uniffi_fn_func_write_schedule(
+        FfiConverterSequenceTypeScheduleEntryRecord.lower(entries),uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -2411,6 +3089,27 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_syntax_workout_uniffi_checksum_func_write_routine() != 10839) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_syntax_workout_uniffi_checksum_func_goal_slug() != 36630) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_syntax_workout_uniffi_checksum_func_next_planned_entry() != 53082) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_syntax_workout_uniffi_checksum_func_query_schedule() != 2288) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_syntax_workout_uniffi_checksum_func_read_goals() != 9515) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_syntax_workout_uniffi_checksum_func_read_schedule() != 23570) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_syntax_workout_uniffi_checksum_func_write_goals() != 9256) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_syntax_workout_uniffi_checksum_func_write_schedule() != 30339) {
         return InitializationResult.apiChecksumMismatch
     }
 

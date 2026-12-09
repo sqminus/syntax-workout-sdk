@@ -37,7 +37,9 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 use args::Args;
-use commands::{CommandError, CommandResult, ExerciseAdd, NextSet, RoutineSet};
+use commands::{
+    CommandError, CommandResult, ExerciseAdd, GoalSet, NextSet, RoutineSet, ScheduleSet,
+};
 use vault::Vault;
 
 /// Environment variable that names the vault root.
@@ -60,6 +62,14 @@ Usage:
   syntax routine show <NAME_OR_SLUG>
   syntax routine set  --title T --exercise NAME... [--target MUSCLE:PCT...]
   syntax routine rm   <NAME_OR_SLUG>
+  syntax goal list   [--status STATUS]
+  syntax goal show   <ID_OR_SLUG>
+  syntax goal set    --title T [--id ID] [--status STATUS] [--target-date YYYY-MM-DD] [--target STR] [--current STR] [--note N]
+  syntax goal rm     <ID_OR_SLUG>
+  syntax schedule list [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--status STATUS]
+  syntax schedule show <YYYY-MM-DD>
+  syntax schedule set  --date YYYY-MM-DD --title T [--routine R] [--goal G] [--status S] [--note N] [--exercise SPEC]...
+  syntax schedule rm   <YYYY-MM-DD>
   syntax validate  [PATH] [--strict]
   syntax next show
   syntax next set  --title T [--note N] [--scheduled YYYY-MM-DD] --exercise SPEC...
@@ -73,6 +83,10 @@ Global options:
   -h, --help     show this help
   -V, --version  show the version
 
+Goals live in goals.md (status: active, completed, paused, archived); the
+calendar lives in schedule.md (status: planned, completed, skipped). `goal set`
+and `schedule set` update in place: omitted options keep their value, an empty
+value (e.g. --note \"\") clears it, and --exercise replaces the whole list.
 An exercise SPEC is `Name` or `Name | Target`, e.g. --exercise \"Back Squat | 5x5 @ 100kg\".
 Volumes and e1RM (Epley, w × (1 + r/30)) are in kilograms; warmup sets are excluded.
 ";
@@ -295,6 +309,135 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
             ))),
             None => Err(CommandError::input(
                 "`routine` needs a subcommand: list, show, set, rm",
+            )),
+        },
+        "goal" => match args.positionals.get(1).map(String::as_str) {
+            Some("list") => {
+                args.allow("goal list", &["status"], &[]).map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                commands::goal_list(vault, args.value("status"))
+            }
+            Some("show") => {
+                args.allow("goal show", &[], &[]).map_err(input)?;
+                no_extra(args, 3).map_err(input)?;
+                let id = args
+                    .positionals
+                    .get(2)
+                    .ok_or_else(|| CommandError::input("`goal show` requires a goal id"))?;
+                commands::goal_show(vault, id)
+            }
+            Some("set") => {
+                args.allow(
+                    "goal set",
+                    &[
+                        "title",
+                        "id",
+                        "status",
+                        "target-date",
+                        "target",
+                        "current",
+                        "note",
+                    ],
+                    &[],
+                )
+                .map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                let title = args
+                    .value("title")
+                    .ok_or_else(|| CommandError::input("`goal set` requires --title"))?;
+                let owned = |name: &str| args.value(name).map(str::to_string);
+                commands::goal_set(
+                    vault,
+                    GoalSet {
+                        title: title.to_string(),
+                        id: owned("id"),
+                        status: owned("status"),
+                        target_date: owned("target-date"),
+                        target: owned("target"),
+                        current: owned("current"),
+                        note: owned("note"),
+                    },
+                )
+            }
+            Some("rm") => {
+                args.allow("goal rm", &[], &[]).map_err(input)?;
+                no_extra(args, 3).map_err(input)?;
+                let id = args
+                    .positionals
+                    .get(2)
+                    .ok_or_else(|| CommandError::input("`goal rm` requires a goal id"))?;
+                commands::goal_rm(vault, id)
+            }
+            Some(other) => Err(input(format!(
+                "unknown `goal` subcommand `{other}` (list, show, set, rm)"
+            ))),
+            None => Err(CommandError::input(
+                "`goal` needs a subcommand: list, show, set, rm",
+            )),
+        },
+        "schedule" => match args.positionals.get(1).map(String::as_str) {
+            Some("list") => {
+                args.allow("schedule list", &["from", "to", "status"], &[])
+                    .map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                commands::schedule_list(
+                    vault,
+                    args.value("from"),
+                    args.value("to"),
+                    args.value("status"),
+                )
+            }
+            Some("show") => {
+                args.allow("schedule show", &[], &[]).map_err(input)?;
+                no_extra(args, 3).map_err(input)?;
+                let date = args.positionals.get(2).ok_or_else(|| {
+                    CommandError::input("`schedule show` requires a YYYY-MM-DD date")
+                })?;
+                commands::schedule_show(vault, date)
+            }
+            Some("set") => {
+                args.allow(
+                    "schedule set",
+                    &[
+                        "date", "title", "routine", "goal", "status", "note", "exercise",
+                    ],
+                    &[],
+                )
+                .map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                let date = args
+                    .value("date")
+                    .ok_or_else(|| CommandError::input("`schedule set` requires --date"))?;
+                let title = args
+                    .value("title")
+                    .ok_or_else(|| CommandError::input("`schedule set` requires --title"))?;
+                let owned = |name: &str| args.value(name).map(str::to_string);
+                commands::schedule_set(
+                    vault,
+                    ScheduleSet {
+                        date: date.to_string(),
+                        title: title.to_string(),
+                        routine: owned("routine"),
+                        goal: owned("goal"),
+                        status: owned("status"),
+                        note: owned("note"),
+                        exercises: args.values("exercise"),
+                    },
+                )
+            }
+            Some("rm") => {
+                args.allow("schedule rm", &[], &[]).map_err(input)?;
+                no_extra(args, 3).map_err(input)?;
+                let date = args.positionals.get(2).ok_or_else(|| {
+                    CommandError::input("`schedule rm` requires a YYYY-MM-DD date")
+                })?;
+                commands::schedule_rm(vault, date)
+            }
+            Some(other) => Err(input(format!(
+                "unknown `schedule` subcommand `{other}` (list, show, set, rm)"
+            ))),
+            None => Err(CommandError::input(
+                "`schedule` needs a subcommand: list, show, set, rm",
             )),
         },
         "validate" => {

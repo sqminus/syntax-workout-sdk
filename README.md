@@ -37,7 +37,7 @@ pip install syntax-workout-sdk
 | Path | Package | What it is |
 |------|---------|------------|
 | [`crates/core`](crates/core) | `syntax-workout-core` (crates.io) | Workout tree types, builder, `Visit`/`Fold`, validation, stats. The JSON shape is the cross-language contract. |
-| [`crates/markdown`](crates/markdown) | `syntax-workout-markdown` | Source-preserving parser and editor for `.workout.md`, plus `next.md` plans and routines. |
+| [`crates/markdown`](crates/markdown) | `syntax-workout-markdown` | Source-preserving parser and editor for `.workout.md`, plus `next.md` plans, routines, `goals.md`, and `schedule.md`. |
 | [`crates/import`](crates/import) | `syntax-workout-import` | Pure Strong and Hevy CSV import planning into `.workout.md`; `syntax-import` binary behind the `cli` feature. |
 | [`crates/cli`](crates/cli) | `syntax-cli` | The `syntax` CLI and its stdio MCP server (`syntax mcp`) for querying and planning a workout vault. |
 | [`bindings/napi`](bindings/napi) | `@syntax-workout/sdk` (npm) | Node.js binding for `syntax-workout-core` via napi-rs. |

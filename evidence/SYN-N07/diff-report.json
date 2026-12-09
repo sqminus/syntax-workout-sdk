@@ -2,7 +2,7 @@
   "command": "cargo test -p syntax-workout-markdown --test syn_n07_diff -- --nocapture",
   "corpus": {
     "commit": "9fa2982ab090787b535e2ca5cb4bce27832152c5",
-    "manifest": "yuanjiadesu/dasvault brain/projects/syntax/evidence/SYN-N03/manifest.json",
+    "manifest": "corpus-manifest.json",
     "manifest_corpus_commit": "dd9a58d1b284f3374343d4993955440812174ae4",
     "manifest_sha256": "b15acde69c7612ace4836a042904cfca2fecdfaa8c76335697896999a4fa2b50",
     "note": "Fixture bytes on syntax-app main match the manifest hashes from dd9a58d.",

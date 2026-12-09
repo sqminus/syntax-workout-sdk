@@ -2,7 +2,7 @@
 //! parser and formatter on the SYN-N03 corpus.
 //!
 //! The oracle is the vendored `packages/core/src` sources from
-//! `yuanjiadesu/syntax` `main` (`57d0cae`). Their sha256 values are the pins in
+//! `sqminus/syntax` `main` (`57d0cae`). Their sha256 values are the pins in
 //! the corpus manifest. This test does not edit those files and does not
 //! treat a formatter rewrite as a semantic match.
 //!
@@ -68,7 +68,7 @@ fn syn_n07_corpus_diff() {
         let repo = entry["repo"].as_str().unwrap();
         let path = entry["path"].as_str().unwrap();
         let expected = entry["sha256"].as_str().unwrap();
-        if repo == "yuanjiadesu/syntax-app" {
+        if repo == "sqminus/syntax" {
             let local = root.join("tests/fixtures/syn-n03/syntax-app").join(path);
             let bytes =
                 fs::read(&local).unwrap_or_else(|err| panic!("read {}: {err}", local.display()));
@@ -155,7 +155,7 @@ fn syn_n07_corpus_diff() {
     let mut cases = Vec::new();
     for entry in files {
         let path = entry["path"].as_str().unwrap();
-        if entry["repo"] != "yuanjiadesu/syntax-app" || !path.ends_with(".workout.md") {
+        if entry["repo"] != "sqminus/syntax" || !path.ends_with(".workout.md") {
             continue;
         }
         let name = Path::new(path).file_name().unwrap().to_str().unwrap();
@@ -216,20 +216,20 @@ fn syn_n07_corpus_diff() {
     let report = json!({
         "command": COMMAND,
         "oracle": {
-            "repo": "yuanjiadesu/syntax",
+            "repo": "sqminus/syntax",
             "ref": "main",
             "commit": ORACLE_COMMIT,
             "runner": "node --experimental-strip-types on a temp copy whose only edit is rewriting relative specifiers from .js to .ts",
             "compared": "parseAndValidate log fields: date, title, metadata, exercises, sets, notes. formatWorkout is used only to show text this prototype must keep.",
         },
         "corpus": {
-            "repo": "yuanjiadesu/syntax-app",
+            "repo": "sqminus/syntax",
             "ref": "main",
             "commit": SYNTAX_APP_MAIN,
             "manifest": "corpus-manifest.json",
             "manifest_sha256": MANIFEST_SHA256,
             "manifest_corpus_commit": "dd9a58d1b284f3374343d4993955440812174ae4",
-            "note": "Fixture bytes on syntax-app main match the manifest hashes from dd9a58d.",
+            "note": "Fixture bytes on the corpus baseline match the manifest hashes from dd9a58d.",
         },
         "summary": {
             "workout_pass": pass_count,

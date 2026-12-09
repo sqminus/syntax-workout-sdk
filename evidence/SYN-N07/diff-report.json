@@ -5,9 +5,9 @@
     "manifest": "corpus-manifest.json",
     "manifest_corpus_commit": "dd9a58d1b284f3374343d4993955440812174ae4",
     "manifest_sha256": "b15acde69c7612ace4836a042904cfca2fecdfaa8c76335697896999a4fa2b50",
-    "note": "Fixture bytes on syntax-app main match the manifest hashes from dd9a58d.",
+    "note": "Fixture bytes on the corpus baseline match the manifest hashes from dd9a58d.",
     "ref": "main",
-    "repo": "yuanjiadesu/syntax-app"
+    "repo": "sqminus/syntax"
   },
   "hashed_only": [
     {
@@ -97,7 +97,7 @@
     "commit": "57d0cae0b0631b5d862191e4fb19a20ef222e349",
     "compared": "parseAndValidate log fields: date, title, metadata, exercises, sets, notes. formatWorkout is used only to show text this prototype must keep.",
     "ref": "main",
-    "repo": "yuanjiadesu/syntax",
+    "repo": "sqminus/syntax",
     "runner": "node --experimental-strip-types on a temp copy whose only edit is rewriting relative specifiers from .js to .ts"
   },
   "pins": [
@@ -135,63 +135,63 @@
       "manifest_sha256": "4055d095d1a28dea307525a48605748c587e47f9aa8254bb1a9ce53eda76a545",
       "path": "packages/server/src/routes/workouts.ts",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     },
     {
       "manifest_sha256": "6162132ff0676fdd73b82ebd74724cffc3c775a15827416cf324424af8bf48ce",
       "path": "vault-template/.syntax/config.yaml",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     },
     {
       "manifest_sha256": "9eb269d33b1c920ceb04e1060e9d8010b1d5c4d9cfeab569bed15a9b3d5b7c5d",
       "path": "vault-template/preferences.md",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     },
     {
       "manifest_sha256": "348354d13500f9113f95876c42470e1b80e58221a8c43096663885ecd8c36e1e",
       "path": "vault-template/gyms/my-gym.md",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     },
     {
       "manifest_sha256": "df04b0fabadaa42519fc53185e3c6b9b76837d959a2077cf02e5c7d63887eca4",
       "path": "vault-template/programs/push-day-a.md",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     },
     {
       "manifest_sha256": "6162132ff0676fdd73b82ebd74724cffc3c775a15827416cf324424af8bf48ce",
       "path": "packages/server/~/tmp/syntax-test-vault/.syntax/config.yaml",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     },
     {
       "manifest_sha256": "1bd1d2bbf75dfc3b380a0da23ae24c4e651f6cb5beb50e272f63d3669d766c8f",
       "path": "packages/server/~/tmp/syntax-test-vault/preferences.md",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     },
     {
       "manifest_sha256": "b0ae3b81cb32d8f10570c381f1cb357d2b6b586b526d296808d687ce029c337b",
       "path": "packages/server/~/tmp/syntax-test-vault/gyms/home-gym.md",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     },
     {
       "manifest_sha256": "348354d13500f9113f95876c42470e1b80e58221a8c43096663885ecd8c36e1e",
       "path": "packages/server/~/tmp/syntax-test-vault/gyms/my-gym.md",
       "reason": "Pinned in the SYN-N03 manifest. This run did not re-read the bytes and did not invent a hash.",
-      "repo": "yuanjiadesu/syntax",
+      "repo": "sqminus/syntax",
       "status": "not-rehashed"
     }
   ],

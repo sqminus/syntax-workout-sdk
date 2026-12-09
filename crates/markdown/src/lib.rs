@@ -14,7 +14,8 @@
 //! [`Editability::ReadOnly`]: every command is rejected and the text stays
 //! byte-identical (the list is also in
 //! `evidence/SYN-N05/unpreserved-constructs.md`). [`plan`] and [`routine`]
-//! read and render `next.md` and `programs/*.md`.
+//! read and render `next.md` and `programs/*.md`; [`goals`] and [`schedule`]
+//! read, render, and query `goals.md` and `schedule.md`.
 //!
 //! This crate does not depend on `syntax-workout-core`. The SDK workout tree
 //! stays separate until a conversion is shown to be lossless.
@@ -43,11 +44,13 @@
 
 pub mod date;
 mod edit;
+pub mod goals;
 mod grammar;
 mod model;
 mod parse;
 pub mod plan;
 pub mod routine;
+pub mod schedule;
 
 pub use edit::{AddSet, EditError, SetDraft};
 pub use model::{

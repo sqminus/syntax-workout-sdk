@@ -9,12 +9,19 @@
 //! warnings: the file is valid Markdown, but those lines do not count in
 //! stats. Fenced streams and laps are preserved data, not findings.
 //! `--strict` turns warnings into failures.
+//!
+//! `goals.md` and `schedule.md` at the vault root are checked with
+//! [`syntax_workout_markdown::goals`] and [`syntax_workout_markdown::schedule`].
+//! In `schedule.md`, unknown exercises and `routine:` or `goal:` values that
+//! match nothing in `programs/` or `goals.md` are warnings.
 
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
+use syntax_workout_markdown::goals::Goals;
+use syntax_workout_markdown::schedule::Schedule;
 use syntax_workout_markdown::{MarkdownDocument, Unpreserved};
 
 use crate::catalog;
@@ -40,6 +47,10 @@ pub enum FileKind {
     Program,
     /// `exercises.json`.
     Exercises,
+    /// `goals.md` at the vault root.
+    Goals,
+    /// `schedule.md` at the vault root.
+    Schedule,
 }
 
 impl FileKind {
@@ -49,6 +60,8 @@ impl FileKind {
             FileKind::Next => "next",
             FileKind::Program => "program",
             FileKind::Exercises => "exercises",
+            FileKind::Goals => "goals",
+            FileKind::Schedule => "schedule",
         }
     }
 }
@@ -163,7 +176,11 @@ pub fn classify(path: &Path) -> Option<FileKind> {
     if name.ends_with(".md") && path.components().any(|part| part.as_os_str() == "programs") {
         return Some(FileKind::Program);
     }
-    None
+    match name {
+        "goals.md" => Some(FileKind::Goals),
+        "schedule.md" => Some(FileKind::Schedule),
+        _ => None,
+    }
 }
 
 /// Validates a file or directory, finding `exercises.json` in the target
@@ -199,7 +216,11 @@ pub fn validate_path_with_catalog(
             .and_then(|path| path.file_name().map(|name| name == "programs"))
             .unwrap_or(false);
         for (rel, path) in found {
+            // goals.md and schedule.md count only at the vault root.
             let kind = classify(Path::new(&rel))
+                .filter(|kind| {
+                    !matches!(kind, FileKind::Goals | FileKind::Schedule) || !rel.contains('/')
+                })
                 .or_else(|| (in_programs && rel.ends_with(".md")).then_some(FileKind::Program));
             if let Some(kind) = kind {
                 files.push(validate_file_with_catalog(&path, rel, kind, &known));
@@ -295,26 +316,37 @@ fn validate_file_with_catalog(
         FileKind::Exercises => {
             report.errors.extend(catalog::validate_source(&source));
         }
+        FileKind::Goals => {
+            let goals = Goals::parse(&source);
+            report.errors.extend(goals.errors);
+            report.warnings.extend(goals.warnings);
+        }
+        FileKind::Schedule => {
+            let schedule = Schedule::parse(&source);
+            report.errors.extend(schedule.errors.iter().cloned());
+            report.warnings.extend(schedule.warnings.iter().cloned());
+            let names = schedule
+                .between(None, None, None)
+                .into_iter()
+                .flat_map(|entry| entry.exercises.iter().map(|e| e.name.as_str()));
+            warn_unknown_exercises(names, known, &mut report);
+            let root = path.parent().unwrap_or(Path::new("."));
+            let goal_ids = Goals::read(&root.join("goals.md"))
+                .map(|goals| goals.ids())
+                .unwrap_or_default();
+            report.warnings.extend(
+                schedule.reference_warnings(&goal_ids, &routine_names(&root.join("programs"))),
+            );
+        }
         FileKind::Next | FileKind::Program => {
             let plan = Plan::parse(&source);
             report.errors.extend(plan.errors);
             report.warnings.extend(plan.warnings);
-            let mut warned = HashSet::new();
-            for exercise in &plan.exercises {
-                let key = catalog::match_key(&exercise.name);
-                if !known.contains(&key)
-                    && catalog::standard_match(&exercise.name).is_none()
-                    && warned.insert(key)
-                {
-                    report.warnings.push(Issue::new(
-                        None,
-                        format!(
-                            "unknown exercise `{}`; register it with `syntax exercises add`",
-                            exercise.name
-                        ),
-                    ));
-                }
-            }
+            warn_unknown_exercises(
+                plan.exercises.iter().map(|e| e.name.as_str()),
+                known,
+                &mut report,
+            );
             // The workout parser still catches structural problems that a
             // plan shares with a workout file.
             let doc = MarkdownDocument::parse(&source);
@@ -332,6 +364,48 @@ fn validate_file_with_catalog(
         }
     }
     report
+}
+
+fn warn_unknown_exercises<'a>(
+    names: impl Iterator<Item = &'a str>,
+    known: &HashSet<String>,
+    report: &mut FileReport,
+) {
+    let mut warned = HashSet::new();
+    for name in names {
+        let key = catalog::match_key(name);
+        if !known.contains(&key) && catalog::standard_match(name).is_none() && warned.insert(key) {
+            report.warnings.push(Issue::new(
+                None,
+                format!("unknown exercise `{name}`; register it with `syntax exercises add`"),
+            ));
+        }
+    }
+}
+
+/// File stems and `#` titles of the `.md` files directly in `dir`.
+fn routine_names(dir: &Path) -> Vec<String> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut names = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        let file = entry.file_name().to_string_lossy().into_owned();
+        let Some(stem) = file.strip_suffix(".md") else {
+            continue;
+        };
+        if file.starts_with('.') || !path.is_file() {
+            continue;
+        }
+        names.push(stem.to_string());
+        if let Ok(source) = fs::read_to_string(&path)
+            && let Some(title) = Plan::parse(&source).title
+        {
+            names.push(title);
+        }
+    }
+    names
 }
 
 fn check_workout(path: &Path, source: &str, report: &mut FileReport) {
@@ -467,6 +541,12 @@ mod tests {
         assert_eq!(
             classify(Path::new("exercises.json")),
             Some(FileKind::Exercises)
+        );
+        assert_eq!(classify(Path::new("goals.md")), Some(FileKind::Goals));
+        assert_eq!(classify(Path::new("schedule.md")), Some(FileKind::Schedule));
+        assert_eq!(
+            classify(Path::new("programs/goals.md")),
+            Some(FileKind::Program)
         );
         assert_eq!(classify(Path::new("coach.md")), None);
         assert_eq!(classify(Path::new("README.md")), None);

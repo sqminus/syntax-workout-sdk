@@ -117,6 +117,14 @@ fn find_routine(vault: &Vault, query: &str) -> Result<Option<LoadedRoutine>, Com
     Ok(Some(routine))
 }
 
+/// Slugs and titles of every routine, for `routine:` reference checks.
+pub(super) fn routine_names(vault: &Vault) -> Result<Vec<String>, CommandError> {
+    Ok(load_routines(vault)?
+        .into_iter()
+        .flat_map(|r| [r.slug, r.title])
+        .collect())
+}
+
 /// Lists the routines under `programs/`.
 pub fn routine_list(vault: &Vault) -> CommandResult {
     let routines = load_routines(vault)?;

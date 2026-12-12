@@ -3,6 +3,17 @@
 Rust core with napi, Python and Swift bindings. Default branch: `master`.
 Toolchains are pinned in `rust-toolchain.toml` and `bindings/swift/toolchain.toml`.
 
+## Quick Entry (mise + just)
+
+`.mise.toml` pins `just` 1.59.0, Node 22, and Python 3.12. Rust 1.100.0 stays in `rust-toolchain.toml` (rustup). Swift 6.3.3 stays in `bindings/swift/toolchain.toml`. The napi CI job installs Node 20 for npm; the Rust job installs Node 22 because workspace tests run the TypeScript oracle.
+
+    mise install
+    just --list
+    just l0
+    just l1
+
+`just l0` is the fast inner loop. `just l1` and `just verify` run fmt, lint, doc, test, ci-lints, and catalog-test. The raw commands below stay the source of truth.
+
 ## Commands (`.github/workflows/ci.yml` is the source of truth)
 
     cargo fmt --all -- --check

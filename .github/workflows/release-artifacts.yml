@@ -1,0 +1,330 @@
+name: Release artifacts
+
+# workflow_dispatch can run on master. github.run_id keeps that run out of a
+# shared group. cancel-in-progress stays false.
+on:
+  push:
+    tags:
+      - "sdk-*"
+  workflow_dispatch:
+
+concurrency:
+  group: release-artifacts-${{ github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Check release tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          clean: true
+      - name: Check tag
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/assemble-release-artifacts.py check-tag \
+            --event "${GITHUB_EVENT_NAME}" \
+            --tag "${GITHUB_REF_NAME}" \
+            --commit-sha "${GITHUB_SHA}"
+
+  ios:
+    name: iOS XCFramework
+    needs: guard
+    runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'macos-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
+    timeout-minutes: 45
+    env:
+      ARTIFACT_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          clean: true
+      # runner.temp is not available in job env. Export RUSTFLAGS here so
+      # later cargo steps remap the workspace, the cargo target directory, and HOME.
+      - name: Use per-run build directories
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}/=. --remap-path-prefix=${{ runner.temp }}/cargo-target/=.
+        run: |
+          set -euo pipefail
+          if [[ -z "${GITHUB_WORKSPACE}" || -z "${RUNNER_TEMP}" || -z "${HOME}" ]]; then
+            echo "refusing to remap an empty path prefix" >&2
+            exit 1
+          fi
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
+          printf 'RUSTFLAGS=%s --remap-path-prefix=%s/=.\n' "$RUSTFLAGS" "$HOME" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+      - run: bash bindings/swift/scripts/build-xcframework.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SyntaxWorkoutFFI-xcframework
+          path: |
+            target/xcframework/SyntaxWorkoutFFI.xcframework.zip
+            target/xcframework/syntax_workout_uniffi.swift
+            target/xcframework/SHA256SUMS
+          retention-days: 90
+          if-no-files-found: error
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
+      - name: Clean per-run build directories
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${GITHUB_WORKSPACE}/target/xcframework"
+
+  android:
+    name: Android JNI
+    needs: guard
+    runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-24.04' || vars.LINUX_RUNNER_LABELS == '' && 'ubuntu-24.04' || (startsWith(vars.LINUX_RUNNER_LABELS, '[') && endsWith(vars.LINUX_RUNNER_LABELS, ']') && !contains(fromJSON(vars.LINUX_RUNNER_LABELS), '') && fromJSON(vars.LINUX_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.LINUX_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.LINUX_RUNNER_LABELS), '","')))) && fromJSON(vars.LINUX_RUNNER_LABELS)) || fromJSON(format('LINUX_RUNNER_LABELS must be a JSON array of non-empty strings. Got {0}', vars.LINUX_RUNNER_LABELS)) }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          clean: true
+      # runner.temp is not available in job env. Export RUSTFLAGS here so
+      # later cargo steps remap the workspace, cargo target, NDK, cargo-ndk, and HOME.
+      - name: Use per-run build directories
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}/=. --remap-path-prefix=${{ runner.temp }}/cargo-target/=. --remap-path-prefix=${{ runner.temp }}/android-ndk-r27c/=. --remap-path-prefix=${{ runner.temp }}/cargo-ndk/=.
+        run: |
+          set -euo pipefail
+          if [[ -z "${GITHUB_WORKSPACE}" || -z "${RUNNER_TEMP}" || -z "${HOME}" ]]; then
+            echo "refusing to remap an empty path prefix" >&2
+            exit 1
+          fi
+          echo "CARGO_TARGET_DIR=${RUNNER_TEMP}/cargo-target" >> "$GITHUB_ENV"
+          printf 'RUSTFLAGS=%s --remap-path-prefix=%s/=.\n' "$RUSTFLAGS" "$HOME" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: Cache Android NDK r27c
+        id: ndk-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/android-ndk-r27c
+          key: android-ndk-r27c-59c2f6dc96743b5daf5d1626684640b20a6bd2b1d85b13156b90333741bad5cc
+      - name: Install Android NDK r27c
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          zip="${RUNNER_TEMP}/android-ndk-r27c-linux.zip"
+          curl -fsSL -o "$zip" "https://dl.google.com/android/repository/android-ndk-r27c-linux.zip"
+          echo "59c2f6dc96743b5daf5d1626684640b20a6bd2b1d85b13156b90333741bad5cc  ${zip}" | sha256sum -c
+          unzip -q "$zip" -d "${RUNNER_TEMP}"
+          test -f "${RUNNER_TEMP}/android-ndk-r27c/source.properties"
+      - name: Export ANDROID_NDK_HOME
+        run: |
+          set -euo pipefail
+          if [[ ! -f "${RUNNER_TEMP}/android-ndk-r27c/source.properties" ]]; then
+            echo "ANDROID_NDK_HOME is missing source.properties" >&2
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=${RUNNER_TEMP}/android-ndk-r27c" >> "$GITHUB_ENV"
+      - name: Cache cargo-ndk 4.1.2
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/cargo-ndk
+          key: cargo-ndk-4.1.2
+      - name: Install cargo-ndk 4.1.2
+        run: |
+          set -euo pipefail
+          root="${RUNNER_TEMP}/cargo-ndk"
+          if [[ ! -x "${root}/bin/cargo-ndk" ]]; then
+            cargo install cargo-ndk --version 4.1.2 --locked --root "$root"
+          fi
+          echo "${root}/bin" >> "$GITHUB_PATH"
+      - name: Require shasum and file
+        run: |
+          set -euo pipefail
+          if ! command -v shasum >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y libdigest-sha-perl
+          fi
+          command -v shasum >/dev/null
+          command -v file >/dev/null
+      - run: bash bindings/kotlin/check.sh
+      - name: Upload Android libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: syntax-workout-android-dist
+          # These three paths share bindings/kotlin/dist, so the artifact root
+          # is that directory. artifact.sha256 stays out of the upload.
+          path: |
+            bindings/kotlin/dist/jniLibs/arm64-v8a/libsyntax_workout_uniffi.so
+            bindings/kotlin/dist/jniLibs/x86_64/libsyntax_workout_uniffi.so
+            bindings/kotlin/dist/kotlin/com/yuanjiasu/syntax/sdk/syntax_workout_uniffi.kt
+          retention-days: 90
+          if-no-files-found: error
+      - name: Summarize failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          script=".github/scripts/summarize-ci-failure.sh"
+          if [ ! -f "$script" ]; then
+            echo "Failed job: ${{ github.job }}. Checkout did not finish, so the failure summary script is missing."
+            mkdir -p "${{ runner.temp }}/ci-failure-logs"
+            echo "Failed job: ${{ github.job }}" > "${{ runner.temp }}/ci-failure-logs/summary.txt"
+            exit 0
+          fi
+          bash "$script"
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/ci-failure-logs/
+          if-no-files-found: ignore
+      - name: Clean per-run build directories
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf \
+            "${RUNNER_TEMP}/cargo-target" \
+            "${RUNNER_TEMP}/android-ndk-r27c-linux.zip"
+
+  assemble:
+    name: Assemble release files
+    needs: [ios, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ARTIFACT_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          clean: true
+      - name: Download iOS XCFramework
+        uses: actions/download-artifact@v4
+        with:
+          name: SyntaxWorkoutFFI-xcframework
+          path: ${{ runner.temp }}/ios-artifact
+      - name: Download Android dist
+        uses: actions/download-artifact@v4
+        with:
+          name: syntax-workout-android-dist
+          path: ${{ runner.temp }}/android-artifact
+      - name: Assemble release files
+        env:
+          RELEASE_SCAN_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/sdk-release"
+          args=(
+            assemble
+            --ios-dir "${RUNNER_TEMP}/ios-artifact"
+            --android-dist "${RUNNER_TEMP}/android-artifact"
+            --out-dir "${out}"
+            --commit-sha "${GITHUB_SHA}"
+          )
+          if [[ -n "${GITHUB_WORKSPACE:-}" ]]; then
+            args+=(--forbid-text "${GITHUB_WORKSPACE}")
+          fi
+          if [[ -n "${HOME:-}" ]]; then
+            args+=(--forbid-text "${HOME}")
+          fi
+          if [[ -n "${RUNNER_TEMP:-}" ]]; then
+            args+=(--forbid-text "${RUNNER_TEMP}")
+          fi
+          args+=(--forbid-text "/Users/" --forbid-text "/home/")
+          python3 .github/scripts/assemble-release-artifacts.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: syntax-workout-sdk-release
+          path: |
+            ${{ runner.temp }}/sdk-release/SHA256SUMS
+            ${{ runner.temp }}/sdk-release/SyntaxWorkoutFFI.xcframework.zip
+            ${{ runner.temp }}/sdk-release/syntax_workout_uniffi.swift
+            ${{ runner.temp }}/sdk-release/syntax-workout-android.zip
+          retention-days: 90
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: assemble
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/sdk-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          clean: true
+      - name: Download release files
+        uses: actions/download-artifact@v4
+        with:
+          name: syntax-workout-sdk-release
+          path: ${{ runner.temp }}/sdk-release
+      - name: Check tag
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/assemble-release-artifacts.py check-tag \
+            --event "${GITHUB_EVENT_NAME}" \
+            --tag "${GITHUB_REF_NAME}" \
+            --commit-sha "${GITHUB_SHA}"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="sdk-${GITHUB_SHA}"
+          dir="${RUNNER_TEMP}/sdk-release"
+          files=(
+            "${dir}/SHA256SUMS"
+            "${dir}/SyntaxWorkoutFFI.xcframework.zip"
+            "${dir}/syntax_workout_uniffi.swift"
+            "${dir}/syntax-workout-android.zip"
+          )
+          if gh release view "$tag" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
+          else
+            gh release create "$tag" "${files[@]}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "$tag" \
+              --notes "commit: ${GITHUB_SHA}" \
+              --target "${GITHUB_SHA}"
+          fi

@@ -42,7 +42,7 @@ UniFFI 生成的 module map 链接 Darwin。Linux 对照程序用同一份生成
 
 ## iOS XCFramework
 
-CI job `ios-xcframework` 在 `macos-latest` 上用 Rust 1.100.0 编 release 静态库，合成 `SyntaxWorkoutFFI.xcframework`，再把 zip、生成的 Swift 和 `SHA256SUMS` 作为 artifact `SyntaxWorkoutFFI-xcframework` 上传，保留 90 天。pull request 和 push `master` 都会跑。切片是 `ios-arm64`（`aarch64-apple-ios`）和 `ios-arm64-simulator`（`aarch64-apple-ios-sim`）。`rust-toolchain.toml` 的 `targets` 列出这两个三元组。
+CI job `ios-xcframework` 在 `macos-latest` 上用 Rust 1.100.0 编 release 静态库，合成 `SyntaxWorkoutFFI.xcframework`，再把 zip、生成的 Swift 和 `SHA256SUMS` 作为 artifact `SyntaxWorkoutFFI-xcframework` 上传，保留 90 天。pull request 和 push `master` 都会跑。切片是 `ios-arm64`（`aarch64-apple-ios`）和 `ios-arm64-simulator`（`aarch64-apple-ios-sim`）。`rust-toolchain.toml` 的 `targets` 列出这两个三元组。GitHub Release 的四个文件见 `bindings/RELEASE-ARTIFACTS.md`。
 
 本地复现需要 macOS、Xcode（iPhoneOS 与 iPhoneSimulator SDK）。在仓库根目录：
 

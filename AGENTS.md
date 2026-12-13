@@ -34,3 +34,4 @@ Toolchains are pinned in `rust-toolchain.toml` and `bindings/swift/toolchain.tom
 
 - `check.sh` must pass: regenerated Swift must match `bindings/swift/generated/`.
 - Do not edit `publish.yml`, secrets or branch protection. Do not publish.
+- Binary release assets come from `.github/workflows/release-artifacts.yml` and must not be added to `publish.yml`.

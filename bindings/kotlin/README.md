@@ -1,6 +1,6 @@
 # Android / Kotlin bindings
 
-The Android build uses the same UniFFI crate as Swift and targets Android API 29 for `arm64-v8a` and `x86_64`.
+The Android build uses the same UniFFI crate as Swift and targets Android API 29 for `arm64-v8a` and `x86_64`. The published Android zip is `syntax-workout-android.zip` on the GitHub Release described in `bindings/RELEASE-ARTIFACTS.md`.
 
 ## Build
 

@@ -43,6 +43,7 @@ bash bindings/swift/scripts/check-host.sh
 python3 .github/scripts/check-ci-lints.py --self-test   # needs PyYAML, see .github/requirements-ci-lint.txt
 python3 .github/scripts/check-ci-lints.py
 python3 .github/scripts/check-artifact-manifest.py --self-test
+python3 .github/scripts/assemble-release-artifacts.py --self-test
 python3 -m unittest catalog/test_sync_catalog.py
 ```
 

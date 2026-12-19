@@ -39,6 +39,7 @@ jobs:
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
+          retention-days: 7
           if-no-files-found: ignore
   npm-build:
     name: Build native (${{ matrix.settings.target }})
@@ -73,6 +74,7 @@ jobs:
         with:
           name: bindings-${{ matrix.settings.target }}
           path: bindings/napi/*.node
+          retention-days: 7
           if-no-files-found: error
 
       - name: Summarize failure
@@ -95,6 +97,7 @@ jobs:
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
+          retention-days: 7
           if-no-files-found: ignore
   npm-publish:
     name: Publish to npm
@@ -141,6 +144,7 @@ jobs:
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
+          retention-days: 7
           if-no-files-found: ignore
   pypi:
     name: Publish to PyPI
@@ -177,4 +181,5 @@ jobs:
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
+          retention-days: 7
           if-no-files-found: ignore

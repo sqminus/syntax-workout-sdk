@@ -96,6 +96,7 @@ jobs:
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
+          retention-days: 7
           if-no-files-found: ignore
       - name: Clean per-run workspace
         if: always()

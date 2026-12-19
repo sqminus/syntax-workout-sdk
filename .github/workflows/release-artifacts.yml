@@ -74,7 +74,7 @@ jobs:
             target/xcframework/SyntaxWorkoutFFI.xcframework.zip
             target/xcframework/syntax_workout_uniffi.swift
             target/xcframework/SHA256SUMS
-          retention-days: 90
+          retention-days: 7
           if-no-files-found: error
       - name: Summarize failure
         if: failure()
@@ -96,6 +96,7 @@ jobs:
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
+          retention-days: 7
           if-no-files-found: ignore
       - name: Clean per-run build directories
         if: always()
@@ -190,7 +191,7 @@ jobs:
             bindings/kotlin/dist/jniLibs/arm64-v8a/libsyntax_workout_uniffi.so
             bindings/kotlin/dist/jniLibs/x86_64/libsyntax_workout_uniffi.so
             bindings/kotlin/dist/kotlin/com/yuanjiasu/syntax/sdk/syntax_workout_uniffi.kt
-          retention-days: 90
+          retention-days: 7
           if-no-files-found: error
       - name: Summarize failure
         if: failure()
@@ -212,6 +213,7 @@ jobs:
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
+          retention-days: 7
           if-no-files-found: ignore
       - name: Clean per-run build directories
         if: always()
@@ -277,7 +279,7 @@ jobs:
             ${{ runner.temp }}/sdk-release/SyntaxWorkoutFFI.xcframework.zip
             ${{ runner.temp }}/sdk-release/syntax_workout_uniffi.swift
             ${{ runner.temp }}/sdk-release/syntax-workout-android.zip
-          retention-days: 90
+          retention-days: 14
           if-no-files-found: error
 
   publish:

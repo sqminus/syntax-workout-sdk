@@ -60,6 +60,12 @@ pub struct ScheduleEntryRecord {
     pub exercises: Vec<PlanExercise>,
     /// Unknown `key: value` lines, written back unchanged.
     pub extra: Vec<MetadataRecord>,
+    #[uniffi(default = None)]
+    pub id: Option<String>,
+    #[uniffi(default = None)]
+    pub start: Option<String>,
+    #[uniffi(default = None)]
+    pub duration: Option<u32>,
 }
 
 /// Entries are sorted by date.
@@ -125,16 +131,40 @@ pub fn read_schedule(markdown: String) -> ScheduleView {
     }
 }
 
-/// Render `schedule.md` sorted by date. Rejects invalid fields and two
-/// entries on one date.
+/// Move one session by ID. Only replace the file after this succeeds.
+#[uniffi::export]
+pub fn reschedule_entry(
+    markdown: String,
+    id: String,
+    date: String,
+) -> Result<String, BoundaryError> {
+    catch_boundary(move || {
+        let mut schedule = Schedule::parse(&markdown);
+        schedule
+            .reschedule(&id, &date)
+            .map_err(|message| invalid("invalid_schedule", message))?;
+        Ok(schedule.render())
+    })
+}
+
+/// Render `schedule.md` sorted by date. Reject invalid fields, duplicate IDs or dates.
 #[uniffi::export]
 pub fn write_schedule(entries: Vec<ScheduleEntryRecord>) -> Result<String, BoundaryError> {
     catch_boundary(move || {
         let entries: Vec<ScheduleEntry> = entries.into_iter().map(entry_from_record).collect();
+        let mut ids = std::collections::HashSet::new();
         let mut dates = Vec::new();
         for entry in &entries {
             if let Some(problem) = schedule::check_entry(entry).into_iter().next() {
                 return Err(invalid("invalid_schedule", problem));
+            }
+            if let Some(id) = &entry.id
+                && !ids.insert(id)
+            {
+                return Err(invalid(
+                    "invalid_schedule",
+                    format!("duplicate schedule id `{id}`"),
+                ));
             }
             if dates.contains(&entry.date) {
                 return Err(invalid(
@@ -263,6 +293,9 @@ fn goal_from_record(record: GoalRecord) -> Goal {
 
 fn entry_record(entry: &ScheduleEntry) -> ScheduleEntryRecord {
     ScheduleEntryRecord {
+        id: entry.id.clone(),
+        start: entry.start.clone(),
+        duration: entry.duration,
         date: entry.date.clone(),
         title: entry.title.clone(),
         routine: entry.routine.clone(),
@@ -287,6 +320,9 @@ fn entry_record(entry: &ScheduleEntry) -> ScheduleEntryRecord {
 
 fn entry_from_record(record: ScheduleEntryRecord) -> ScheduleEntry {
     ScheduleEntry {
+        id: record.id,
+        start: record.start,
+        duration: record.duration,
         date: record.date,
         title: record.title,
         routine: record.routine.filter(|v| !v.trim().is_empty()),
@@ -338,6 +374,29 @@ mod tests {
         ));
         goal.target_date = Some("2027-02-30".into());
         assert!(write_goals(vec![goal]).is_err());
+    }
+
+    #[test]
+    fn calendar_fixture_preserves_identity_and_rejects_invalid_records() {
+        let source = include_str!("../../../examples/schedule.md");
+        let moved =
+            reschedule_entry(source.into(), "Leg_42-a".into(), "2026-12-11".into()).unwrap();
+        assert_eq!(moved, source.replace("2026-12-10", "2026-12-11"));
+        assert!(reschedule_entry(source.into(), "Leg_42-a".into(), "2026-12-12".into()).is_err());
+        let mut entries = read_schedule(source.into()).entries;
+        assert_eq!(write_schedule(entries.clone()).unwrap(), source);
+        assert_eq!(entries[0].id.as_deref(), Some("Leg_42-a"));
+        assert_eq!(entries[0].start.as_deref(), Some("07:05"));
+        assert_eq!(entries[0].duration, Some(65));
+        assert_eq!(entries[1].id, None);
+        entries[1].id = entries[0].id.clone();
+        assert!(write_schedule(entries.clone()).is_err());
+        entries[1].id = None;
+        entries[0].duration = Some(0);
+        assert!(write_schedule(entries.clone()).is_err());
+        entries[0].duration = None;
+        entries[0].start = Some("7:05".into());
+        assert!(write_schedule(entries).is_err());
     }
 
     #[test]

@@ -1375,13 +1375,16 @@ public struct ScheduleEntryRecord: Equatable, Hashable {
      * Unknown `key: value` lines, written back unchanged.
      */
     public var extra: [MetadataRecord]
+    public var id: String?
+    public var start: String?
+    public var duration: UInt32?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(date: String, title: String, routine: String?, goal: String?, status: ScheduleStatusView, note: String?, exercises: [PlanExercise], 
         /**
          * Unknown `key: value` lines, written back unchanged.
-         */extra: [MetadataRecord]) {
+         */extra: [MetadataRecord], id: String? = nil, start: String? = nil, duration: UInt32? = nil) {
         self.date = date
         self.title = title
         self.routine = routine
@@ -1390,6 +1393,9 @@ public struct ScheduleEntryRecord: Equatable, Hashable {
         self.note = note
         self.exercises = exercises
         self.extra = extra
+        self.id = id
+        self.start = start
+        self.duration = duration
     }
 
     
@@ -1415,7 +1421,10 @@ public struct FfiConverterTypeScheduleEntryRecord: FfiConverterRustBuffer {
                 status: FfiConverterTypeScheduleStatusView.read(from: &buf), 
                 note: FfiConverterOptionString.read(from: &buf), 
                 exercises: FfiConverterSequenceTypePlanExercise.read(from: &buf), 
-                extra: FfiConverterSequenceTypeMetadataRecord.read(from: &buf)
+                extra: FfiConverterSequenceTypeMetadataRecord.read(from: &buf), 
+                id: FfiConverterOptionString.read(from: &buf), 
+                start: FfiConverterOptionString.read(from: &buf), 
+                duration: FfiConverterOptionUInt32.read(from: &buf)
         )
     }
 
@@ -1428,6 +1437,9 @@ public struct FfiConverterTypeScheduleEntryRecord: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.note, into: &buf)
         FfiConverterSequenceTypePlanExercise.write(value.exercises, into: &buf)
         FfiConverterSequenceTypeMetadataRecord.write(value.extra, into: &buf)
+        FfiConverterOptionString.write(value.id, into: &buf)
+        FfiConverterOptionString.write(value.start, into: &buf)
+        FfiConverterOptionUInt32.write(value.duration, into: &buf)
     }
 }
 
@@ -3035,6 +3047,19 @@ public func readSchedule(markdown: String) -> ScheduleView  {
 })
 }
 /**
+ * Move one session by ID. Only replace the file after this succeeds.
+ */
+public func rescheduleEntry(markdown: String, id: String, date: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeBoundaryError_lift) {
+        uniffiCallStatus in
+    uniffi_syntax_workout_uniffi_fn_func_reschedule_entry(
+        FfiConverterString.lower(markdown),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(date),uniffiCallStatus
+    )
+})
+}
+/**
  * Render `goals.md` in file order. Rejects invalid fields and duplicate ids.
  */
 public func writeGoals(goals: [GoalRecord])throws  -> String  {
@@ -3046,8 +3071,7 @@ public func writeGoals(goals: [GoalRecord])throws  -> String  {
 })
 }
 /**
- * Render `schedule.md` sorted by date. Rejects invalid fields and two
- * entries on one date.
+ * Render `schedule.md` sorted by date. Reject invalid fields, duplicate IDs or dates.
  */
 public func writeSchedule(entries: [ScheduleEntryRecord])throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeBoundaryError_lift) {
@@ -3106,10 +3130,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_syntax_workout_uniffi_checksum_func_read_schedule() != 23570) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_syntax_workout_uniffi_checksum_func_reschedule_entry() != 3079) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_syntax_workout_uniffi_checksum_func_write_goals() != 9256) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_syntax_workout_uniffi_checksum_func_write_schedule() != 30339) {
+    if (uniffi_syntax_workout_uniffi_checksum_func_write_schedule() != 35890) {
         return InitializationResult.apiChecksumMismatch
     }
 

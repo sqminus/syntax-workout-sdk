@@ -30,7 +30,7 @@ mod report;
 pub use planning::{
     GoalRecord, GoalStatusView, GoalsView, IssueRecord, ScheduleEntryRecord, ScheduleStatusView,
     ScheduleView, goal_slug, next_planned_entry, query_schedule, read_goals, read_schedule,
-    write_goals, write_schedule,
+    reschedule_entry, write_goals, write_schedule,
 };
 pub use report::comparison_report;
 

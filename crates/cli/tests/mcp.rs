@@ -184,6 +184,7 @@ fn tools_and_resources_are_listed() {
             "syntax_schedule_list",
             "syntax_schedule_show",
             "syntax_schedule_set",
+            "syntax_schedule_move",
             "syntax_schedule_remove",
             "syntax_coach_show",
         ]
@@ -800,7 +801,7 @@ fn goal_and_schedule_tools_round_trip_and_match_cli_json() {
         schedule["result"]["contents"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("## 2026-12-02 Push\nroutine: push\ngoal: bench-100kg\nstatus: completed\n")
+            .contains("routine: push\ngoal: bench-100kg\nstatus: completed\n")
     );
 
     let bad = tool_error(&client.call(
@@ -823,4 +824,76 @@ fn goal_and_schedule_tools_round_trip_and_match_cli_json() {
     assert_eq!(again["removed"], false);
     assert_eq!(vault.read("goals.md"), "# Goals\n");
     assert_eq!(vault.read("schedule.md"), "# Schedule\n");
+}
+
+#[test]
+fn timed_schedule_survives_edits_moves_and_rejected_writes() {
+    let vault = TempVault::sample();
+    vault.write(
+        "schedule.md",
+        "# Schedule\n\n## 2026-12-01 Legacy\nstatus: planned\nvenue: gym\n",
+    );
+    let mut client = Client::start(&vault.root);
+    client.initialize();
+    let set = "syntax_schedule_set";
+    let mov = "syntax_schedule_move";
+    let legacy = structured(&client.call(set, json!({"date":"2026-12-01","status":"completed"})));
+    assert_eq!(legacy["id"], Value::Null);
+    assert!(vault.read("schedule.md").contains("venue: gym"));
+    let created = structured(&client.call(set,json!({"date":"2026-12-02","title":"Run","start":"07:05","duration":65,"routine":"push","note":"easy","exercises":["Dips"]})));
+    let id = created["id"].as_str().unwrap();
+    assert!(!id.is_empty());
+    assert!(
+        vault
+            .read("schedule.md")
+            .contains(&format!("id: {id}\nstart: 07:05\nduration: 65\n"))
+    );
+    let edited = structured(&client.call(
+        set,
+        json!({"date":"2026-12-02","title":"Intervals","start":"23:59"}),
+    ));
+    assert_eq!(edited["id"], id);
+    let moved = structured(&client.call(mov, json!({"id":id,"date":"2026-12-04"})));
+    assert_eq!(moved["date"], "2026-12-04");
+    tool_error(&client.call("syntax_schedule_show", json!({"date":"2026-12-02"})));
+    let done = structured(&client.call(
+        set,
+        json!({"id":id,"date":"2026-12-04","status":"completed"}),
+    ));
+    assert_eq!(done["status"], "completed");
+    for field in [
+        "id",
+        "start",
+        "duration",
+        "routine",
+        "exercises",
+        "note",
+        "title",
+    ] {
+        assert_eq!(done[field], edited[field]);
+    }
+    let before = vault.read("schedule.md");
+    for (tool, args) in [
+        (mov, json!({"id":id,"date":"2026-12-01"})),
+        (mov, json!({"id":"missing","date":"2026-12-05"})),
+        (mov, json!({"id":id,"date":"2026-02-30"})),
+        (
+            set,
+            json!({"date":"2026-12-05","title":"Duplicate","id":id}),
+        ),
+        (set, json!({"date":"2026-12-04","id":"changed"})),
+        (set, json!({"date":"2026-12-01","id":"../unsafe"})),
+        (set, json!({"date":"2026-12-04","start":"24:00"})),
+        (set, json!({"date":"2026-12-04","duration":0})),
+        (set, json!({"date":"2026-12-04","duration":1.5})),
+        (set, json!({"date":"2026-12-04","duration":1441})),
+    ] {
+        tool_error(&client.call(tool, args));
+        assert_eq!(vault.read("schedule.md"), before);
+    }
+    let duplicate = format!("{before}\n## 2026-12-08 Duplicate\nid: {id}\n");
+    vault.write("schedule.md", &duplicate);
+    tool_error(&client.call(mov, json!({"id":id,"date":"2026-12-07"})));
+    assert_eq!(vault.read("schedule.md"), duplicate);
+    assert_eq!(client.finish(), (vec![], 0));
 }

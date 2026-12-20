@@ -299,6 +299,11 @@ RustBuffer uniffi_syntax_workout_uniffi_fn_func_read_goals(RustBuffer markdown, 
 RustBuffer uniffi_syntax_workout_uniffi_fn_func_read_schedule(RustBuffer markdown, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_RESCHEDULE_ENTRY
+#define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_RESCHEDULE_ENTRY
+RustBuffer uniffi_syntax_workout_uniffi_fn_func_reschedule_entry(RustBuffer markdown, RustBuffer id, RustBuffer date, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_WRITE_GOALS
 #define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_FN_FUNC_WRITE_GOALS
 RustBuffer uniffi_syntax_workout_uniffi_fn_func_write_goals(RustBuffer goals, RustCallStatus *_Nonnull out_status
@@ -632,6 +637,12 @@ uint16_t uniffi_syntax_workout_uniffi_checksum_func_read_goals(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_READ_SCHEDULE
 #define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_READ_SCHEDULE
 uint16_t uniffi_syntax_workout_uniffi_checksum_func_read_schedule(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_RESCHEDULE_ENTRY
+#define UNIFFI_FFIDEF_UNIFFI_SYNTAX_WORKOUT_UNIFFI_CHECKSUM_FUNC_RESCHEDULE_ENTRY
+uint16_t uniffi_syntax_workout_uniffi_checksum_func_reschedule_entry(void
     
 );
 #endif

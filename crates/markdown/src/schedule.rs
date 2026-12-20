@@ -4,6 +4,9 @@
 //! # Schedule
 //!
 //! ## <YYYY-MM-DD> <Title>
+//! id: <optional stable token>
+//! start: <optional local HH:MM>
+//! duration: <optional minutes, 1..=1440>
 //! routine: <optional programs/*.md slug or title>
 //! goal: <optional goals.md id>
 //! status: planned | completed | skipped
@@ -79,6 +82,12 @@ impl ScheduleStatus {
 pub struct ScheduleEntry {
     /// `YYYY-MM-DD` from the heading.
     pub date: String,
+    /// Stable, case-sensitive session token.
+    pub id: Option<String>,
+    /// Local wall time, HH:MM.
+    pub start: Option<String>,
+    /// Elapsed minutes, 1 through 1440.
+    pub duration: Option<u32>,
     /// Heading text after the date.
     pub title: String,
     /// `routine:`, a `programs/*.md` slug or title.
@@ -106,7 +115,9 @@ pub struct Schedule {
     pub warnings: Vec<Issue>,
 }
 
-const ENTRY_KEYS: &[&str] = &["routine", "goal", "status", "note"];
+const ENTRY_KEYS: &[&str] = &[
+    "id", "start", "duration", "routine", "goal", "status", "note",
+];
 
 /// Splits a `## ` heading body into `(date, title)`.
 fn split_heading(heading: &str) -> Result<(String, String), String> {
@@ -184,6 +195,13 @@ impl Schedule {
         if let Some(Some(builder)) = current.take() {
             doc.entries.push(builder.entry);
         }
+        let mut ids = std::collections::HashSet::new();
+        for id in doc.entries.iter().filter_map(|e| e.id.as_ref()) {
+            if !ids.insert(id) {
+                doc.errors
+                    .push(Issue::new(None, format!("duplicate schedule id `{id}`")));
+            }
+        }
         let mut dates: Vec<&str> = doc.entries.iter().map(|e| e.date.as_str()).collect();
         dates.sort_unstable();
         let mut duplicates: Vec<String> = dates
@@ -218,6 +236,30 @@ impl Schedule {
     /// Renders the canonical form, sorted by date.
     pub fn render(&self) -> String {
         render_schedule(&self.entries)
+    }
+
+    /// Move an identified entry without changing any other fields.
+    /// Returns an error without mutation for invalid schedules, unknown IDs or occupied days.
+    pub fn reschedule(&mut self, id: &str, date: &str) -> Result<&ScheduleEntry, String> {
+        if !self.errors.is_empty() || parse_date(date).is_none() {
+            return Err("invalid schedule or destination date".into());
+        }
+        let mut matches = self
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.id.as_deref() == Some(id));
+        let (index, entry) = matches
+            .next()
+            .ok_or_else(|| format!("unknown schedule id `{id}`"))?;
+        if matches.next().is_some() || !valid_id(id) {
+            return Err("invalid or duplicate schedule id".into());
+        }
+        if entry.date != date && self.position(date).is_some() {
+            return Err(format!("already an entry for {date}"));
+        }
+        self.entries[index].date = date.to_owned();
+        Ok(&self.entries[index])
     }
 
     /// The entry on `date`, if any.
@@ -308,11 +350,47 @@ pub fn goal_matches(id: &str, value: &str) -> bool {
     id == value.trim() || goal_slug(value) == id
 }
 
+fn valid_id(id: &str) -> bool {
+    (1..=64).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+}
+
+fn valid_start(start: &str) -> bool {
+    matches!(
+        start.as_bytes(),
+        [b'0'..=b'1', b'0'..=b'9', b':', b'0'..=b'5', b'0'..=b'9']
+            | [b'2', b'0'..=b'3', b':', b'0'..=b'5', b'0'..=b'9']
+    )
+}
+
+const ID_ERROR: &str = "id must be 1-64 ASCII letters, digits, underscores or hyphens";
+const START_ERROR: &str = "start must be local HH:MM (00:00 through 23:59)";
+const DURATION_ERROR: &str = "duration must be 1-1440 whole minutes";
+
 /// Validates one entry for writing; returns every problem found.
 pub fn check_entry(entry: &ScheduleEntry) -> Vec<String> {
     let mut problems = Vec::new();
     if parse_date(&entry.date).is_none() {
         problems.push(format!("date must be YYYY-MM-DD, got `{}`", entry.date));
+    }
+    if entry.id.as_deref().is_some_and(|v| !valid_id(v)) {
+        problems.push(ID_ERROR.into());
+    }
+    if entry.start.as_deref().is_some_and(|v| !valid_start(v)) {
+        problems.push(START_ERROR.into());
+    }
+    if entry.duration.is_some_and(|v| !(1..=1440).contains(&v)) {
+        problems.push(DURATION_ERROR.into());
+    }
+    for (key, value) in &entry.extra {
+        if key.contains(['\r', '\n', ':'])
+            || value.contains(['\r', '\n'])
+            || split_meta(&format!("{key}:")).is_none_or(|(k, _)| ENTRY_KEYS.contains(&k.as_str()))
+        {
+            problems.push(format!("invalid or reserved metadata key: {key}"));
+        }
     }
     if entry.title.trim().is_empty() {
         problems.push("title must not be empty".to_string());
@@ -351,6 +429,15 @@ pub fn render_schedule(entries: &[ScheduleEntry]) -> String {
     let mut out = String::from("# Schedule\n");
     for entry in sorted {
         let _ = write!(out, "\n## {} {}\n", entry.date, entry.title);
+        if let Some(id) = &entry.id {
+            let _ = writeln!(out, "id: {id}");
+        }
+        if let Some(start) = &entry.start {
+            let _ = writeln!(out, "start: {start}");
+        }
+        if let Some(duration) = entry.duration {
+            let _ = writeln!(out, "duration: {duration}");
+        }
         if let Some(routine) = &entry.routine {
             let _ = writeln!(out, "routine: {routine}");
         }
@@ -426,6 +513,12 @@ impl EntryBuilder {
         }
         if let Some((key, value)) = split_meta(line) {
             if let Some(known) = ENTRY_KEYS.iter().find(|k| **k == key) {
+                if self.seen.contains(known) && matches!(key.as_str(), "id" | "start" | "duration")
+                {
+                    doc.errors
+                        .push(Issue::new(Some(line_no), format!("repeated `{key}:`")));
+                    return;
+                }
                 if self.seen.contains(known) {
                     doc.warnings.push(Issue::new(
                         Some(line_no),
@@ -453,6 +546,16 @@ impl EntryBuilder {
 
     fn meta(&mut self, key: &str, value: String, line_no: usize, doc: &mut Schedule) {
         match key {
+            "id" if valid_id(&value) => self.entry.id = Some(value),
+            "id" => doc.errors.push(Issue::new(Some(line_no), ID_ERROR)),
+            "start" if valid_start(&value) => self.entry.start = Some(value),
+            "start" => doc.errors.push(Issue::new(Some(line_no), START_ERROR)),
+            "duration" => match value.parse::<u32>() {
+                Ok(minutes @ 1..=1440) if value.bytes().all(|b| b.is_ascii_digit()) => {
+                    self.entry.duration = Some(minutes)
+                }
+                _ => doc.errors.push(Issue::new(Some(line_no), DURATION_ERROR)),
+            },
             "routine" => self.entry.routine = non_empty(&value).map(|v| collapse_ws(&v)),
             "goal" => self.entry.goal = non_empty(&value),
             "note" => self.entry.note = non_empty(&value),
@@ -472,6 +575,35 @@ impl EntryBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn calendar_fields_are_strict_and_moves_preserve_metadata() {
+        for field in [
+            "id:",
+            "id: a b",
+            "id: a\nID: b",
+            "start: 7:30",
+            "start: 22:60",
+            "start: 24:00",
+            "duration: -1",
+            "duration: 0",
+            "duration: 1441",
+            "duration: 20min",
+        ] {
+            assert!(
+                !Schedule::parse(&format!("## 2026-12-10 Run\n{field}"))
+                    .errors
+                    .is_empty(),
+                "{field}"
+            );
+        }
+        let source = include_str!("../../../examples/schedule.md");
+        let mut doc = Schedule::parse(source);
+        assert!(doc.reschedule("Leg_42-a", "2026-12-12").is_err());
+        assert_eq!(doc.render(), source);
+        doc.reschedule("Leg_42-a", "2026-12-11").unwrap();
+        assert_eq!(doc.render(), source.replace("2026-12-10", "2026-12-11"));
+    }
 
     const SAMPLE: &str = "# Schedule
 

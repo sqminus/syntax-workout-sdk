@@ -27,7 +27,7 @@ check_kotlin() {
 
 check_kotlin '^package com\.yuanjiasu\.syntax\.sdk$'
 for function in applyCommand editHeading nextPlannedEntry parseDocument probePanicIsInternal \
-  querySchedule writeGoals writeRoutine writeSchedule; do
+  querySchedule rescheduleEntry writeGoals writeRoutine writeSchedule; do
   check_kotlin '^[[:space:]]*@Throws\(BoundaryException::class\)[[:space:]]+fun `'"$function"'`\('
 done
 for function in goalSlug readGoals readPlan readSchedule; do
@@ -37,6 +37,12 @@ for type in ApplyResult CardioLoadView DiagnosticRecord DocumentView ExerciseRec
   GoalRecord GoalsView HeadingView IssueRecord MetadataRecord PlanExercise PlanView \
   RoutineWrite ScheduleEntryRecord ScheduleView SetRecord SetSpec; do
   check_kotlin "^data class $type[[:space:]]*\("
+done
+for field in '`id`: kotlin.String?' '`start`: kotlin.String?' '`duration`: kotlin.UInt?'; do
+  if ! sed -n '/^data class ScheduleEntryRecord (/,/^)/p' "$kotlin" | grep -Fq "var $field = null"; then
+    echo "Missing nullable schedule field: $field" >&2
+    exit 1
+  fi
 done
 for type in EditabilityView GoalStatusView MassUnitSpec ScheduleStatusView SetLabelView \
   SetUnitView; do

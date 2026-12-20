@@ -25,6 +25,9 @@ pub const SCHEDULE_FILE: &str = "schedule.md";
 pub fn entry_json(entry: &ScheduleEntry) -> Value {
     json!({
         "date": entry.date,
+        "id": entry.id,
+        "start": entry.start,
+        "duration": entry.duration,
         "title": entry.title,
         "routine": entry.routine,
         "goal": entry.goal,
@@ -70,6 +73,15 @@ fn entry_line(entry: &ScheduleEntry) -> String {
         entry.title
     );
     let mut parts = Vec::new();
+    if let Some(start) = &entry.start {
+        parts.push(start.clone());
+    }
+    if let Some(minutes) = entry.duration {
+        parts.push(format!("{minutes} min"));
+    }
+    if let Some(id) = &entry.id {
+        parts.push(format!("id {id}"));
+    }
     if let Some(routine) = &entry.routine {
         parts.push(format!("routine {routine}"));
     }
@@ -147,7 +159,12 @@ pub fn schedule_show(vault: &Vault, date: &str) -> CommandResult {
     json["path"] = json!(SCHEDULE_FILE);
     let mut text = format!("{} {}\n", entry.date, entry.title);
     let _ = writeln!(text, "status: {}", entry.status.as_str());
+    if let Some(minutes) = entry.duration {
+        let _ = writeln!(text, "duration: {minutes}");
+    }
     for (key, value) in [
+        ("id", &entry.id),
+        ("start", &entry.start),
         ("routine", &entry.routine),
         ("goal", &entry.goal),
         ("note", &entry.note),
@@ -175,8 +192,16 @@ pub fn schedule_show(vault: &Vault, date: &str) -> CommandResult {
 pub struct ScheduleSet {
     /// `YYYY-MM-DD` (required); one entry per date.
     pub date: String,
-    /// Session title (required).
-    pub title: String,
+    /// Session title (required on creation).
+    pub title: Option<String>,
+    /// Immutable once assigned.
+    pub id: Option<String>,
+    /// Assign a token to newly created MCP entries.
+    pub generate_id: bool,
+    /// Local HH:MM.
+    pub start: Option<String>,
+    /// Whole minutes.
+    pub duration: Option<u32>,
     /// Routine slug or title.
     pub routine: Option<String>,
     /// Goal id.
@@ -203,10 +228,6 @@ fn optional_line(
 /// Creates or updates the entry on one date in `schedule.md`.
 pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
     let date = date_arg("date", &request.date)?;
-    let title = single_line("title", &request.title)?;
-    if title.is_empty() {
-        return Err(CommandError::input("title must not be empty"));
-    }
     let status = request
         .status
         .as_deref()
@@ -215,11 +236,39 @@ pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
 
     let mut schedule = load_schedule(vault)?;
     ensure_writable(SCHEDULE_FILE, &schedule.errors)?;
+    schedule
+        .check_edit_warnings()
+        .map_err(CommandError::input)?;
     let index = schedule.position(&date);
     let created = index.is_none();
     let existing = index
         .map(|i| schedule.entries[i].clone())
         .unwrap_or_default();
+
+    let title = single_line("title", request.title.as_deref().unwrap_or(&existing.title))?;
+    let mut id = existing.id;
+    if let Some(token) = request.id {
+        if id.as_ref().is_some_and(|old| old != &token) {
+            return Err(CommandError::input("cannot replace a schedule id"));
+        }
+        if schedule
+            .entries
+            .iter()
+            .any(|e| e.date != date && e.id.as_ref() == Some(&token))
+        {
+            return Err(CommandError::input(
+                "duplicate schedule id; use syntax_schedule_move",
+            ));
+        }
+        id = Some(token);
+    } else if created && request.generate_id {
+        id = std::iter::repeat_with(|| syntax_workout_core::NodeId::new().0).find(|token| {
+            !schedule
+                .entries
+                .iter()
+                .any(|e| e.id.as_ref() == Some(token))
+        });
+    }
 
     let (exercises, normalized, new_names, mut warnings) = if request.exercises.is_empty() {
         (
@@ -239,6 +288,9 @@ pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
     };
     let entry = ScheduleEntry {
         date: date.clone(),
+        id,
+        start: request.start.or(existing.start),
+        duration: request.duration.or(existing.duration),
         title,
         routine: optional_line("routine", request.routine.as_deref(), &existing.routine)?,
         goal: optional_line("goal", request.goal.as_deref(), &existing.goal)?,
@@ -296,6 +348,26 @@ pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
     Ok(Output::ok(json, text))
 }
 
+/// Moves one existing session in a single atomic write.
+pub fn schedule_move(vault: &Vault, id: &str, date: &str) -> CommandResult {
+    let date = date_arg("date", date)?;
+    let mut schedule = load_schedule(vault)?;
+    ensure_writable(SCHEDULE_FILE, &schedule.errors)?;
+    let mut json = entry_json(
+        schedule
+            .reschedule(id, &date)
+            .map_err(CommandError::input)?,
+    );
+    let path = vault.path(SCHEDULE_FILE);
+    let markdown = schedule.render();
+    write_atomic(&path, markdown.as_bytes())
+        .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
+    json["path"] = json!(SCHEDULE_FILE);
+    json["written"] = json!(true);
+    json["markdown"] = json!(markdown);
+    Ok(Output::ok(json, format!("Scheduled {id} on {date}\n")))
+}
+
 /// Removes the entry on one date.
 pub fn schedule_rm(vault: &Vault, date: &str) -> CommandResult {
     let date = date_arg("date", date)?;
@@ -307,6 +379,9 @@ pub fn schedule_rm(vault: &Vault, date: &str) -> CommandResult {
         ));
     };
     ensure_writable(SCHEDULE_FILE, &schedule.errors)?;
+    schedule
+        .check_edit_warnings()
+        .map_err(CommandError::input)?;
     let removed = schedule.entries.remove(index);
     let path = vault.path(SCHEDULE_FILE);
     write_atomic(&path, schedule.render().as_bytes())

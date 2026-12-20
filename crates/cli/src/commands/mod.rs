@@ -119,7 +119,8 @@ pub use next::{NextSet, next_clear, next_set, next_show};
 pub use queries::{history, pr, summary};
 pub use routines::{RoutineSet, routine_list, routine_rm, routine_set, routine_show};
 pub use schedule::{
-    SCHEDULE_FILE, ScheduleSet, entry_json, schedule_list, schedule_rm, schedule_set, schedule_show,
+    SCHEDULE_FILE, ScheduleSet, entry_json, schedule_list, schedule_move, schedule_rm,
+    schedule_set, schedule_show,
 };
 
 fn single_line(field: &str, value: &str) -> Result<String, CommandError> {

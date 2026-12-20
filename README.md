@@ -48,6 +48,72 @@ pip install syntax-workout-sdk
 
 `crates/markdown`, `crates/import`, and `crates/cli` do not depend on `crates/core`; the Markdown grammar and the JSON tree are separate formats.
 
+## Calendar sessions
+
+[examples/schedule.md](examples/schedule.md) is a shared Swift and Kotlin
+fixture. Each `## YYYY-MM-DD Title` heading owns one local calendar date.
+Dates must be real and unique. Entries sort by date when written. Status
+defaults to `planned` and can also be `completed` or `skipped`.
+
+| Optional key | Contract | Swift / Kotlin |
+|---|---|---|
+| `id` | Opaque, case-sensitive, unique within the file. Exactly 1–64 ASCII letters, digits, underscores or hyphens. Keep it when editing or moving. | `String?` / `String?` |
+| `start` | Local 24-hour wall time `00:00`–`23:59`, two digits per component, without offset or time zone. | `String?` / `String?` |
+| `duration` | 1–1440 whole elapsed minutes, decimal digits in Markdown and an integer in JSON. | `UInt32?` / `UInt?` |
+
+Each key can be omitted independently. Missing fields read as null and are
+omitted on write. Blank, repeated or invalid calendar fields are errors.
+Use the start date even when a session ends after midnight. Without a start,
+show a date-only session. Without duration the end is unspecified. Calendar
+clients resolve local time in the user's zone and track events by vault and
+session ID. Keep legacy entries without IDs date-based until assigned an ID.
+
+### Agent workflow
+
+Call the following MCP tools in order. Substitute the returned ID for `TOKEN`.
+
+| Tool | Arguments |
+|---|---|
+| `syntax_schedule_set` | `{"date":"2026-12-10","title":"Leg Day","start":"07:05","duration":65}` |
+| `syntax_schedule_set` | `{"date":"2026-12-10","id":"TOKEN","start":"08:00"}` |
+| `syntax_schedule_move` | `{"id":"TOKEN","date":"2026-12-11"}` |
+| `syntax_schedule_set` | `{"date":"2026-12-11","id":"TOKEN","status":"completed"}` |
+
+Set edits by date. A new entry requires a title and gets a persisted ID
+unless supplied. A legacy entry can take an explicit unused ID. Omitted
+fields stay unchanged. An assigned ID cannot be replaced or reused on
+another date. Move requires a known ID and keeps all other fields. Moving
+to the current date is allowed. An occupied destination or invalid request
+stops the write. Set, move and remove refuse to rewrite a schedule with
+parse errors or warnings, so ignored lines survive. List, show and goal references
+return the same calendar fields.
+
+The CLI accepts `syntax schedule set --date 2026-12-10 --title "Leg Day" --id Leg_42-a --start 07:05 --duration 65`
+and `syntax schedule move --id Leg_42-a --date 2026-12-11`. CLI creation
+without an ID keeps the legacy format.
+
+### Native fixture checks
+
+Pass the fixture text to `readSchedule`. Check `errors` and `warnings` before saving.
+The first entry is `Leg_42-a` on December 10, 07:05–08:10 local time.
+The December 12 walk has all three fields absent. Both clients should
+preserve the exercise and `venue` metadata, and reject a move to December 12.
+Use the generated bindings with their matching native library.
+
+```swift
+let moved = try rescheduleEntry(markdown: source, id: "Leg_42-a", date: "2026-12-11")
+let view = readSchedule(markdown: moved)
+precondition(view.errors.isEmpty && view.entries[0].duration == 65)
+let saved = try writeSchedule(entries: view.entries)
+```
+
+```kotlin
+val moved = rescheduleEntry(source, "Leg_42-a", "2026-12-11")
+val view = readSchedule(moved)
+check(view.errors.isEmpty() && view.entries.first().duration == 65u)
+val saved = writeSchedule(view.entries)
+```
+
 ## Core concept
 
 Every workout is a tree of `Node`s. Leaf nodes are individual sets; inner nodes group them into exercises, blocks, sessions, days, weeks, phases, and programs.

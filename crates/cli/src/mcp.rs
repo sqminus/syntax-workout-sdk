@@ -364,6 +364,7 @@ pub fn tool_definitions() -> Vec<Value> {
     });
     let goal_status =
         json!({ "type": "string", "enum": ["active", "completed", "paused", "archived"] });
+    let schedule_id = json!({"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$","description":"Stable, case-sensitive session ID."});
     let schedule_status = json!({ "type": "string", "enum": ["planned", "completed", "skipped"] });
     let date = json!({ "type": "string", "description": "YYYY-MM-DD" });
     vec![
@@ -562,16 +563,24 @@ pub fn tool_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "syntax_schedule_set",
-            "description": "Create or update the schedule.md entry on one date (one entry per date). Omitted fields keep their value; an empty string clears an optional field; `exercises` replaces the list. Exercise names are normalized to vault spellings; unknown names and unresolved routine/goal references are listed in `warnings`.",
+            "description": "Create or update the schedule.md entry on one date (one entry per date). Title required on creation. New entries get an ID unless supplied. IDs are immutable. Use syntax_schedule_move to change dates. Omitted fields keep their value; empty strings clear routine, goal or note; `exercises` replaces the list. Exercise names are normalized to vault spellings; unknown names and unresolved routine/goal references are listed in `warnings`.",
             "inputSchema": schema(json!({
                 "date": date,
+                "id": schedule_id,
+                "start": {"type":"string","pattern":"^([01][0-9]|2[0-3]):[0-5][0-9]$","description":"Local HH:MM"},
+                "duration": {"type":"integer","minimum":1,"maximum":1440,"description":"Elapsed minutes"},
                 "title": { "type": "string" },
                 "routine": { "type": "string", "description": "programs/*.md slug or title." },
                 "goal": { "type": "string", "description": "goals.md id." },
                 "status": schedule_status,
                 "note": { "type": "string" },
                 "exercises": { "type": "array", "items": exercise_items }
-            }), &["date", "title"]),
+            }), &["date"]),
+        }),
+        json!({
+            "name": "syntax_schedule_move",
+            "description": "Move an existing session by ID to an unoccupied date, preserving all fields.",
+            "inputSchema": schema(json!({"id":schedule_id,"date":date}), &["id","date"]),
         }),
         json!({
             "name": "syntax_schedule_remove",
@@ -901,6 +910,9 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args<'_>) -> Option<CommandRes
                     args,
                     &[
                         "date",
+                        "id",
+                        "start",
+                        "duration",
                         "title",
                         "routine",
                         "goal",
@@ -911,8 +923,12 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args<'_>) -> Option<CommandRes
                 )?;
                 let date = opt_str(args, "date")?
                     .ok_or_else(|| CommandError::input("`date` is required"))?;
-                let title = opt_str(args, "title")?
-                    .ok_or_else(|| CommandError::input("`title` is required"))?;
+                for key in ["id", "start", "duration", "title"] {
+                    if args.get(key).is_some_and(Value::is_null) {
+                        return Err(CommandError::input(format!("`{key}` cannot be null")));
+                    }
+                }
+                let title = opt_str(args, "title")?;
                 let exercises = match args.get("exercises") {
                     None | Some(Value::Null) => Vec::new(),
                     value => exercise_specs(value)?,
@@ -922,6 +938,15 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args<'_>) -> Option<CommandRes
                     ScheduleSet {
                         date,
                         title,
+                        id: opt_str(args, "id")?,
+                        generate_id: true,
+                        start: opt_str(args, "start")?,
+                        duration: opt_uint(args, "duration")?
+                            .map(|v| {
+                                u32::try_from(v)
+                                    .map_err(|_| CommandError::input("duration out of range"))
+                            })
+                            .transpose()?,
                         routine: opt_str(args, "routine")?,
                         goal: opt_str(args, "goal")?,
                         status: opt_str(args, "status")?,
@@ -929,6 +954,14 @@ pub fn call_tool(vault: &Vault, name: &str, args: Args<'_>) -> Option<CommandRes
                         exercises,
                     },
                 )
+            }
+            "syntax_schedule_move" => {
+                check_keys(args, &["id", "date"])?;
+                let id =
+                    opt_str(args, "id")?.ok_or_else(|| CommandError::input("`id` is required"))?;
+                let date = opt_str(args, "date")?
+                    .ok_or_else(|| CommandError::input("`date` is required"))?;
+                commands::schedule_move(vault, &id, &date)
             }
             "syntax_schedule_remove" => {
                 check_keys(args, &["date"])?;

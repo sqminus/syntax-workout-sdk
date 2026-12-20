@@ -68,7 +68,8 @@ Usage:
   syntax goal rm     <ID_OR_SLUG>
   syntax schedule list [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--status STATUS]
   syntax schedule show <YYYY-MM-DD>
-  syntax schedule set  --date YYYY-MM-DD --title T [--routine R] [--goal G] [--status S] [--note N] [--exercise SPEC]...
+  syntax schedule set  --date YYYY-MM-DD --title T [--id ID] [--start HH:MM] [--duration MIN] [--routine R] [--goal G] [--status S] [--note N] [--exercise SPEC]...
+  syntax schedule move --id ID --date YYYY-MM-DD
   syntax schedule rm   <YYYY-MM-DD>
   syntax validate  [PATH] [--strict]
   syntax next show
@@ -399,7 +400,8 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                 args.allow(
                     "schedule set",
                     &[
-                        "date", "title", "routine", "goal", "status", "note", "exercise",
+                        "date", "title", "id", "start", "duration", "routine", "goal", "status",
+                        "note", "exercise",
                     ],
                     &[],
                 )
@@ -416,7 +418,18 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                     vault,
                     ScheduleSet {
                         date: date.to_string(),
-                        title: title.to_string(),
+                        title: Some(title.to_string()),
+                        id: owned("id"),
+                        generate_id: false,
+                        start: owned("start"),
+                        duration: args
+                            .value("duration")
+                            .map(|v| {
+                                v.parse().map_err(|_| {
+                                    CommandError::input("duration must be whole minutes")
+                                })
+                            })
+                            .transpose()?,
                         routine: owned("routine"),
                         goal: owned("goal"),
                         status: owned("status"),
@@ -424,6 +437,18 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                         exercises: args.values("exercise"),
                     },
                 )
+            }
+            Some("move") => {
+                args.allow("schedule move", &["id", "date"], &[])
+                    .map_err(input)?;
+                no_extra(args, 2).map_err(input)?;
+                let id = args
+                    .value("id")
+                    .ok_or_else(|| CommandError::input("`schedule move` requires --id"))?;
+                let date = args
+                    .value("date")
+                    .ok_or_else(|| CommandError::input("`schedule move` requires --date"))?;
+                commands::schedule_move(vault, id, date)
             }
             Some("rm") => {
                 args.allow("schedule rm", &[], &[]).map_err(input)?;
@@ -434,10 +459,10 @@ fn dispatch(vault: &Vault, args: &Args) -> CommandResult {
                 commands::schedule_rm(vault, date)
             }
             Some(other) => Err(input(format!(
-                "unknown `schedule` subcommand `{other}` (list, show, set, rm)"
+                "unknown `schedule` subcommand `{other}` (list, show, set, move, rm)"
             ))),
             None => Err(CommandError::input(
-                "`schedule` needs a subcommand: list, show, set, rm",
+                "`schedule` needs a subcommand: list, show, set, move, rm",
             )),
         },
         "validate" => {

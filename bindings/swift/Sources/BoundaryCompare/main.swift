@@ -175,6 +175,7 @@ func entryJSON(_ entry: ScheduleEntryRecord) -> [String: Any] {
     case .skipped: status = "skipped"
     }
     return [
+        "id": orNull(entry.id), "start": orNull(entry.start), "duration": entry.duration as Any? ?? NSNull(),
         "date": entry.date, "title": entry.title, "routine": orNull(entry.routine),
         "goal": orNull(entry.goal), "status": status, "note": orNull(entry.note),
         "exercises": entry.exercises.map { ["name": $0.name, "target": orNull($0.target)] },

@@ -295,6 +295,7 @@ fn entry_json(entry: &ScheduleEntryRecord) -> Value {
         ScheduleStatusView::Skipped => "skipped",
     };
     json!({
+        "id": entry.id, "start": entry.start, "duration": entry.duration,
         "date": entry.date, "title": entry.title, "routine": entry.routine, "goal": entry.goal,
         "status": status, "note": entry.note,
         "exercises": entry.exercises.iter()

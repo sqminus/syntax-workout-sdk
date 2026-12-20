@@ -377,6 +377,15 @@ mod tests {
     }
 
     #[test]
+    fn reschedule_entry_rejects_ignored_intro() {
+        let source = "# Schedule\nintro line\n\n## 2026-12-12 长距离慢跑 🏃\nid: Run_42-a\n";
+        assert!(matches!(
+            reschedule_entry(source.into(), "Run_42-a".into(), "2026-12-11".into()),
+            Err(BoundaryError::Validation { code, .. }) if code == "invalid_schedule"
+        ));
+    }
+
+    #[test]
     fn calendar_fixture_preserves_identity_and_rejects_invalid_records() {
         let source = include_str!("../../../examples/schedule.md");
         let moved =

@@ -236,6 +236,9 @@ pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
 
     let mut schedule = load_schedule(vault)?;
     ensure_writable(SCHEDULE_FILE, &schedule.errors)?;
+    schedule
+        .check_edit_warnings()
+        .map_err(CommandError::input)?;
     let index = schedule.position(&date);
     let created = index.is_none();
     let existing = index
@@ -376,6 +379,9 @@ pub fn schedule_rm(vault: &Vault, date: &str) -> CommandResult {
         ));
     };
     ensure_writable(SCHEDULE_FILE, &schedule.errors)?;
+    schedule
+        .check_edit_warnings()
+        .map_err(CommandError::input)?;
     let removed = schedule.entries.remove(index);
     let path = vault.path(SCHEDULE_FILE);
     write_atomic(&path, schedule.render().as_bytes())

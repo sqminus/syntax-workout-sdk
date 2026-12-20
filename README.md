@@ -83,8 +83,9 @@ Set edits by date. A new entry requires a title and gets a persisted ID
 unless supplied. A legacy entry can take an explicit unused ID. Omitted
 fields stay unchanged. An assigned ID cannot be replaced or reused on
 another date. Move requires a known ID and keeps all other fields. Moving
-to the current date is allowed. An occupied destination, invalid request
-or schedule parse error stops the write. List, show and goal references
+to the current date is allowed. An occupied destination or invalid request
+stops the write. Set, move and remove refuse to rewrite a schedule with
+parse errors or warnings, so ignored lines survive. List, show and goal references
 return the same calendar fields.
 
 The CLI accepts `syntax schedule set --date 2026-12-10 --title "Leg Day" --id Leg_42-a --start 07:05 --duration 65`
@@ -93,7 +94,7 @@ without an ID keeps the legacy format.
 
 ### Native fixture checks
 
-Pass the fixture text to `readSchedule`. Check `errors` before saving.
+Pass the fixture text to `readSchedule`. Check `errors` and `warnings` before saving.
 The first entry is `Leg_42-a` on December 10, 07:05–08:10 local time.
 The December 12 walk has all three fields absent. Both clients should
 preserve the exercise and `venue` metadata, and reject a move to December 12.

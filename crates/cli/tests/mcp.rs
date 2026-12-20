@@ -891,6 +891,17 @@ fn timed_schedule_survives_edits_moves_and_rejected_writes() {
         tool_error(&client.call(tool, args));
         assert_eq!(vault.read("schedule.md"), before);
     }
+    let annotated = format!("intro line\r\n{before}");
+    vault.write("schedule.md", &annotated);
+    for (tool, args) in [
+        (mov, json!({"id":id,"date":"2026-12-07"})),
+        (set, json!({"date":"2026-12-04","title":"Easy run"})),
+        ("syntax_schedule_remove", json!({"date":"2026-12-04"})),
+    ] {
+        let error = tool_error(&client.call(tool, args));
+        assert!(error.contains("intro line"), "{error}");
+        assert_eq!(vault.read("schedule.md").as_bytes(), annotated.as_bytes());
+    }
     let duplicate = format!("{before}\n## 2026-12-08 Duplicate\nid: {id}\n");
     vault.write("schedule.md", &duplicate);
     tool_error(&client.call(mov, json!({"id":id,"date":"2026-12-07"})));

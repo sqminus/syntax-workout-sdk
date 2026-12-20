@@ -238,12 +238,24 @@ impl Schedule {
         render_schedule(&self.entries)
     }
 
+    /// Refuse edits when rendering would discard lines flagged by the parser.
+    pub fn check_edit_warnings(&self) -> Result<(), String> {
+        if let Some(issue) = self.warnings.first() {
+            return Err(format!(
+                "editing would lose schedule content: {}",
+                issue.message
+            ));
+        }
+        Ok(())
+    }
+
     /// Move an identified entry without changing any other fields.
-    /// Returns an error without mutation for invalid schedules, unknown IDs or occupied days.
+    /// Returns an error without mutation for parse errors or warnings, invalid dates, unknown IDs or occupied days.
     pub fn reschedule(&mut self, id: &str, date: &str) -> Result<&ScheduleEntry, String> {
         if !self.errors.is_empty() || parse_date(date).is_none() {
             return Err("invalid schedule or destination date".into());
         }
+        self.check_edit_warnings()?;
         let mut matches = self
             .entries
             .iter()
@@ -575,6 +587,22 @@ impl EntryBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn schedule_move_rejects_ignored_lines_without_mutation() {
+        for source in [
+            "intro line\n## 2026-12-10 Run\nid: run\n",
+            "## 2026-12-10 Run\nid: run\n## 2026-12-12 Walk\nkeep this note\n",
+            "## 2026-12-10 Run\nid: run\nnote: first\nnote: second\n",
+        ] {
+            let mut doc = Schedule::parse(source);
+            assert!(doc.errors.is_empty());
+            assert!(!doc.warnings.is_empty());
+            let before = doc.clone();
+            assert!(doc.reschedule("run", "2026-12-11").is_err());
+            assert_eq!(doc, before);
+        }
+    }
 
     #[test]
     fn calendar_fields_are_strict_and_moves_preserve_metadata() {

@@ -22,7 +22,9 @@ from verify_lib.comment_scanners import (
     scan_slash_lines,
 )
 
-CODE_EXTS = frozenset({".rs", ".swift", ".kt", ".kts", ".py", ".sh", ".js", ".mjs", ".ts"})
+CODE_EXTS = frozenset(
+    {".rs", ".swift", ".kt", ".kts", ".py", ".sh", ".js", ".mjs", ".ts", ".yml", ".yaml"}
+)
 EXCLUDED_PARTS = frozenset(
     {
         ".git",
@@ -301,7 +303,7 @@ def scan_file(rel: str, text: str, added_lines: set[int] | None = None) -> list[
     suffix = Path(rel).suffix
     if suffix == ".py":
         comments = scan_python_lines(text)
-    elif suffix == ".sh":
+    elif suffix in {".sh", ".yml", ".yaml"}:
         comments = scan_shell_lines(text)
     else:
         comments = scan_slash_lines(text, suffix)

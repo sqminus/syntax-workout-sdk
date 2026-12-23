@@ -28,7 +28,7 @@ cli = ["uniffi/cli", "uniffi/cargo-metadata"]
 [dependencies]
 serde_json = { workspace = true }
 syntax-workout-markdown = { path = "../../crates/markdown" }
-thiserror = "1"
+thiserror = "2"
 uniffi = { version = "=0.32.2", default-features = false }
 
 [lints]

@@ -23,8 +23,25 @@ from verify_lib.comment_scanners import (
 )
 
 CODE_EXTS = frozenset(
-    {".rs", ".swift", ".kt", ".kts", ".py", ".sh", ".js", ".mjs", ".ts", ".yml", ".yaml"}
+    {
+        ".rs",
+        ".swift",
+        ".kt",
+        ".kts",
+        ".py",
+        ".pyi",
+        ".sh",
+        ".js",
+        ".mjs",
+        ".ts",
+        ".yml",
+        ".yaml",
+        ".toml",
+        ".c",
+        ".h",
+    }
 )
+CODE_NAMES = frozenset({"justfile"})
 EXCLUDED_PARTS = frozenset(
     {
         ".git",
@@ -118,6 +135,11 @@ def _is_excluded(rel: str) -> bool:
     return any(part in EXCLUDED_PARTS for part in Path(rel).parts)
 
 
+def _is_code_file(rel: str) -> bool:
+    path = Path(rel)
+    return path.suffix in CODE_EXTS or path.name in CODE_NAMES
+
+
 def _list_code_files(repo: Path) -> list[str]:
     proc = subprocess.run(
         ["git", "-C", str(repo), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -131,7 +153,7 @@ def _list_code_files(repo: Path) -> list[str]:
         rel
         for rel in sorted(set(items))
         if not _is_excluded(rel)
-        and Path(rel).suffix in CODE_EXTS
+        and _is_code_file(rel)
         and (repo / rel).is_file()
         and not (repo / rel).is_symlink()
     ]
@@ -293,17 +315,18 @@ def _collect_added_lines(repo: Path, base: str) -> dict[str, set[int]]:
         capture_output=True,
     )
     for rel in untracked.stdout.decode("utf-8", errors="replace").split("\0"):
-        if rel and not _is_excluded(rel) and Path(rel).suffix in CODE_EXTS and (repo / rel).is_file():
+        if rel and not _is_excluded(rel) and _is_code_file(rel) and (repo / rel).is_file():
             total = len((repo / rel).read_text(encoding="utf-8", errors="replace").splitlines())
             added.setdefault(rel, set()).update(range(1, total + 1))
     return added
 
 
 def scan_file(rel: str, text: str, added_lines: set[int] | None = None) -> list[Finding]:
-    suffix = Path(rel).suffix
-    if suffix == ".py":
+    path = Path(rel)
+    suffix = path.suffix
+    if suffix in {".py", ".pyi"}:
         comments = scan_python_lines(text)
-    elif suffix in {".sh", ".yml", ".yaml"}:
+    elif suffix in {".sh", ".yml", ".yaml", ".toml"} or path.name in CODE_NAMES:
         comments = scan_shell_lines(text)
     else:
         comments = scan_slash_lines(text, suffix)

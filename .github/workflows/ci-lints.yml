@@ -77,7 +77,7 @@ jobs:
           export PATH="${RUNNER_TEMP}/ci-lint-venv/bin:${PATH}"
           bash scripts/verify hygiene
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Summarize failure

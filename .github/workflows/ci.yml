@@ -35,7 +35,6 @@ concurrency:
 # back. Fork pull_request and pull_request_target stay on hosted labels.
 # With both variables unset, every runs-on matches master. When only
 # MAC_RUNNER_LABELS is set, the Ubuntu matrix leg stays on ubuntu-latest.
-# Swift host compare always runs the golden diff and the jsonl compare on macOS.
 # This workflow has no windows leg. publish.yml still uses windows-latest for
 # Build native (x86_64-pc-windows-msvc).
 #
@@ -626,9 +625,11 @@ jobs:
 
   swift-host:
     name: Swift host compare
-    # Golden generated/ diff and Rust/Swift jsonl compare. Always scheduled,
-    # including pull requests that do not change bindings and events where
-    # the Linux .so job is skipped. Forks stay on macos-latest.
+    needs: bindings-changed
+    # Golden generated/ diff and Rust/Swift jsonl compare. Same filter as
+    # iOS XCFramework: pull requests that do not change bindings/ skip it
+    # instead of waiting on a macOS runner. Forks stay on macos-latest.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.bindings-changed.outputs.bindings == 'true'
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'macos-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
     timeout-minutes: 45
     steps:

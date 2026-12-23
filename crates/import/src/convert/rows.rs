@@ -39,36 +39,27 @@ pub(super) struct Nums {
     pub(super) rpe: Option<f64>,
 }
 
-pub(super) fn validate_row(
-    record: &Record,
-    cols: &Cols,
-    layout: Layout,
-) -> Result<SrcRow, Vec<FieldFault>> {
-    let mut faults = Vec::new();
-    if record.cells.len() != cols.names.len() {
-        faults.push(FieldFault {
-            line: record.line,
-            column: "column count".into(),
-            reason: format!(
-                "expected {} columns, found {}",
-                cols.names.len(),
-                record.cells.len()
-            ),
-        });
-        return Err(faults);
-    }
-    let raw = |index: usize| record.cells[index].value.as_str();
-    let fault = |column: &str, reason: String| FieldFault {
-        line: record.line,
+fn row_fault(line: usize, column: &str, reason: String) -> FieldFault {
+    FieldFault {
+        line,
         column: column.to_string(),
         reason,
-    };
-    let hevy = matches!(layout, Layout::Hevy { .. });
+    }
+}
+
+fn parse_row_times(
+    record: &Record,
+    cols: &Cols,
+    hevy: bool,
+    faults: &mut Vec<FieldFault>,
+) -> Option<(String, String)> {
+    let raw = |index: usize| record.cells[index].value.as_str();
     let local_wall = if hevy {
-        match time::parse_hevy_wall(raw(cols.date)) {
-            Some(civil) => Some(time::canonical_wall(civil)),
-            None => {
-                faults.push(fault(
+        time::parse_hevy_wall(raw(cols.date))
+            .map(time::canonical_wall)
+            .or_else(|| {
+                faults.push(row_fault(
+                    record.line,
                     "start_time",
                     format!(
                         "expected an English date like 9 Sep 2025, 06:46, found {}",
@@ -76,10 +67,10 @@ pub(super) fn validate_row(
                     ),
                 ));
                 None
-            }
-        }
+            })
     } else if time::parse_wall(raw(cols.date)).is_none() {
-        faults.push(fault(
+        faults.push(row_fault(
+            record.line,
             "Date",
             format!("expected YYYY-MM-DD HH:MM:SS, found {}", raw(cols.date)),
         ));
@@ -87,11 +78,12 @@ pub(super) fn validate_row(
     } else {
         Some(raw(cols.date).to_string())
     };
-    let end_local = if let Some(index) = cols.end_time {
-        match time::parse_hevy_wall(raw(index)) {
-            Some(civil) => Some(time::canonical_wall(civil)),
-            None => {
-                faults.push(fault(
+    let end_local = match cols.end_time {
+        Some(index) => time::parse_hevy_wall(raw(index))
+            .map(time::canonical_wall)
+            .or_else(|| {
+                faults.push(row_fault(
+                    record.line,
                     "end_time",
                     format!(
                         "expected an English date like 9 Sep 2025, 06:46, found {}",
@@ -99,32 +91,39 @@ pub(super) fn validate_row(
                     ),
                 ));
                 None
-            }
-        }
-    } else {
-        Some(String::new())
+            }),
+        None => Some(String::new()),
     };
-    let (order, hevy_index) = if hevy {
-        let index = match parse_u32_token(raw(cols.set_order)) {
-            Some(index) => Some(index),
-            None => {
-                faults.push(fault(
-                    "set_index",
-                    format!(
-                        "expected a non-negative integer, found {}",
-                        raw(cols.set_order)
-                    ),
-                ));
-                None
-            }
-        };
+    local_wall.zip(end_local)
+}
+
+fn parse_row_order(
+    record: &Record,
+    cols: &Cols,
+    hevy: bool,
+    faults: &mut Vec<FieldFault>,
+) -> (Option<OrderKind>, Option<u32>) {
+    let raw = |index: usize| record.cells[index].value.as_str();
+    if hevy {
+        let index = parse_u32_token(raw(cols.set_order)).or_else(|| {
+            faults.push(row_fault(
+                record.line,
+                "set_index",
+                format!(
+                    "expected a non-negative integer, found {}",
+                    raw(cols.set_order)
+                ),
+            ));
+            None
+        });
         let kind = cols.set_type.and_then(|slot| match raw(slot) {
             "normal" => Some(OrderKind::Working(index.unwrap_or(0))),
             "warmup" => Some(OrderKind::Warmup),
             "failure" => Some(OrderKind::Failure),
             "dropset" => Some(OrderKind::Drop),
             other => {
-                faults.push(fault(
+                faults.push(row_fault(
+                    record.line,
                     "set_type",
                     format!("expected normal, warmup, failure, or dropset, found {other}"),
                 ));
@@ -133,25 +132,28 @@ pub(super) fn validate_row(
         });
         (kind, index)
     } else {
-        let order = match classify_order(raw(cols.set_order)) {
-            Ok(order) => Some(order),
-            Err(()) => {
-                faults.push(fault(
-                    "Set Order",
-                    format!(
-                        "expected a positive integer or W, D, F, Rest Timer, Note, found {}",
-                        raw(cols.set_order)
-                    ),
-                ));
-                None
-            }
-        };
+        let order = classify_order(raw(cols.set_order)).ok().or_else(|| {
+            faults.push(row_fault(
+                record.line,
+                "Set Order",
+                format!(
+                    "expected a positive integer or W, D, F, Rest Timer, Note, found {}",
+                    raw(cols.set_order)
+                ),
+            ));
+            None
+        });
         (order, None)
-    };
+    }
+}
+
+fn check_metadata_cols(record: &Record, cols: &Cols, layout: Layout, faults: &mut Vec<FieldFault>) {
+    let raw = |index: usize| record.cells[index].value.as_str();
     if let Some(index) = cols.superset {
         let value = raw(index);
         if !value.is_empty() && parse_u32_token(value).is_none() {
-            faults.push(fault(
+            faults.push(row_fault(
+                record.line,
                 "superset_id",
                 format!("expected an empty cell or a non-negative integer, found {value}"),
             ));
@@ -165,7 +167,8 @@ pub(super) fn validate_row(
                 _ => parse_human_duration(duration_raw).is_some(),
             };
             if !ok {
-                faults.push(fault(
+                faults.push(row_fault(
+                    record.line,
                     &cols.names[index],
                     format!("unrecognized duration {duration_raw}"),
                 ));
@@ -175,57 +178,73 @@ pub(super) fn validate_row(
     if let Some(index) = cols.workout_number {
         let number = raw(index);
         if number.is_empty() || !number.bytes().all(|byte| byte.is_ascii_digit()) {
-            faults.push(fault(
+            faults.push(row_fault(
+                record.line,
                 "Workout #",
                 format!("expected digits, found {number}"),
             ));
         }
     }
-    let weight = optional_number(
-        raw(cols.weight),
-        &cols.names[cols.weight],
-        record.line,
-        &mut faults,
-    );
-    let reps = optional_reps(raw(cols.reps), record.line, &mut faults);
-    let distance = optional_number(
-        raw(cols.distance),
-        &cols.names[cols.distance],
-        record.line,
-        &mut faults,
-    );
-    let seconds = optional_number(
-        raw(cols.seconds),
-        &cols.names[cols.seconds],
-        record.line,
-        &mut faults,
-    );
-    let rpe = optional_number(
-        raw(cols.rpe),
-        &cols.names[cols.rpe],
-        record.line,
-        &mut faults,
-    );
+}
+
+fn parse_row_nums(record: &Record, cols: &Cols, faults: &mut Vec<FieldFault>) -> Nums {
+    let raw = |index: usize| record.cells[index].value.as_str();
+    let num = |slot: usize, faults: &mut Vec<FieldFault>| {
+        optional_number(raw(slot), &cols.names[slot], record.line, faults)
+    };
+    let weight = num(cols.weight, faults);
+    let reps = optional_reps(raw(cols.reps), record.line, faults);
+    let distance = num(cols.distance, faults);
+    let seconds = num(cols.seconds, faults);
+    let rpe = num(cols.rpe, faults);
+    Nums {
+        weight: weight.filter(|value| *value > 0.0),
+        reps: reps.filter(|value| *value > 0),
+        distance: distance.filter(|value| *value > 0.0),
+        seconds: seconds.filter(|value| *value > 0.0),
+        seconds_raw: raw(cols.seconds).to_string(),
+        rpe,
+    }
+}
+
+pub(super) fn validate_row(
+    record: &Record,
+    cols: &Cols,
+    layout: Layout,
+) -> Result<SrcRow, Vec<FieldFault>> {
+    let mut faults = Vec::new();
+    if record.cells.len() != cols.names.len() {
+        faults.push(row_fault(
+            record.line,
+            "column count",
+            format!(
+                "expected {} columns, found {}",
+                cols.names.len(),
+                record.cells.len()
+            ),
+        ));
+        return Err(faults);
+    }
+    let hevy = matches!(layout, Layout::Hevy { .. });
+    let times = parse_row_times(record, cols, hevy, &mut faults);
+    let (order, hevy_index) = parse_row_order(record, cols, hevy, &mut faults);
+    check_metadata_cols(record, cols, layout, &mut faults);
+    let nums = parse_row_nums(record, cols, &mut faults);
     if !faults.is_empty() {
         return Err(faults);
     }
-    let cells = named_cells(&cols.names, &record.cells);
+    let (Some((local_wall, end_local)), Some(order)) = (times, order) else {
+        return Err(faults);
+    };
     Ok(SrcRow {
         line: record.line,
-        cells,
-        exercise: raw(cols.exercise).to_string(),
-        order: order.expect("set order fault would have returned"),
-        set_order: raw(cols.set_order).to_string(),
-        nums: Nums {
-            weight: weight.filter(|value| *value > 0.0),
-            reps: reps.filter(|value| *value > 0),
-            distance: distance.filter(|value| *value > 0.0),
-            seconds: seconds.filter(|value| *value > 0.0),
-            seconds_raw: raw(cols.seconds).to_string(),
-            rpe,
-        },
-        local_wall: local_wall.expect("date fault would have returned"),
-        end_local: end_local.expect("end time fault would have returned"),
+        cells: named_cells(&cols.names, &record.cells),
+        exercise: record.cells[cols.exercise].value.clone(),
+        order,
+        set_order: record.cells[cols.set_order].value.clone(),
+        nums,
+        local_wall,
+        end_local,
         hevy_index,
     })
 }

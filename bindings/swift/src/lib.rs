@@ -23,6 +23,7 @@
     reason = "UniFFI copies Rust doc comments into byte-checked generated Swift; records mirror syntax-workout-markdown"
 )]
 
+mod draft;
 mod planning;
 mod report;
 
@@ -33,11 +34,13 @@ pub use planning::{
 };
 pub use report::comparison_report;
 
+#[cfg(test)]
+use syntax_workout_markdown::SetDraft;
 use syntax_workout_markdown::plan::{Plan, collapse_ws, parse_spec};
 use syntax_workout_markdown::routine;
 use syntax_workout_markdown::{
     AddSet, CardioLoad, EditError, Editability, ExerciseRef, MarkdownDocument, MassUnit, SetBody,
-    SetDraft, SetLabel, SetUnit, Unpreserved,
+    SetLabel, SetUnit, Unpreserved,
 };
 
 uniffi::setup_scaffolding!("syntax_workout_uniffi");
@@ -381,19 +384,23 @@ fn apply_command_inner(
         WorkoutCommand::AddSet {
             exercise_index,
             draft,
-        } => document.apply(AddSet {
-            exercise: ExerciseRef(fit_usize(exercise_index, "exercise index")?),
-            set: set_draft(draft),
-        }),
+        } => {
+            let exercise = ExerciseRef(fit_usize(exercise_index, "exercise index")?);
+            draft::ensure_editable(&document)
+                .and_then(|()| draft::set_draft(draft))
+                .and_then(|set| document.apply(AddSet { exercise, set }))
+        }
         WorkoutCommand::EditSet {
             exercise_index,
             set_index,
             draft,
-        } => document.edit_set(
-            ExerciseRef(fit_usize(exercise_index, "exercise index")?),
-            fit_usize(set_index, "set index")?,
-            set_draft(draft),
-        ),
+        } => {
+            let exercise = ExerciseRef(fit_usize(exercise_index, "exercise index")?);
+            let set_index = fit_usize(set_index, "set index")?;
+            draft::ensure_editable(&document)
+                .and_then(|()| draft::set_draft(draft))
+                .and_then(|set| document.edit_set(exercise, set_index, set))
+        }
         WorkoutCommand::DeleteSet {
             exercise_index,
             set_index,
@@ -475,23 +482,6 @@ fn map_edit_error(error: EditError) -> Result<BoundaryError, BoundaryError> {
             code: "rejected_write".into(),
             message: reason,
         }),
-    }
-}
-
-fn set_draft(spec: SetSpec) -> SetDraft {
-    SetDraft {
-        weight: spec.weight,
-        unit: spec.unit.map(|unit| match unit {
-            MassUnitSpec::Kg => MassUnit::Kg,
-            MassUnitSpec::Lbs => MassUnit::Lbs,
-        }),
-        bodyweight: spec.bodyweight,
-        reps: spec.reps,
-        rpe: spec.rpe,
-        warmup: spec.warmup,
-        note: spec.note,
-        duration: spec.duration,
-        distance: spec.distance,
     }
 }
 

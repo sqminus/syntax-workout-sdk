@@ -51,7 +51,7 @@ pub mod plan;
 pub mod routine;
 pub mod schedule;
 
-pub use edit::{AddSet, EditError, SetDraft};
+pub use edit::{AddSet, EditError, SetDraft, SetDraftKind};
 pub use model::{
     CardioLoad, Diagnostic, Editability, ExerciseRef, ExerciseView, Heading, MarkdownDocument,
     MassUnit, MetaEntry, ParsedSet, SetBody, SetLabel, SetUnit, SetView, UNPRESERVED, Unpreserved,

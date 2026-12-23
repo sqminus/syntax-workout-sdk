@@ -15,108 +15,144 @@ pub(super) struct Rendered {
     pub(super) exercises: Vec<ManifestExercise>,
 }
 
-pub(super) fn render_workout(
-    group: &Group,
-    layout: Layout,
+struct BodyResult {
+    body: String,
+    exercises: Vec<ManifestExercise>,
+    hybrid: bool,
+}
+
+fn render_block_row(
+    exercise_index: usize,
+    row: &SrcRow,
     weight_unit: WeightUnit,
     distance_unit: DistUnit,
-    timezone: &str,
-    resolved: &ResolvedTime,
-    end_resolved: Option<&ResolvedTime>,
-) -> Result<Rendered, ImportError> {
-    let hevy = matches!(layout, Layout::Hevy { .. });
+    per_set: bool,
+    set_index: &mut usize,
+    body: &mut String,
+) -> (ManifestRow, bool, bool) {
+    let kind = set_kind(row.order);
+    let (mut strength, mut distance) = (false, false);
+    let (role, written_kind, partial) = match row.order {
+        OrderKind::Note => (RowRole::ExerciseNote, None, false),
+        OrderKind::Rest => (RowRole::RestTimer, None, false),
+        _ => match write_set(row, weight_unit, distance_unit, per_set) {
+            Written::Empty => (RowRole::EmptySet, None, false),
+            Written::Unwritten => (RowRole::Unwritten, kind, false),
+            Written::Line {
+                text,
+                partial,
+                strength: s,
+                distance: d,
+            } => {
+                body.push_str(&format!("- {text}\n"));
+                strength = s;
+                distance = d;
+                let role = if partial {
+                    RowRole::MdPartial
+                } else {
+                    RowRole::Set
+                };
+                (role, kind, partial)
+            }
+        },
+    };
+    let this_set = matches!(role, RowRole::Set | RowRole::MdPartial).then(|| {
+        let index = *set_index;
+        *set_index += 1;
+        index
+    });
+    let manifest = ManifestRow {
+        line: row.line,
+        role,
+        set_kind: written_kind,
+        set_order: Some(row.set_order.clone()),
+        md_partial: partial,
+        exercise_index,
+        set_index: this_set,
+        superset_id: superset_id(&row.cells),
+        cells: row.cells.clone(),
+    };
+    (manifest, strength, distance)
+}
+
+fn render_exercise_block(
+    exercise_index: usize,
+    block: &[SrcRow],
+    hevy: bool,
+    weight_unit: WeightUnit,
+    distance_unit: DistUnit,
+    body: &mut String,
+) -> (ManifestExercise, bool, bool) {
+    let heading = sanitize_heading(&block[0].exercise);
+    let (notes, per_set) = if hevy {
+        (hevy_exercise_note(block), false)
+    } else {
+        exercise_notes(block)
+    };
+    if exercise_index > 0 {
+        body.push('\n');
+    }
+    body.push_str(&format!("## {heading}\n"));
+    for line in &notes {
+        body.push_str(&format!("> {line}\n"));
+    }
+    let mut rows = Vec::new();
+    let mut set_index = 0usize;
+    let (mut hybrid_strength, mut hybrid_distance) = (false, false);
+    for row in block {
+        let (manifest, s, d) = render_block_row(
+            exercise_index,
+            row,
+            weight_unit,
+            distance_unit,
+            per_set,
+            &mut set_index,
+            body,
+        );
+        hybrid_strength |= s;
+        hybrid_distance |= d;
+        rows.push(manifest);
+    }
+    (ManifestExercise { rows }, hybrid_strength, hybrid_distance)
+}
+
+fn render_body(
+    group: &Group,
+    hevy: bool,
+    weight_unit: WeightUnit,
+    distance_unit: DistUnit,
+) -> BodyResult {
     let blocks = split_blocks(&group.rows, hevy);
-    let mut hybrid_strength = false;
-    let mut hybrid_distance = false;
+    let (mut hybrid_strength, mut hybrid_distance) = (false, false);
     let mut exercises = Vec::new();
     let mut body = String::new();
     for (exercise_index, block) in blocks.iter().enumerate() {
-        let heading = sanitize_heading(&block[0].exercise);
-        let (note_lines, per_set) = if hevy {
-            (hevy_exercise_note(block), false)
-        } else {
-            exercise_notes(block)
-        };
-        if exercise_index > 0 {
-            body.push('\n');
-        }
-        body.push_str("## ");
-        body.push_str(&heading);
-        body.push('\n');
-        for line in &note_lines {
-            body.push_str("> ");
-            body.push_str(line);
-            body.push('\n');
-        }
-        let mut rows = Vec::new();
-        let mut set_index = 0usize;
-        for row in block {
-            let kind = set_kind(row.order);
-            let (role, written_kind, partial) = match row.order {
-                OrderKind::Note => (RowRole::ExerciseNote, None, false),
-                OrderKind::Rest => (RowRole::RestTimer, None, false),
-                _ => match write_set(row, weight_unit, distance_unit, per_set) {
-                    Written::Empty => (RowRole::EmptySet, None, false),
-                    Written::Unwritten => (RowRole::Unwritten, kind, false),
-                    Written::Line {
-                        text,
-                        partial,
-                        strength,
-                        distance,
-                    } => {
-                        body.push_str("- ");
-                        body.push_str(&text);
-                        body.push('\n');
-                        hybrid_strength |= strength;
-                        hybrid_distance |= distance;
-                        let role = if partial {
-                            RowRole::MdPartial
-                        } else {
-                            RowRole::Set
-                        };
-                        (role, kind, partial)
-                    }
-                },
-            };
-            let this_set = if matches!(role, RowRole::Set | RowRole::MdPartial) {
-                let index = set_index;
-                set_index += 1;
-                Some(index)
-            } else {
-                None
-            };
-            rows.push(ManifestRow {
-                line: row.line,
-                role,
-                set_kind: written_kind,
-                set_order: Some(row.set_order.clone()),
-                md_partial: partial,
-                exercise_index,
-                set_index: this_set,
-                superset_id: superset_id(&row.cells),
-                cells: row.cells.clone(),
-            });
-        }
-        exercises.push(ManifestExercise { rows });
+        let (exercise, strength, distance) = render_exercise_block(
+            exercise_index,
+            block,
+            hevy,
+            weight_unit,
+            distance_unit,
+            &mut body,
+        );
+        hybrid_strength |= strength;
+        hybrid_distance |= distance;
+        exercises.push(exercise);
     }
-    let notes_column = if hevy { "description" } else { "Workout Notes" };
-    let workout_notes_raw = group
-        .rows
-        .first()
-        .map(|row| cell(&row.cells, notes_column))
-        .unwrap_or("");
-    let note_lines = note_lines(workout_notes_raw);
-    let duration_raw = group
-        .rows
-        .first()
-        .and_then(|row| {
-            row.cells
-                .iter()
-                .find(|cell| cell.column == "Duration" || cell.column == "Duration (sec)")
-                .map(|cell| cell.raw.as_str())
-        })
-        .unwrap_or("");
-    let duration_md = if let Some(end_resolved) = end_resolved {
+    BodyResult {
+        body,
+        exercises,
+        hybrid: hybrid_strength && hybrid_distance,
+    }
+}
+
+fn resolve_duration_md(
+    group: &Group,
+    layout: Layout,
+    resolved: &ResolvedTime,
+    end_resolved: Option<&ResolvedTime>,
+) -> Result<Option<String>, ImportError> {
+    if let Some(end_resolved) = end_resolved {
         let start: jiff::Timestamp =
             resolved
                 .started_at
@@ -137,55 +173,80 @@ pub(super) fn render_workout(
                 message: "end_time is before start_time".into(),
             });
         }
-        Some(format_span(seconds as u64))
-    } else {
-        match layout {
-            Layout::StrongC => whole_u64(duration_raw).map(format_span),
-            _ => parse_human_duration(duration_raw).map(format_span),
-        }
-    };
+        return Ok(Some(format_span(seconds as u64)));
+    }
+    let duration_raw = group
+        .rows
+        .first()
+        .and_then(|row| {
+            row.cells
+                .iter()
+                .find(|cell| cell.column == "Duration" || cell.column == "Duration (sec)")
+                .map(|cell| cell.raw.as_str())
+        })
+        .unwrap_or("");
+    Ok(match layout {
+        Layout::StrongC => whole_u64(duration_raw).map(format_span),
+        _ => parse_human_duration(duration_raw).map(format_span),
+    })
+}
+
+pub(super) fn render_workout(
+    group: &Group,
+    layout: Layout,
+    weight_unit: WeightUnit,
+    distance_unit: DistUnit,
+    timezone: &str,
+    resolved: &ResolvedTime,
+    end_resolved: Option<&ResolvedTime>,
+) -> Result<Rendered, ImportError> {
+    let hevy = matches!(layout, Layout::Hevy { .. });
+    let rendered = render_body(group, hevy, weight_unit, distance_unit);
+    let notes_col = if hevy { "description" } else { "Workout Notes" };
+    let notes = note_lines(
+        group
+            .rows
+            .first()
+            .map(|r| cell(&r.cells, notes_col))
+            .unwrap_or(""),
+    );
+    let duration_md = resolve_duration_md(group, layout, resolved, end_resolved)?;
     let title = sanitize_heading(&group.key.name);
     let title_date = &group.local_wall[..10];
-    let mut markdown = String::new();
-    if title.is_empty() {
-        markdown.push_str(&format!("# {title_date}\n"));
+    let mut markdown = if title.is_empty() {
+        format!("# {title_date}\n\n")
     } else {
-        markdown.push_str(&format!("# {title_date} {title}\n"));
-    }
-    markdown.push('\n');
-    markdown.push_str(&format!("started_at: {}\n", resolved.started_at));
-    markdown.push_str(&format!("timezone: {timezone}\n"));
-    if let Some(end_resolved) = end_resolved {
-        markdown.push_str(&format!("ended_at: {}\n", end_resolved.started_at));
+        format!("# {title_date} {title}\n\n")
+    };
+    markdown.push_str(&format!(
+        "started_at: {}\ntimezone: {timezone}\n",
+        resolved.started_at
+    ));
+    if let Some(end) = end_resolved {
+        markdown.push_str(&format!("ended_at: {}\n", end.started_at));
     }
     if let Some(duration) = &duration_md {
         markdown.push_str(&format!("duration: {duration}\n"));
     }
-    markdown.push_str(&format!("source: {}\n", source_name(layout)));
-    let id = import_id(
-        source_name(layout),
-        &group.key.date,
-        &group.key.name,
-        group.occurrence,
-    );
-    markdown.push_str(&format!("import_id: {id}\n"));
-    markdown.push_str("status: finished\n");
-    if hybrid_strength && hybrid_distance {
+    let src = source_name(layout);
+    let id = import_id(src, &group.key.date, &group.key.name, group.occurrence);
+    markdown.push_str(&format!(
+        "source: {src}\nimport_id: {id}\nstatus: finished\n"
+    ));
+    if rendered.hybrid {
         markdown.push_str("type: hybrid\n");
     }
     markdown.push('\n');
-    for line in &note_lines {
-        markdown.push_str("> ");
-        markdown.push_str(line);
+    for line in &notes {
+        markdown.push_str(&format!("> {line}\n"));
+    }
+    if !notes.is_empty() {
         markdown.push('\n');
     }
-    if !note_lines.is_empty() {
-        markdown.push('\n');
-    }
-    markdown.push_str(&body);
+    markdown.push_str(&rendered.body);
     Ok(Rendered {
         markdown,
-        exercises,
+        exercises: rendered.exercises,
     })
 }
 

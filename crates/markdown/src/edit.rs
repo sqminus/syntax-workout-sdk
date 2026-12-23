@@ -14,77 +14,113 @@ pub struct AddSet {
     pub set: SetDraft,
 }
 
+/// The core payload of a [`SetDraft`], making illegal field combinations unrepresentable.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SetDraftKind {
+    /// Loaded strength set (`<weight><unit> × <reps>`).
+    Loaded {
+        /// Mass value.
+        weight: f64,
+        /// Mass unit.
+        unit: MassUnit,
+        /// Repetitions.
+        reps: u32,
+    },
+    /// Bodyweight set (`BW × <reps>`).
+    Bodyweight {
+        /// Repetitions.
+        reps: u32,
+    },
+    /// Duration-only set, e.g. `60s` or `2:40`.
+    Duration(String),
+    /// Distance-only set, e.g. `400m`.
+    Distance(String),
+    /// Distance × time, e.g. `5km × 25:00`.
+    Cardio {
+        /// Distance token.
+        distance: String,
+        /// Duration token.
+        duration: String,
+    },
+    /// Distance × time with one trailing `@<weight><unit>`.
+    LoadedCardio {
+        /// Distance token.
+        distance: String,
+        /// Duration token.
+        duration: String,
+        /// Mass unit.
+        unit: MassUnit,
+        /// Mass value.
+        weight: f64,
+    },
+}
+
 /// A set to write as one canonical set line.
 ///
 /// Use the constructors ([`SetDraft::kg`], [`SetDraft::cardio`], ...) and the
 /// [`SetDraft::rpe`], [`SetDraft::warmup`], and [`SetDraft::note`] modifiers.
-/// A combination that has no set-line form is rejected with
-/// [`EditError::InvalidSet`] when written.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SetDraft {
-    /// Mass, with `unit`.
-    pub weight: Option<f64>,
-    /// Unit of `weight`.
-    pub unit: Option<MassUnit>,
-    /// Bodyweight set (`BW × reps`).
-    pub bodyweight: bool,
-    /// Repetitions.
-    pub reps: Option<u32>,
+    /// Set payload variant.
+    pub kind: SetDraftKind,
     /// `@RPE` value.
     pub rpe: Option<f64>,
     /// Write `*warmup*`.
     pub warmup: bool,
     /// Quoted note text.
     pub note: Option<String>,
-    /// Duration token, e.g. `60s` or `2:40`.
-    pub duration: Option<String>,
-    /// Distance token, e.g. `400m`.
-    pub distance: Option<String>,
 }
 
 impl SetDraft {
+    /// Wraps any [`SetDraftKind`] with empty annotations.
+    pub fn new(kind: SetDraftKind) -> Self {
+        Self {
+            kind,
+            rpe: None,
+            warmup: false,
+            note: None,
+        }
+    }
+
     /// `weight kg × reps`.
     pub fn kg(weight: f64, reps: u32) -> Self {
-        Self::load(MassUnit::Kg, weight, reps)
+        Self::new(SetDraftKind::Loaded {
+            weight,
+            unit: MassUnit::Kg,
+            reps,
+        })
     }
 
     /// `weight lbs × reps`.
     pub fn lbs(weight: f64, reps: u32) -> Self {
-        Self::load(MassUnit::Lbs, weight, reps)
+        Self::new(SetDraftKind::Loaded {
+            weight,
+            unit: MassUnit::Lbs,
+            reps,
+        })
     }
 
     /// `BW × reps`.
     pub fn bodyweight(reps: u32) -> Self {
-        Self {
-            bodyweight: true,
-            reps: Some(reps),
-            ..Self::empty()
-        }
+        Self::new(SetDraftKind::Bodyweight { reps })
     }
 
     /// A duration-only set.
     pub fn duration(duration: impl Into<String>) -> Self {
-        Self {
-            duration: Some(duration.into()),
-            ..Self::empty()
-        }
+        Self::new(SetDraftKind::Duration(duration.into()))
     }
 
     /// A distance-only set.
     pub fn distance(distance: impl Into<String>) -> Self {
-        Self {
-            distance: Some(distance.into()),
-            ..Self::empty()
-        }
+        Self::new(SetDraftKind::Distance(distance.into()))
     }
 
     /// Distance × time.
     pub fn cardio(distance: impl Into<String>, duration: impl Into<String>) -> Self {
-        Self {
-            distance: Some(distance.into()),
-            duration: Some(duration.into()),
-            ..Self::empty()
-        }
+        Self::new(SetDraftKind::Cardio {
+            distance: distance.into(),
+            duration: duration.into(),
+        })
     }
 
     /// Distance × time with one trailing `@<weight><unit>`.
@@ -94,13 +130,12 @@ impl SetDraft {
         unit: MassUnit,
         weight: f64,
     ) -> Self {
-        Self {
-            weight: Some(weight),
-            unit: Some(unit),
-            distance: Some(distance.into()),
-            duration: Some(duration.into()),
-            ..Self::empty()
-        }
+        Self::new(SetDraftKind::LoadedCardio {
+            distance: distance.into(),
+            duration: duration.into(),
+            unit,
+            weight,
+        })
     }
 
     /// Adds `@RPE <rpe>`.
@@ -119,29 +154,6 @@ impl SetDraft {
     pub fn note(mut self, note: impl Into<String>) -> Self {
         self.note = Some(note.into());
         self
-    }
-
-    fn load(unit: MassUnit, weight: f64, reps: u32) -> Self {
-        Self {
-            weight: Some(weight),
-            unit: Some(unit),
-            reps: Some(reps),
-            ..Self::empty()
-        }
-    }
-
-    fn empty() -> Self {
-        Self {
-            weight: None,
-            unit: None,
-            bodyweight: false,
-            reps: None,
-            rpe: None,
-            warmup: false,
-            note: None,
-            duration: None,
-            distance: None,
-        }
     }
 }
 
@@ -783,6 +795,68 @@ fn parse_set_write(next: &str) -> Result<MarkdownDocument, EditError> {
     Ok(parsed)
 }
 
+fn unit_label(unit: MassUnit) -> &'static str {
+    match unit {
+        MassUnit::Kg => "kg",
+        MassUnit::Lbs => "lbs",
+    }
+}
+
+fn validate_weight(weight: f64) -> Result<(), EditError> {
+    if !weight.is_finite() || weight < 0.0 {
+        return Err(invalid("weight must be a non-negative finite number"));
+    }
+    Ok(())
+}
+
+fn format_kind(kind: &SetDraftKind) -> Result<String, EditError> {
+    match kind {
+        SetDraftKind::Loaded { weight, unit, reps } => {
+            validate_weight(*weight)?;
+            Ok(format!(
+                "{}{} × {reps}",
+                format_num(*weight),
+                unit_label(*unit)
+            ))
+        }
+        SetDraftKind::Bodyweight { reps } => Ok(format!("BW × {reps}")),
+        SetDraftKind::Duration(duration) => {
+            if duration.is_empty() || !is_duration_token(duration) {
+                return Err(invalid("duration is not a supported token"));
+            }
+            Ok(duration.clone())
+        }
+        SetDraftKind::Distance(distance) => canonical_distance(distance)
+            .ok_or_else(|| invalid("distance must be a number plus km, mi, or m")),
+        SetDraftKind::Cardio { distance, duration } => {
+            let distance = canonical_distance(distance)
+                .ok_or_else(|| invalid("distance must be a number plus km, mi, or m"))?;
+            if duration.is_empty() || !is_duration_token(duration) {
+                return Err(invalid("duration is not a supported token"));
+            }
+            Ok(format!("{distance} × {duration}"))
+        }
+        SetDraftKind::LoadedCardio {
+            distance,
+            duration,
+            unit,
+            weight,
+        } => {
+            validate_weight(*weight)?;
+            let distance = canonical_distance(distance)
+                .ok_or_else(|| invalid("distance must be a number plus km, mi, or m"))?;
+            if duration.is_empty() || !is_duration_token(duration) {
+                return Err(invalid("duration is not a supported token"));
+            }
+            Ok(format!(
+                "{distance} × {duration} @{}{}",
+                format_num(*weight),
+                unit_label(*unit)
+            ))
+        }
+    }
+}
+
 fn format_set(draft: &SetDraft) -> Result<String, EditError> {
     if let Some(note) = &draft.note
         && (note.is_empty() || note.contains('"') || note.contains('\n') || note.contains('\r'))
@@ -791,106 +865,12 @@ fn format_set(draft: &SetDraft) -> Result<String, EditError> {
             "note must be a single line and cannot contain a double quote",
         ));
     }
-    if draft.bodyweight && (draft.weight.is_some() || draft.unit.is_some()) {
-        return Err(invalid("a bodyweight set does not take a weight"));
-    }
-    match (draft.weight, draft.unit) {
-        (Some(_), None) | (None, Some(_)) => {
-            return Err(invalid("weight and unit must be set together"));
-        }
-        _ => {}
-    }
-    if let Some(weight) = draft.weight
-        && (!weight.is_finite() || weight < 0.0)
-    {
-        return Err(invalid("weight must be a non-negative finite number"));
-    }
     if let Some(rpe) = draft.rpe
         && (!rpe.is_finite() || rpe < 0.0)
     {
         return Err(invalid("rpe must be a non-negative finite number"));
     }
-
-    let has_reps = draft.reps.is_some();
-    let duration = draft.duration.as_deref().filter(|value| !value.is_empty());
-    let distance = draft.distance.as_deref().filter(|value| !value.is_empty());
-    let loaded_distance = draft.weight.is_some()
-        && !draft.bodyweight
-        && !has_reps
-        && distance.is_some()
-        && duration.is_some();
-    if !loaded_distance {
-        let has_load = draft.bodyweight || draft.weight.is_some();
-        if has_load && !has_reps {
-            if draft.weight.is_some() && (distance.is_some() || duration.is_some()) {
-                return Err(invalid(
-                    "a loaded distance set needs both a distance and a duration",
-                ));
-            }
-            return Err(invalid("a loaded set requires reps"));
-        }
-        if has_reps && !has_load {
-            return Err(invalid("reps without a load are not written by AddSet"));
-        }
-        if has_load && (duration.is_some() || distance.is_some()) {
-            return Err(invalid(
-                "AddSet does not combine a loaded set with distance or duration",
-            ));
-        }
-    }
-
-    let mut parts = Vec::new();
-    if draft.bodyweight {
-        let reps = draft
-            .reps
-            .ok_or_else(|| invalid("bodyweight set requires reps"))?;
-        parts.push("BW".to_string());
-        parts.push("×".to_string());
-        parts.push(reps.to_string());
-    } else if let (Some(distance), Some(duration)) = (distance, duration) {
-        let distance = canonical_distance(distance)
-            .ok_or_else(|| invalid("distance must be a number plus km, mi, or m"))?;
-        if !is_duration_token(duration) {
-            return Err(invalid("duration is not a supported token"));
-        }
-        if let (Some(weight), Some(unit)) = (draft.weight, draft.unit) {
-            let unit = match unit {
-                MassUnit::Kg => "kg",
-                MassUnit::Lbs => "lbs",
-            };
-            parts.push(format!(
-                "{distance} × {duration} @{}{unit}",
-                format_num(weight)
-            ));
-        } else {
-            parts.push(format!("{distance} × {duration}"));
-        }
-    } else if let (Some(weight), Some(unit)) = (draft.weight, draft.unit) {
-        let reps = draft
-            .reps
-            .ok_or_else(|| invalid("loaded set requires reps"))?;
-        let unit = match unit {
-            MassUnit::Kg => "kg",
-            MassUnit::Lbs => "lbs",
-        };
-        parts.push(format!("{}{unit}", format_num(weight)));
-        parts.push("×".to_string());
-        parts.push(reps.to_string());
-    } else if let Some(distance) = distance {
-        let distance = canonical_distance(distance)
-            .ok_or_else(|| invalid("distance must be a number plus km, mi, or m"))?;
-        parts.push(distance);
-    } else if let Some(duration) = duration {
-        if !is_duration_token(duration) {
-            return Err(invalid("duration is not a supported token"));
-        }
-        parts.push(duration.to_string());
-    } else {
-        return Err(invalid(
-            "set needs a load and reps, a duration, or a distance",
-        ));
-    }
-
+    let mut parts = vec![format_kind(&draft.kind)?];
     if let Some(rpe) = draft.rpe {
         parts.push(format!("@RPE{}", format_num(rpe)));
     }
@@ -916,7 +896,7 @@ fn match_draft(formatted: &str, draft: &SetDraft) -> Result<(), EditError> {
             "the canonical set line would not read back the requested annotations",
         ));
     }
-    if !body_matches(&parsed, draft) {
+    if !body_matches(&parsed, &draft.kind) {
         return Err(invalid(format!(
             "the canonical set line would not read back as requested: {formatted}"
         )));
@@ -924,47 +904,63 @@ fn match_draft(formatted: &str, draft: &SetDraft) -> Result<(), EditError> {
     Ok(())
 }
 
-fn body_matches(parsed: &ParsedSet, draft: &SetDraft) -> bool {
-    let duration = draft.duration.as_deref().filter(|value| !value.is_empty());
-    let distance = draft.distance.as_deref().and_then(canonical_distance);
-    match &parsed.body {
-        SetBody::Load {
-            weight, unit, reps, ..
-        } => {
-            if draft.bodyweight {
-                return weight.is_none()
-                    && *unit == SetUnit::Bodyweight
-                    && draft.reps == Some(*reps);
-            }
-            let expected = match draft.unit {
-                Some(MassUnit::Kg) => SetUnit::Kg,
-                Some(MassUnit::Lbs) => SetUnit::Lbs,
-                None => return false,
+fn body_matches(parsed: &ParsedSet, kind: &SetDraftKind) -> bool {
+    match (&parsed.body, kind) {
+        (
+            SetBody::Load {
+                weight: None,
+                unit: SetUnit::Bodyweight,
+                reps: pr,
+                ..
+            },
+            SetDraftKind::Bodyweight { reps },
+        ) => pr == reps,
+        (
+            SetBody::Load {
+                weight: Some(pw),
+                unit: pu,
+                reps: pr,
+                ..
+            },
+            SetDraftKind::Loaded { weight, unit, reps },
+        ) => {
+            let expected = match unit {
+                MassUnit::Kg => SetUnit::Kg,
+                MassUnit::Lbs => SetUnit::Lbs,
             };
-            *unit == expected && *weight == draft.weight && draft.reps == Some(*reps)
+            *pu == expected && pw == weight && pr == reps
         }
-        SetBody::Timed {
-            duration: parsed_duration,
-        } => distance.is_none() && duration == Some(parsed_duration.as_str()),
-        SetBody::Distance {
-            distance: parsed_distance,
-        } => duration.is_none() && distance.as_deref() == Some(parsed_distance.as_str()),
-        SetBody::Cardio {
-            distance: parsed_distance,
-            duration: parsed_duration,
-            load,
-        } => {
-            distance.as_deref() == Some(parsed_distance.as_str())
-                && duration == Some(parsed_duration.as_str())
-                && match (draft.weight, draft.unit, load) {
-                    (None, None, None) => true,
-                    (Some(weight), Some(unit), Some(load)) => {
-                        load.weight == weight && load.unit == unit
-                    }
-                    _ => false,
-                }
+        (SetBody::Timed { duration: p }, SetDraftKind::Duration(d)) => p == d,
+        (SetBody::Distance { distance: p }, SetDraftKind::Distance(d)) => {
+            canonical_distance(d).as_deref() == Some(p.as_str())
         }
-        SetBody::Labeled { .. } => false,
+        (
+            SetBody::Cardio {
+                distance: pd,
+                duration: pt,
+                load: None,
+            },
+            SetDraftKind::Cardio { distance, duration },
+        ) => canonical_distance(distance).as_deref() == Some(pd.as_str()) && pt == duration,
+        (
+            SetBody::Cardio {
+                distance: pd,
+                duration: pt,
+                load: Some(load),
+            },
+            SetDraftKind::LoadedCardio {
+                distance,
+                duration,
+                unit,
+                weight,
+            },
+        ) => {
+            canonical_distance(distance).as_deref() == Some(pd.as_str())
+                && pt == duration
+                && load.weight == *weight
+                && load.unit == *unit
+        }
+        _ => false,
     }
 }
 
@@ -1032,38 +1028,5 @@ mod tests {
             .unwrap(),
             r#"25m × 0:45 @300lbs @RPE9 *warmup* "first push""#
         );
-
-        let mut reps_and_distance = SetDraft::kg(80.0, 5);
-        reps_and_distance.distance = Some("50m".into());
-        match format_set(&reps_and_distance).unwrap_err() {
-            EditError::InvalidSet { reason } => {
-                assert_eq!(
-                    reason,
-                    "AddSet does not combine a loaded set with distance or duration"
-                );
-            }
-            other => panic!("{other:?}"),
-        }
-
-        let mut weight_only = SetDraft::kg(80.0, 5);
-        weight_only.reps = None;
-        match format_set(&weight_only).unwrap_err() {
-            EditError::InvalidSet { reason } => {
-                assert_eq!(reason, "a loaded set requires reps");
-            }
-            other => panic!("{other:?}"),
-        }
-
-        let mut half = SetDraft::loaded_cardio("50m", "2:40", MassUnit::Kg, 152.0);
-        half.duration = None;
-        match format_set(&half).unwrap_err() {
-            EditError::InvalidSet { reason } => {
-                assert_eq!(
-                    reason,
-                    "a loaded distance set needs both a distance and a duration"
-                );
-            }
-            other => panic!("{other:?}"),
-        }
     }
 }

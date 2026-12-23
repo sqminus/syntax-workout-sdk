@@ -155,7 +155,7 @@ fn call_query_or_validate(vault: &Vault, name: &str, args: Args<'_>) -> Option<C
         })(),
         "syntax_history" => (|| {
             check_keys(args, &["exercise", "limit"])?;
-            let limit = opt_uint(args, "limit")?.map(|l| l as usize);
+            let limit = opt_uint(args, "limit")?.map(|l| usize::try_from(l).unwrap_or(usize::MAX));
             commands::history(vault, opt_str(args, "exercise")?.as_deref(), limit)
         })(),
         "syntax_pr" => (|| {

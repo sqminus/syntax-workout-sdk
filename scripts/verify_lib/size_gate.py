@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROD_RUST_GLOBS = ("crates/*/src", "bindings/*/src")
-PROD_PY_ROOTS = ("scripts/verify_lib",)
+PROD_PY_ROOTS = ("scripts/verify_lib", "catalog", ".github/scripts")
 DEFAULT_ALLOWLIST = "scripts/size-gate-allowlist.json"
 
 _RUST_FN_RE = re.compile(

@@ -14,7 +14,7 @@ fn parse(json: &str) -> PyResult<Workout> {
 
 /// Parse a workout JSON string, validate, and return as Python dict.
 #[pyfunction]
-fn parse_workout(py: Python<'_>, json: &str) -> PyResult<PyObject> {
+fn parse_workout(py: Python<'_>, json: &str) -> PyResult<Py<PyAny>> {
     let workout = parse(json)?;
 
     let errors = validate(&workout.root);
@@ -53,7 +53,7 @@ fn count_sets(json: &str) -> PyResult<u32> {
 /// Compute all stats for a workout tree in a single pass.
 /// Returns a Python dict with total_sets, total_reps, total_volume_kg, and per-exercise stats.
 #[pyfunction]
-fn compute_tree_stats(py: Python<'_>, json: &str) -> PyResult<PyObject> {
+fn compute_tree_stats(py: Python<'_>, json: &str) -> PyResult<Py<PyAny>> {
     let workout = parse(json)?;
     let stats = syntax_workout_core::stats::compute_tree_stats(&workout.root);
     pythonize::pythonize(py, &stats)

@@ -3,10 +3,7 @@ all-features = true
 
 [advisories]
 version = 2
-ignore = [
-    { id = "RUSTSEC-2025-0020", reason = "bindings/python pins pyo3 0.23 and does not call PyString::from_object" },
-    { id = "RUSTSEC-2026-0177", reason = "bindings/python pins pyo3 0.23 and does not call PyCFunction::new_closure" },
-]
+ignore = []
 
 [licenses]
 version = 2

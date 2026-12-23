@@ -15,5 +15,7 @@ use_run() {
     run_path "$1"
     [[ ! -L $work && -f $work/.owner && $(cat "$work/.owner") == "$run" ]]
     export CARGO_TARGET_DIR="$PWD/target"
-    export PYO3_PYTHON="$(command -v python3)"
+    local pyo3_python
+    pyo3_python="$(command -v python3)"
+    export PYO3_PYTHON="$pyo3_python"
 }

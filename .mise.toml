@@ -1,6 +1,6 @@
 # WHY: versions follow .github/workflows/ci.yml; rustup reads rust-toolchain.toml,
 # Swift/UniFFI stay in bindings/swift/toolchain.toml, node 22 runs the TS oracle
-# in cargo test, and Python 3.12 avoids PyO3 0.23 rejecting CPython > 3.13.
+# in cargo test, and Python 3.12 matches every CI job.
 
 [tools]
 just = "1.59.0"

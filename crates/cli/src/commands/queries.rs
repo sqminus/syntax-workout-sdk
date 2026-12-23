@@ -109,52 +109,86 @@ fn unknown_exercise(index: &ExerciseIndex, name: &str) -> CommandError {
     CommandError::runtime(message)
 }
 
-/// The last `limit` workouts (default 10), or with `exercise`, that
-/// exercise's recent sessions.
-pub fn history(vault: &Vault, exercise: Option<&str>, limit: Option<usize>) -> CommandResult {
-    let limit = limit.unwrap_or(10);
-    if limit == 0 {
-        return Err(CommandError::input("--limit must be at least 1"));
-    }
-    let (workouts, _) = vault.workouts();
-    let Some(name) = exercise else {
-        let recent: Vec<&WorkoutRecord> = workouts.iter().rev().take(limit).collect();
-        let items: Vec<Value> = recent
-            .iter()
-            .map(|workout| {
-                json!({
-                    "date": workout.date,
-                    "title": workout.title,
-                    "path": workout.path,
-                    "exercises": workout.exercises.iter().map(|e| e.name.clone()).collect::<Vec<_>>(),
-                    "sets": workout.working_sets(),
-                    "volume_kg": round2(workout.volume_kg()),
-                })
+fn history_all_workouts(workouts: &[WorkoutRecord], limit: usize) -> CommandResult {
+    let recent: Vec<&WorkoutRecord> = workouts.iter().rev().take(limit).collect();
+    let items: Vec<Value> = recent
+        .iter()
+        .map(|workout| {
+            json!({
+                "date": workout.date,
+                "title": workout.title,
+                "path": workout.path,
+                "exercises": workout.exercises.iter().map(|e| e.name.clone()).collect::<Vec<_>>(),
+                "sets": workout.working_sets(),
+                "volume_kg": round2(workout.volume_kg()),
             })
-            .collect();
-        let mut text = String::new();
-        if recent.is_empty() {
-            text.push_str("No workouts found.\n");
-        }
-        for workout in &recent {
-            let _ = writeln!(
-                text,
-                "{}  {}  ({} exercises, {} sets, {} kg)",
-                workout.date.as_deref().unwrap_or("----------"),
-                workout.title,
-                workout.exercises.len(),
-                workout.working_sets(),
-                num(workout.volume_kg())
-            );
-        }
-        return Ok(Output::ok(
-            json!({ "exercise": null, "workouts": items }),
+        })
+        .collect();
+    let mut text = String::new();
+    if recent.is_empty() {
+        text.push_str("No workouts found.\n");
+    }
+    for workout in &recent {
+        let _ = writeln!(
             text,
-        ));
-    };
+            "{}  {}  ({} exercises, {} sets, {} kg)",
+            workout.date.as_deref().unwrap_or("----------"),
+            workout.title,
+            workout.exercises.len(),
+            workout.working_sets(),
+            num(workout.volume_kg())
+        );
+    }
+    Ok(Output::ok(
+        json!({ "exercise": null, "workouts": items }),
+        text,
+    ))
+}
 
+fn format_session_sets(workout: &WorkoutRecord, sets: &[&SetRecord], text: &mut String) -> Value {
+    let best = sets
+        .iter()
+        .filter(|set| !set.warmup)
+        .filter_map(|set| set.e1rm())
+        .fold(None, |best: Option<f64>, value| {
+            Some(best.map_or(value, |b| b.max(value)))
+        });
+    let _ = writeln!(
+        text,
+        "{}  {}{}",
+        workout.date.as_deref().unwrap_or("----------"),
+        workout.title,
+        best.map(|b| format!("  (best e1RM {} kg)", num(b)))
+            .unwrap_or_default()
+    );
+    for set in sets {
+        let _ = writeln!(
+            text,
+            "  - {}{}",
+            set.raw,
+            set.e1rm()
+                .filter(|_| !set.warmup)
+                .map(|e| format!("  e1RM {} kg", num(e)))
+                .unwrap_or_default()
+        );
+    }
+    json!({
+        "date": workout.date,
+        "title": workout.title,
+        "path": workout.path,
+        "best_e1rm_kg": best.map(round2),
+        "sets": sets.iter().map(|set| set_json(set)).collect::<Vec<_>>(),
+    })
+}
+
+fn history_for_exercise(
+    vault: &Vault,
+    workouts: &[WorkoutRecord],
+    name: &str,
+    limit: usize,
+) -> CommandResult {
     let (programs, _) = vault.programs();
-    let index = ExerciseIndex::build(&workouts, &programs, vault.aliases());
+    let index = ExerciseIndex::build(workouts, &programs, vault.aliases());
     let Some(entry) = index.get(name) else {
         return Err(unknown_exercise(&index, name));
     };
@@ -174,39 +208,7 @@ pub fn history(vault: &Vault, exercise: Option<&str>, limit: Option<usize>) -> C
         if sessions.len() == limit {
             break;
         }
-        let best = sets
-            .iter()
-            .filter(|set| !set.warmup)
-            .filter_map(|set| set.e1rm())
-            .fold(None, |best: Option<f64>, value| {
-                Some(best.map_or(value, |b| b.max(value)))
-            });
-        let _ = writeln!(
-            text,
-            "{}  {}{}",
-            workout.date.as_deref().unwrap_or("----------"),
-            workout.title,
-            best.map(|b| format!("  (best e1RM {} kg)", num(b)))
-                .unwrap_or_default()
-        );
-        for set in &sets {
-            let _ = writeln!(
-                text,
-                "  - {}{}",
-                set.raw,
-                set.e1rm()
-                    .filter(|_| !set.warmup)
-                    .map(|e| format!("  e1RM {} kg", num(e)))
-                    .unwrap_or_default()
-            );
-        }
-        sessions.push(json!({
-            "date": workout.date,
-            "title": workout.title,
-            "path": workout.path,
-            "best_e1rm_kg": best.map(round2),
-            "sets": sets.iter().map(|set| set_json(set)).collect::<Vec<_>>(),
-        }));
+        sessions.push(format_session_sets(workout, &sets, &mut text));
     }
     if sessions.is_empty() {
         text.push_str("No logged sets (planned in programs only).\n");
@@ -217,6 +219,20 @@ pub fn history(vault: &Vault, exercise: Option<&str>, limit: Option<usize>) -> C
     ))
 }
 
+/// The last `limit` workouts (default 10), or with `exercise`, that
+/// exercise's recent sessions.
+pub fn history(vault: &Vault, exercise: Option<&str>, limit: Option<usize>) -> CommandResult {
+    let limit = limit.unwrap_or(10);
+    if limit == 0 {
+        return Err(CommandError::input("--limit must be at least 1"));
+    }
+    let (workouts, _) = vault.workouts();
+    match exercise {
+        None => history_all_workouts(&workouts, limit),
+        Some(name) => history_for_exercise(vault, &workouts, name, limit),
+    }
+}
+
 #[derive(Default)]
 struct Records {
     canonical: String,
@@ -224,6 +240,110 @@ struct Records {
     best_e1rm: Option<(f64, f64, u32, String, String)>,
     best_volume: Option<(f64, f64, u32, String, String)>,
     best_reps: Option<(u32, String, String)>,
+}
+
+impl Records {
+    fn observe_set(&mut self, set: &SetRecord, date: &str, path: &str) {
+        if let Some(reps) = set.reps
+            && reps > 0
+            && self.best_reps.as_ref().is_none_or(|best| reps > best.0)
+            && set.weight_kg.is_none()
+        {
+            self.best_reps = Some((reps, date.to_string(), path.to_string()));
+        }
+        let (Some(weight), Some(reps)) = (set.weight_kg, set.reps) else {
+            return;
+        };
+        if weight <= 0.0 || reps == 0 {
+            return;
+        }
+        if self.best_weight.as_ref().is_none_or(|best| weight > best.0) {
+            self.best_weight = Some((weight, reps, date.to_string(), path.to_string()));
+        }
+        let e1rm = syntax_workout_core::stats::estimate_1rm(weight, reps);
+        if self.best_e1rm.as_ref().is_none_or(|best| e1rm > best.0) {
+            self.best_e1rm = Some((e1rm, weight, reps, date.to_string(), path.to_string()));
+        }
+        let volume = weight * f64::from(reps);
+        if self.best_volume.as_ref().is_none_or(|best| volume > best.0) {
+            self.best_volume = Some((volume, weight, reps, date.to_string(), path.to_string()));
+        }
+    }
+}
+
+fn collect_records(
+    workouts: &[WorkoutRecord],
+    index: &ExerciseIndex,
+    filter: Option<&str>,
+) -> BTreeMap<String, Records> {
+    let mut records: BTreeMap<String, Records> = BTreeMap::new();
+    // INVARIANT: Oldest first with strict `>`, so a tie keeps the first date it was set.
+    for workout in workouts {
+        let date = workout.date.as_deref().unwrap_or("");
+        for ex in &workout.exercises {
+            let key = index.key_for(&ex.name);
+            if filter.is_some_and(|wanted| wanted != key) {
+                continue;
+            }
+            let record = records.entry(key.clone()).or_default();
+            record.canonical = index
+                .entries
+                .get(&key)
+                .map(|entry| entry.canonical.clone())
+                .unwrap_or_else(|| ex.name.clone());
+            for set in ex.sets.iter().filter(|set| !set.warmup) {
+                record.observe_set(set, date, &workout.path);
+            }
+        }
+    }
+    records
+}
+
+fn format_record(record: &Records, text: &mut String) -> Value {
+    let opt_date = |date: &String| (!date.is_empty()).then(|| date.clone());
+    fn shown(date: &str) -> &str {
+        if date.is_empty() { "undated" } else { date }
+    }
+    let _ = writeln!(text, "{}", record.canonical);
+    if let Some((w, r, d, _)) = &record.best_weight {
+        let _ = writeln!(text, "  best weight: {} kg × {r}  ({})", num(*w), shown(d));
+    }
+    if let Some((e, w, r, d, _)) = &record.best_e1rm {
+        let _ = writeln!(
+            text,
+            "  best e1RM:   {} kg  ({} kg × {r}, {})",
+            num(*e),
+            num(*w),
+            shown(d)
+        );
+    }
+    if let Some((v, w, r, d, _)) = &record.best_volume {
+        let _ = writeln!(
+            text,
+            "  best volume: {} kg  ({} kg × {r}, {})",
+            num(*v),
+            num(*w),
+            shown(d)
+        );
+    }
+    if let Some((r, d, _)) = &record.best_reps {
+        let _ = writeln!(text, "  best reps:   {r} (unweighted, {})", shown(d));
+    }
+    json!({
+        "exercise": record.canonical,
+        "best_weight": record.best_weight.as_ref().map(|(w, r, d, p)| json!({
+            "weight_kg": round2(*w), "reps": r, "date": opt_date(d), "path": p,
+        })),
+        "best_e1rm": record.best_e1rm.as_ref().map(|(e, w, r, d, p)| json!({
+            "e1rm_kg": round2(*e), "weight_kg": round2(*w), "reps": r, "date": opt_date(d), "path": p,
+        })),
+        "best_volume_set": record.best_volume.as_ref().map(|(v, w, r, d, p)| json!({
+            "volume_kg": round2(*v), "weight_kg": round2(*w), "reps": r, "date": opt_date(d), "path": p,
+        })),
+        "best_reps": record.best_reps.as_ref().map(|(r, d, p)| json!({
+            "reps": r, "date": opt_date(d), "path": p,
+        })),
+    })
 }
 
 /// Best e1RM, volume, and reps per exercise.
@@ -238,111 +358,12 @@ pub fn pr(vault: &Vault, exercise: Option<&str>) -> CommandResult {
         },
         None => None,
     };
-    let mut records: BTreeMap<String, Records> = BTreeMap::new();
-    // INVARIANT: Oldest first with strict `>`, so a tie keeps the first date it was set.
-    for workout in &workouts {
-        let date = workout.date.clone().unwrap_or_default();
-        for ex in &workout.exercises {
-            let key = index.key_for(&ex.name);
-            if filter.as_ref().is_some_and(|filter| *filter != key) {
-                continue;
-            }
-            let record = records.entry(key.clone()).or_default();
-            record.canonical = index
-                .entries
-                .get(&key)
-                .map(|entry| entry.canonical.clone())
-                .unwrap_or_else(|| ex.name.clone());
-            for set in ex.sets.iter().filter(|set| !set.warmup) {
-                let path = workout.path.clone();
-                if let Some(reps) = set.reps
-                    && reps > 0
-                    && record.best_reps.as_ref().is_none_or(|best| reps > best.0)
-                    && set.weight_kg.is_none()
-                {
-                    record.best_reps = Some((reps, date.clone(), path.clone()));
-                }
-                let (Some(weight), Some(reps)) = (set.weight_kg, set.reps) else {
-                    continue;
-                };
-                if weight <= 0.0 || reps == 0 {
-                    continue;
-                }
-                if record
-                    .best_weight
-                    .as_ref()
-                    .is_none_or(|best| weight > best.0)
-                {
-                    record.best_weight = Some((weight, reps, date.clone(), path.clone()));
-                }
-                let e1rm = syntax_workout_core::stats::estimate_1rm(weight, reps);
-                if record.best_e1rm.as_ref().is_none_or(|best| e1rm > best.0) {
-                    record.best_e1rm = Some((e1rm, weight, reps, date.clone(), path.clone()));
-                }
-                let volume = weight * f64::from(reps);
-                if record
-                    .best_volume
-                    .as_ref()
-                    .is_none_or(|best| volume > best.0)
-                {
-                    record.best_volume = Some((volume, weight, reps, date.clone(), path));
-                }
-            }
-        }
-    }
+    let records = collect_records(&workouts, &index, filter.as_deref());
     let mut items = Vec::new();
     let mut text = String::new();
-    let opt_date = |date: &String| (!date.is_empty()).then(|| date.clone());
-    let shown = |date: &String| {
-        if date.is_empty() {
-            "undated".to_string()
-        } else {
-            date.clone()
-        }
-    };
     for record in records.values() {
-        if record.best_weight.is_none() && record.best_reps.is_none() {
-            continue;
-        }
-        items.push(json!({
-            "exercise": record.canonical,
-            "best_weight": record.best_weight.as_ref().map(|(w, r, d, p)| json!({
-                "weight_kg": round2(*w), "reps": r, "date": opt_date(d), "path": p,
-            })),
-            "best_e1rm": record.best_e1rm.as_ref().map(|(e, w, r, d, p)| json!({
-                "e1rm_kg": round2(*e), "weight_kg": round2(*w), "reps": r, "date": opt_date(d), "path": p,
-            })),
-            "best_volume_set": record.best_volume.as_ref().map(|(v, w, r, d, p)| json!({
-                "volume_kg": round2(*v), "weight_kg": round2(*w), "reps": r, "date": opt_date(d), "path": p,
-            })),
-            "best_reps": record.best_reps.as_ref().map(|(r, d, p)| json!({
-                "reps": r, "date": opt_date(d), "path": p,
-            })),
-        }));
-        let _ = writeln!(text, "{}", record.canonical);
-        if let Some((w, r, d, _)) = &record.best_weight {
-            let _ = writeln!(text, "  best weight: {} kg × {r}  ({})", num(*w), shown(d));
-        }
-        if let Some((e, w, r, d, _)) = &record.best_e1rm {
-            let _ = writeln!(
-                text,
-                "  best e1RM:   {} kg  ({} kg × {r}, {})",
-                num(*e),
-                num(*w),
-                shown(d)
-            );
-        }
-        if let Some((v, w, r, d, _)) = &record.best_volume {
-            let _ = writeln!(
-                text,
-                "  best volume: {} kg  ({} kg × {r}, {})",
-                num(*v),
-                num(*w),
-                shown(d)
-            );
-        }
-        if let Some((r, d, _)) = &record.best_reps {
-            let _ = writeln!(text, "  best reps:   {r} (unweighted, {})", shown(d));
+        if record.best_weight.is_some() || record.best_reps.is_some() {
+            items.push(format_record(record, &mut text));
         }
     }
     if items.is_empty() {

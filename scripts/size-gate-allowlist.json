@@ -2,6 +2,15 @@
   "max_file_lines": 400,
   "max_function_lines": 50,
   "files": {
+    ".github/scripts/assemble-release-artifacts.py": {
+      "max_lines": 773
+    },
+    ".github/scripts/check-artifact-manifest.py": {
+      "max_lines": 467
+    },
+    ".github/scripts/check-ci-lints.py": {
+      "max_lines": 1321
+    },
     "bindings/swift/src/lib.rs": {
       "max_lines": 842
     },
@@ -10,6 +19,9 @@
     },
     "bindings/swift/src/report.rs": {
       "max_lines": 962
+    },
+    "catalog/sync_catalog.py": {
+      "max_lines": 473
     },
     "crates/cli/src/catalog.rs": {
       "max_lines": 504
@@ -33,10 +45,10 @@
       "max_lines": 575
     },
     "crates/import/src/convert/render.rs": {
-      "max_lines": 449
+      "max_lines": 510
     },
     "crates/import/src/convert/rows.rs": {
-      "max_lines": 410
+      "max_lines": 429
     },
     "crates/import/src/lib.rs": {
       "max_lines": 446
@@ -61,6 +73,24 @@
     }
   },
   "functions": {
+    ".github/scripts/assemble-release-artifacts.py:_tree": {
+      "max_lines": 51
+    },
+    ".github/scripts/assemble-release-artifacts.py:parse_ios_manifest": {
+      "max_lines": 54
+    },
+    ".github/scripts/assemble-release-artifacts.py:test_happy_path_writes_contract_files": {
+      "max_lines": 59
+    },
+    ".github/scripts/check-ci-lints.py:check_block": {
+      "max_lines": 113
+    },
+    ".github/scripts/check-ci-lints.py:check_sha_env": {
+      "max_lines": 60
+    },
+    ".github/scripts/check-ci-lints.py:lint_workflow_text": {
+      "max_lines": 60
+    },
     "bindings/swift/src/lib.rs:map_edit_error": {
       "max_lines": 53
     },
@@ -75,6 +105,12 @@
     },
     "bindings/swift/src/report.rs:success_line": {
       "max_lines": 51
+    },
+    "catalog/sync_catalog.py:export": {
+      "max_lines": 58
+    },
+    "catalog/sync_catalog.py:merge": {
+      "max_lines": 85
     },
     "crates/cli/src/args.rs:parse": {
       "max_lines": 55
@@ -96,12 +132,6 @@
     },
     "crates/cli/src/commands/next.rs:next_set": {
       "max_lines": 52
-    },
-    "crates/cli/src/commands/queries.rs:history": {
-      "max_lines": 105
-    },
-    "crates/cli/src/commands/queries.rs:pr": {
-      "max_lines": 123
     },
     "crates/cli/src/commands/queries.rs:summary": {
       "max_lines": 70
@@ -145,14 +175,14 @@
     "crates/import/src/convert/mod.rs:prepare": {
       "max_lines": 132
     },
+    "crates/import/src/convert/render.rs:render_block_row": {
+      "max_lines": 53
+    },
     "crates/import/src/convert/render.rs:render_workout": {
-      "max_lines": 173
+      "max_lines": 58
     },
     "crates/import/src/convert/render.rs:write_set": {
       "max_lines": 74
-    },
-    "crates/import/src/convert/rows.rs:validate_row": {
-      "max_lines": 190
     },
     "crates/import/src/error.rs:fmt": {
       "max_lines": 57

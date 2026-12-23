@@ -64,69 +64,11 @@ pub(crate) fn prepare(bytes: &[u8], opts: &ImportOptions) -> Result<Outcome, Imp
     let mut workouts = Vec::new();
     for group in groups {
         let resolved = time::resolve(&group.local_wall, &zone)?;
-        if let Some(warning) = &resolved.warning {
-            warnings.push(match warning {
-                TzWarning::RepeatedHour { offset } => ImportWarning::RepeatedHour {
-                    wall_time: group.key.date.clone(),
-                    offset: offset.clone(),
-                },
-                TzWarning::SkippedHour { shifted_to } => ImportWarning::SkippedHour {
-                    wall_time: group.key.date.clone(),
-                    shifted_to: shifted_to.clone(),
-                },
-            });
-        }
-        if group.occurrence > 1 {
-            warnings.push(ImportWarning::SplitWorkout {
-                wall_time: group.key.date.clone(),
-                workout_name: group.key.name.clone(),
-                occurrence: group.occurrence,
-            });
-        }
-        if group.notes_differ {
-            warnings.push(ImportWarning::InconsistentWorkoutNotes {
-                wall_time: group.key.date.clone(),
-                workout_name: group.key.name.clone(),
-            });
-        }
-        if group.duration_differs {
-            warnings.push(ImportWarning::InconsistentDuration {
-                wall_time: group.key.date.clone(),
-                workout_name: group.key.name.clone(),
-            });
-        }
+        push_group_warnings(&group, &resolved, &mut warnings);
         for row in &group.rows {
             remember_assisted(&mut assisted, &row.exercise);
         }
-        let end_resolved = if group.end_local.is_empty() {
-            None
-        } else {
-            let end_resolved = time::resolve(&group.end_local, &zone)?;
-            let start_instant: jiff::Timestamp =
-                resolved
-                    .started_at
-                    .parse()
-                    .map_err(|err| ImportError::Inconsistent {
-                        message: format!("started_at is not an instant: {err}"),
-                    })?;
-            let end_instant: jiff::Timestamp =
-                end_resolved
-                    .started_at
-                    .parse()
-                    .map_err(|err| ImportError::Inconsistent {
-                        message: format!("ended_at is not an instant: {err}"),
-                    })?;
-            if end_instant < start_instant {
-                return Err(ImportError::InvalidFields {
-                    faults: vec![FieldFault {
-                        line: group.rows[0].line,
-                        column: "end_time".into(),
-                        reason: "end_time is before start_time".into(),
-                    }],
-                });
-            }
-            Some(end_resolved)
-        };
+        let end_resolved = resolve_end_time(&group, &resolved, &zone)?;
         let built = render_workout(
             &group,
             detected.layout,
@@ -164,4 +106,77 @@ pub(crate) fn prepare(bytes: &[u8], opts: &ImportOptions) -> Result<Outcome, Imp
         batch_id,
         workouts,
     })
+}
+
+fn push_group_warnings(
+    group: &group::Group,
+    resolved: &time::ResolvedTime,
+    warnings: &mut Vec<ImportWarning>,
+) {
+    if let Some(warning) = &resolved.warning {
+        warnings.push(match warning {
+            TzWarning::RepeatedHour { offset } => ImportWarning::RepeatedHour {
+                wall_time: group.key.date.clone(),
+                offset: offset.clone(),
+            },
+            TzWarning::SkippedHour { shifted_to } => ImportWarning::SkippedHour {
+                wall_time: group.key.date.clone(),
+                shifted_to: shifted_to.clone(),
+            },
+        });
+    }
+    if group.occurrence > 1 {
+        warnings.push(ImportWarning::SplitWorkout {
+            wall_time: group.key.date.clone(),
+            workout_name: group.key.name.clone(),
+            occurrence: group.occurrence,
+        });
+    }
+    if group.notes_differ {
+        warnings.push(ImportWarning::InconsistentWorkoutNotes {
+            wall_time: group.key.date.clone(),
+            workout_name: group.key.name.clone(),
+        });
+    }
+    if group.duration_differs {
+        warnings.push(ImportWarning::InconsistentDuration {
+            wall_time: group.key.date.clone(),
+            workout_name: group.key.name.clone(),
+        });
+    }
+}
+
+fn resolve_end_time(
+    group: &group::Group,
+    resolved: &time::ResolvedTime,
+    zone: &jiff::tz::TimeZone,
+) -> Result<Option<time::ResolvedTime>, ImportError> {
+    if group.end_local.is_empty() {
+        return Ok(None);
+    }
+    let end_resolved = time::resolve(&group.end_local, zone)?;
+    let start_instant: jiff::Timestamp =
+        resolved
+            .started_at
+            .parse()
+            .map_err(|err| ImportError::Inconsistent {
+                message: format!("started_at is not an instant: {err}"),
+            })?;
+    let end_instant: jiff::Timestamp =
+        end_resolved
+            .started_at
+            .parse()
+            .map_err(|err| ImportError::Inconsistent {
+                message: format!("ended_at is not an instant: {err}"),
+            })?;
+    if end_instant < start_instant {
+        return Err(ImportError::InvalidFields {
+            faults: vec![FieldFault {
+                line: group.rows[0].line,
+                column: "end_time".into(),
+                reason: "end_time is before start_time".into(),
+            }],
+        });
+    }
+    Ok(Some(end_resolved))
 }

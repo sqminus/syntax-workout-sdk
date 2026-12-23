@@ -5,14 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Runs on every push and pull request, including docs-only changes.
-# ci.yml path-ignores Markdown, so this workflow is what checks the
-# concurrency group and the XCFramework head SHA expression.
-#
-# A newer pull_request run cancels the in-progress run in this group.
-# Push and workflow_dispatch do not share a group: GitHub cancels a pending
-# run in the same group even when cancel-in-progress is false. A queued
-# master run stays queued.
+# WHY: runs on every push and PR, including docs-only changes where ci.yml is
+# path-ignored, so concurrency and artifact SHA checks always run.
+# WHY: push and workflow_dispatch use github.run_id so GitHub does not cancel
+# queued master runs even when cancel-in-progress is false.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -31,7 +27,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           clean: true
-      - name: Install pinned PyYAML
+      - name: Install pinned PyYAML and ruff
         shell: bash
         run: |
           set -euo pipefail
@@ -50,7 +46,7 @@ jobs:
           venv="${RUNNER_TEMP}/ci-lint-venv"
           rm -rf "$venv"
           "$base" -m venv "$venv"
-          "$venv/bin/pip" install --disable-pip-version-check -r .github/requirements-ci-lint.txt
+          "$venv/bin/pip" install --disable-pip-version-check -r .github/requirements-ci-lint.txt ruff
           "$venv/bin/python" - << 'PY'
           import pathlib
           import re
@@ -76,12 +72,10 @@ jobs:
           "$py" .github/scripts/assemble-release-artifacts.py --self-test
       - name: Run static quality gates
         shell: bash
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
-        run: bash scripts/verify hygiene
+        run: |
+          set -euo pipefail
+          export PATH="${RUNNER_TEMP}/ci-lint-venv/bin:${PATH}"
+          bash scripts/verify hygiene
       - name: Secret scan (gitleaks)
         uses: gitleaks/gitleaks-action@v2
         env:

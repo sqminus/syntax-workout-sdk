@@ -13,7 +13,7 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parents[1])
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from verify_lib.comment_hygiene import scan_slash_lines
+from verify_lib.comment_hygiene import scan_slash_lines  # noqa: E402
 
 PROD_GLOBS = ("crates/*/src", "bindings/*/src")
 _TICKET_ID_RE = re.compile(r"\b(?:SYN-N\d+|CT-N\d+|B-\d{3})\b")

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Install the Swift toolchain pinned in bindings/swift/toolchain.toml.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)

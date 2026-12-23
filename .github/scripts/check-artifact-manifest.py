@@ -148,8 +148,8 @@ def select_stamp_sha(
             f"refusing to stamp: ARTIFACT_HEAD_SHA {artifact_head_sha} does not match "
             f"the commit being published {publishing}",
         )
-    # The checkout must be the commit being published. On pull_request that is
-    # the PR head; github.sha and the default checkout are the merge ref.
+    # INVARIANT: the checkout must be the commit being published. On pull_request
+    # that is the PR head; github.sha and the default checkout are the merge ref.
     if checkout_sha and checkout_sha != publishing:
         if event_name == "pull_request" and checkout_sha == commit_sha:
             raise PublishError(

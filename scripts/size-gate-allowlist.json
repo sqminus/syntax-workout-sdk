@@ -9,10 +9,10 @@
       "max_lines": 467
     },
     ".github/scripts/check-ci-lints.py": {
-      "max_lines": 1321
+      "max_lines": 1322
     },
     "bindings/swift/src/lib.rs": {
-      "max_lines": 839
+      "max_lines": 832
     },
     "bindings/swift/src/planning.rs": {
       "max_lines": 439
@@ -25,6 +25,9 @@
     },
     "crates/cli/src/catalog.rs": {
       "max_lines": 504
+    },
+    "crates/cli/src/commands/schedule.rs": {
+      "max_lines": 412
     },
     "crates/cli/src/validate.rs": {
       "max_lines": 548
@@ -39,7 +42,7 @@
       "max_lines": 628
     },
     "crates/import/src/bin/syntax-import.rs": {
-      "max_lines": 593
+      "max_lines": 556
     },
     "crates/import/src/convert/assemble.rs": {
       "max_lines": 575
@@ -66,7 +69,7 @@
       "max_lines": 534
     },
     "crates/markdown/src/parse.rs": {
-      "max_lines": 478
+      "max_lines": 477
     },
     "crates/markdown/src/schedule.rs": {
       "max_lines": 814
@@ -90,9 +93,6 @@
     },
     ".github/scripts/check-ci-lints.py:lint_workflow_text": {
       "max_lines": 60
-    },
-    "bindings/swift/src/lib.rs:map_edit_error": {
-      "max_lines": 53
     },
     "bindings/swift/src/report.rs:push_body": {
       "max_lines": 89
@@ -127,8 +127,8 @@
     "crates/cli/src/commands/library.rs:exercises": {
       "max_lines": 68
     },
-    "crates/cli/src/commands/library.rs:exercises_add": {
-      "max_lines": 109
+    "crates/cli/src/commands/library.rs:parse_catalog_draft": {
+      "max_lines": 52
     },
     "crates/cli/src/commands/next.rs:next_set": {
       "max_lines": 52
@@ -140,7 +140,7 @@
       "max_lines": 55
     },
     "crates/cli/src/commands/schedule.rs:schedule_set": {
-      "max_lines": 121
+      "max_lines": 77
     },
     "crates/cli/src/mcp.rs:dispatch": {
       "max_lines": 65
@@ -166,14 +166,11 @@
     "crates/core/src/validate.rs:visit_node": {
       "max_lines": 64
     },
-    "crates/import/src/bin/syntax-import.rs:main": {
-      "max_lines": 157
-    },
     "crates/import/src/convert/group.rs:group_workouts": {
       "max_lines": 74
     },
     "crates/import/src/convert/mod.rs:prepare": {
-      "max_lines": 132
+      "max_lines": 74
     },
     "crates/import/src/convert/render.rs:render_block_row": {
       "max_lines": 53
@@ -206,7 +203,7 @@
       "max_lines": 53
     },
     "crates/markdown/src/parse.rs:parse": {
-      "max_lines": 107
+      "max_lines": 55
     },
     "crates/markdown/src/plan.rs:parse": {
       "max_lines": 92

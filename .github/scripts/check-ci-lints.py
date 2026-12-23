@@ -35,16 +35,15 @@ from pathlib import Path
 
 import yaml
 
-# Private-use sentinels so a literal "github.run_id" in a group string cannot
-# satisfy the check. Only the real context values render as these sentinels.
+# WHY: private-use sentinels ensure a literal "github.run_id" in a group
+# string cannot satisfy the check; only real context values render as sentinels.
 RUN_ID = "\ue000github.run_id\ue001"
 HEAD_SHA = "\ue000head.sha\ue001"
 MERGE_SHA = "\ue000merge.sha\ue001"
 COMMIT_SHA = "\ue000commit.sha\ue001"
 
-# Only a pull_request event may cancel an in-progress run, and only a
-# pull_request event may omit github.run_id. pull_request_target is not a
-# pull_request.
+# INVARIANT: only pull_request may cancel an in-progress run or omit
+# github.run_id; pull_request_target is not pull_request.
 PR_EVENT = "pull_request"
 
 DEFAULT_BRANCH = "master"
@@ -175,10 +174,10 @@ def glob_match(pattern: str, branch: str) -> bool:
 
 
 def filter_matches(patterns: list[str], branch: str) -> bool:
-    positives = [pattern[1:] if pattern.startswith("!") else pattern for pattern in patterns if not pattern.startswith("!")]
+    positives = [pattern for pattern in patterns if not pattern.startswith("!")]
     negatives = [pattern[1:] for pattern in patterns if pattern.startswith("!")]
-    # A filter with only negations is invalid in GitHub. Fail closed: treat
-    # the branch as included so the run_id rule still applies.
+    # WHY: a filter with only negations is invalid in GitHub; fail closed so
+    # the run_id rule still applies.
     if not positives:
         return True
     matched = any(glob_match(pattern, branch) for pattern in positives)
@@ -235,7 +234,7 @@ def qualifying_events(triggers: dict[str, object], runs_on) -> tuple[set[str], s
 
 
 def is_truthy(value: object) -> bool:
-    # bool is a subclass of int. False == 0, so check bool first.
+    # WHY: bool is a subclass of int (False == 0), so check bool first.
     if isinstance(value, bool) or value is None:
         return bool(value)
     if isinstance(value, (int, float)):
@@ -371,9 +370,8 @@ class Parser:
         return value
 
     def parse_or(self) -> object:
-        # GitHub `&&` / `||` return operands, like JavaScript. The concurrency
-        # idiom `event == 'pull_request' && github.ref || github.run_id`
-        # depends on that. Boolean coercion would drop run_id.
+        # WHY: GitHub `&&`/`||` return operands like JavaScript, which
+        # `event == 'pull_request' && github.ref || github.run_id` relies on.
         left = self.parse_and()
         while self._at("||"):
             self.advance()
@@ -466,8 +464,8 @@ class Parser:
                 if current is None:
                     return ""
                 continue
-            # Actions stringifies a missing pull_request payload as empty.
-            # A typo under a present pull_request object stays an error.
+            # WHY: Actions stringifies a missing pull_request payload as empty;
+            # a typo under a present pull_request object stays an error.
             event = self.context.get("github", {}).get("event", {})
             payload_present = isinstance(event, dict) and "pull_request" in event
             if walked[:3] == ["github", "event", "pull_request"] and not payload_present:
@@ -614,7 +612,7 @@ def job_runs_on(job: dict):
         try:
             return is_truthy(evaluate_if(job["if"], event_name))
         except EvalError:
-            # Unknown conditions still run, so the group rule still applies.
+            # WHY: unknown conditions still run, so the group rule still applies.
             return True
 
     return runs_on
@@ -1266,7 +1264,8 @@ class LintTests(unittest.TestCase):
         self.assertEqual(result.findings, [])
 
     def test_shared_group_message_names_the_pending_cancel(self) -> None:
-        found = lint_workflow_text("bad-shared-group.yml", (FIXTURES / "bad-shared-group.yml").read_text(encoding="utf-8"))
+        text = (FIXTURES / "bad-shared-group.yml").read_text(encoding="utf-8")
+        found = lint_workflow_text("bad-shared-group.yml", text)
         self.assertEqual([item.rule for item in found], ["shared-group"])
         self.assertIn("push", found[0].message)
         self.assertIn("cancel-in-progress is false", found[0].message)

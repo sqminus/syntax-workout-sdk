@@ -4,11 +4,11 @@
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 UPSTREAM = Path.home() / "dev/syntax-upstream"
@@ -178,8 +178,8 @@ def db_entry(row):
     else:
         mode = "bodyweight" if equipment == "body only" else "weight_reps"
     instructions = [re.sub(r"\s+", " ", step).strip() for step in row["instructions"] if step.strip()]
-    # Preserve the source wording and complete steps. Omit instruction sets that
-    # cannot fit without dropping steps or keeping a single paragraph.
+    # INVARIANT: preserve source wording and complete steps; omit sets that
+    # cannot fit without truncating steps.
     if not 2 <= len(instructions) <= 4 or max(map(len, instructions)) > 320:
         instructions = []
     return exercise(name, equipment, primary, secondary, mode,

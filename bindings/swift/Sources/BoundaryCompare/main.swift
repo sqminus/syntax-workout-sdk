@@ -1,8 +1,8 @@
 import Foundation
 import SyntaxWorkoutUniffi
 
-// Canonical JSONL. Key order matches bindings/swift/src/report.rs.
-// Floats are 16 lowercase hex digits of the IEEE-754 bit pattern.
+// INVARIANT: canonical JSONL key order matches bindings/swift/src/report.rs,
+// with floats encoded as 16 lowercase hex IEEE-754 bit digits.
 
 func die(_ message: String, code: Int32 = 1) -> Never {
     let data = Data((message + "\n").utf8)
@@ -188,7 +188,7 @@ func valueLine(name: String, key: String, value: [String: Any]) throws -> String
         withJSONObject: ["case": name, "status": "ok", key: value],
         options: [.sortedKeys]
     )
-    // Match serde_json's slash encoding on the package's macOS deployment target.
+    // WHY: match serde_json's slash encoding on the macOS deployment target.
     return String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\\/", with: "/")
 }
 

@@ -69,22 +69,100 @@ enum DistArg {
     M,
 }
 
-fn main() -> ExitCode {
-    match Cli::parse().command {
-        Command::Detect { file } => {
-            match read(&file).and_then(|bytes| detect(&bytes).map_err(|err| err.to_string())) {
-                Ok(detected) => {
-                    println!("layout: {}", detected.layout.as_str());
-                    println!("delimiter: {}", detected.delimiter as char);
-                    println!("bom: {}", detected.bom);
-                    ExitCode::SUCCESS
-                }
-                Err(err) => {
-                    eprintln!("{err}");
-                    ExitCode::from(1)
-                }
-            }
+fn run_detect(file: &Path) -> Result<(), String> {
+    let bytes = read(file)?;
+    let detected = detect(&bytes).map_err(|err| err.to_string())?;
+    println!("layout: {}", detected.layout.as_str());
+    println!("delimiter: {}", detected.delimiter as char);
+    println!("bom: {}", detected.bom);
+    Ok(())
+}
+
+fn run_plan(
+    file: &Path,
+    tz: &str,
+    weight_unit: Option<MassArg>,
+    distance_unit: Option<DistArg>,
+    out: &Path,
+    dry_run: bool,
+) -> Result<bool, String> {
+    let bytes = read(file)?;
+    refuse_symlink_out(out)?;
+    let index = index_vault(out)?;
+    let planned = plan(&bytes, &options(tz, weight_unit, distance_unit), &index)
+        .map_err(|err| err.to_string())?;
+    println!(
+        "workouts: {} new files: {}",
+        planned.report.workout_count,
+        planned.files.len()
+    );
+    println!(
+        "already imported: {}",
+        planned.report.already_imported.len()
+    );
+    println!("conflicts: {}", planned.report.conflicts.len());
+    for conflict in &planned.report.conflicts {
+        eprintln!(
+            "conflict {}: existing sha {} new sha {}",
+            conflict.import_id, conflict.existing_sha256, conflict.new_sha256
+        );
+    }
+    for planned_file in &planned.files {
+        println!("{}", planned_file.relative_path);
+    }
+    if dry_run {
+        return Ok(planned.report.conflicts.is_empty());
+    }
+    commit_plan(out, &planned)?;
+    Ok(true)
+}
+
+fn run_roundtrip(
+    file: &Path,
+    tz: &str,
+    weight_unit: Option<MassArg>,
+    distance_unit: Option<DistArg>,
+) -> Result<(), String> {
+    let bytes = read(file)?;
+    let opts = options(tz, weight_unit, distance_unit);
+    let normalized = normalize(&bytes, &opts).map_err(|err| err.to_string())?;
+    let planned = plan(&bytes, &opts, &VaultIndex::default()).map_err(|err| err.to_string())?;
+    for planned_file in planned
+        .files
+        .iter()
+        .filter(|f| f.kind == syntax_workout_import::FileKind::Workout)
+    {
+        let text = std::str::from_utf8(&planned_file.contents)
+            .map_err(|err| format!("{} is not utf-8: {err}", planned_file.relative_path))?;
+        let doc = MarkdownDocument::parse(text);
+        if !doc.covers_source() || doc.editability() != &Editability::Editable {
+            return Err(format!("{} is not editable", planned_file.relative_path));
         }
+    }
+    let projected = project(&planned).map_err(|err| err.to_string())?;
+    if projected == normalized {
+        println!("roundtrip ok: {} workouts", normalized.len());
+        return Ok(());
+    }
+    eprintln!(
+        "roundtrip mismatch: normalize produced {} workouts, project produced {}",
+        normalized.len(),
+        projected.len()
+    );
+    for (index, (left, right)) in normalized.iter().zip(&projected).enumerate() {
+        if left != right {
+            eprintln!("first mismatch at workout {index} {}", left.import_id);
+            eprintln!("normalize title: {} {}", left.title_date, left.title);
+            eprintln!("project title: {} {}", right.title_date, right.title);
+            break;
+        }
+    }
+    Err(String::new())
+}
+
+fn main() -> ExitCode {
+    let outcome = match Cli::parse().command {
+        Command::Detect { file } => run_detect(&file).map(|()| true),
         Command::Plan {
             file,
             tz,
@@ -92,137 +170,22 @@ fn main() -> ExitCode {
             distance_unit,
             out,
             dry_run,
-        } => {
-            let bytes = match read(&file) {
-                Ok(bytes) => bytes,
-                Err(err) => {
-                    eprintln!("{err}");
-                    return ExitCode::from(1);
-                }
-            };
-            if let Err(err) = refuse_symlink_out(&out) {
-                eprintln!("{err}");
-                return ExitCode::from(1);
-            }
-            let index = match index_vault(&out) {
-                Ok(index) => index,
-                Err(err) => {
-                    eprintln!("{err}");
-                    return ExitCode::from(1);
-                }
-            };
-            match plan(&bytes, &options(&tz, weight_unit, distance_unit), &index) {
-                Ok(planned) => {
-                    println!(
-                        "workouts: {} new files: {}",
-                        planned.report.workout_count,
-                        planned.files.len()
-                    );
-                    println!(
-                        "already imported: {}",
-                        planned.report.already_imported.len()
-                    );
-                    println!("conflicts: {}", planned.report.conflicts.len());
-                    for conflict in &planned.report.conflicts {
-                        eprintln!(
-                            "conflict {}: existing sha {} new sha {}",
-                            conflict.import_id, conflict.existing_sha256, conflict.new_sha256
-                        );
-                    }
-                    for planned_file in &planned.files {
-                        println!("{}", planned_file.relative_path);
-                    }
-                    if dry_run {
-                        return if planned.report.conflicts.is_empty() {
-                            ExitCode::SUCCESS
-                        } else {
-                            ExitCode::from(1)
-                        };
-                    }
-                    if let Err(err) = commit_plan(&out, &planned) {
-                        eprintln!("{err}");
-                        return ExitCode::from(1);
-                    }
-                    ExitCode::SUCCESS
-                }
-                Err(err) => {
-                    eprintln!("{err}");
-                    ExitCode::from(1)
-                }
-            }
-        }
+        } => run_plan(&file, &tz, weight_unit, distance_unit, &out, dry_run),
         Command::Roundtrip {
             file,
             tz,
             weight_unit,
             distance_unit,
-        } => {
-            let bytes = match read(&file) {
-                Ok(bytes) => bytes,
-                Err(err) => {
-                    eprintln!("{err}");
-                    return ExitCode::from(1);
-                }
-            };
-            let opts = options(&tz, weight_unit, distance_unit);
-            let normalized = match normalize(&bytes, &opts) {
-                Ok(workouts) => workouts,
-                Err(err) => {
-                    eprintln!("{err}");
-                    return ExitCode::from(1);
-                }
-            };
-            let planned = match plan(&bytes, &opts, &VaultIndex::default()) {
-                Ok(planned) => planned,
-                Err(err) => {
-                    eprintln!("{err}");
-                    return ExitCode::from(1);
-                }
-            };
-            for planned_file in planned
-                .files
-                .iter()
-                .filter(|file| file.kind == syntax_workout_import::FileKind::Workout)
-            {
-                let text = match std::str::from_utf8(&planned_file.contents) {
-                    Ok(text) => text,
-                    Err(err) => {
-                        eprintln!("{} is not utf-8: {err}", planned_file.relative_path);
-                        return ExitCode::from(1);
-                    }
-                };
-                let doc = MarkdownDocument::parse(text);
-                if !doc.covers_source() || doc.editability() != &Editability::Editable {
-                    eprintln!("{} is not editable", planned_file.relative_path);
-                    return ExitCode::from(1);
-                }
+        } => run_roundtrip(&file, &tz, weight_unit, distance_unit).map(|()| true),
+    };
+    match outcome {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(err) => {
+            if !err.is_empty() {
+                eprintln!("{err}");
             }
-            match project(&planned) {
-                Ok(projected) if projected == normalized => {
-                    println!("roundtrip ok: {} workouts", normalized.len());
-                    ExitCode::SUCCESS
-                }
-                Ok(projected) => {
-                    eprintln!(
-                        "roundtrip mismatch: normalize produced {} workouts, project produced {}",
-                        normalized.len(),
-                        projected.len()
-                    );
-                    for (index, (left, right)) in normalized.iter().zip(&projected).enumerate() {
-                        if left != right {
-                            eprintln!("first mismatch at workout {index} {}", left.import_id);
-                            eprintln!("normalize title: {} {}", left.title_date, left.title);
-                            eprintln!("project title: {} {}", right.title_date, right.title);
-                            break;
-                        }
-                    }
-                    ExitCode::from(1)
-                }
-                Err(err) => {
-                    eprintln!("{err}");
-                    ExitCode::from(1)
-                }
-            }
+            ExitCode::from(1)
         }
     }
 }

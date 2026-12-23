@@ -1,8 +1,8 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// Linux comparison harness. The generated clang module map links Darwin, so
-// this package builds a separate module from the same generated header.
+// WHY: the generated clang module map links Darwin, so this Linux harness
+// builds a separate module from the same generated header.
 let package = Package(
     name: "syntax-workout-uniffi",
     targets: [

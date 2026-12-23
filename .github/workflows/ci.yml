@@ -8,8 +8,8 @@ on:
       - 'docs/**'
       - 'openspec/**'
       - 'LICENSE*'
-      # cargo test and the Swift binding check read Markdown under
-      # crates/markdown/tests/fixtures. Those paths stay on CI.
+      # WHY: cargo test and the Swift binding check read Markdown under
+      # crates/markdown/tests/fixtures, so those paths stay on CI.
       - '!crates/markdown/tests/fixtures/**/*.md'
   pull_request:
     paths-ignore:
@@ -20,36 +20,22 @@ on:
       - '!crates/markdown/tests/fixtures/**/*.md'
   workflow_dispatch:
 
-# Pull requests share one group per ref, so a newer push cancels the older run.
-# Push and workflow_dispatch use github.run_id, so each run is alone in its
-# group. A later master push does not cancel the in-progress run or replace a
-# pending one. Those runs publish the XCFramework and Swift binding artifacts.
+# WHY: PRs share one group per ref so newer pushes cancel older runs, while
+# push/workflow_dispatch use github.run_id so master artifact runs stay queued.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# MAC_RUNNER_LABELS and LINUX_RUNNER_LABELS are unset or a JSON array of
-# non-empty strings, for example ["self-hosted","macOS","ARM64"].
-# Unset selects the hosted default in runs-on. [], [""], non-strings, bare
-# strings, and invalid JSON fail runs-on at schedule time instead of falling
-# back. Fork pull_request and pull_request_target stay on hosted labels.
-# With both variables unset, every runs-on matches master. When only
-# MAC_RUNNER_LABELS is set, the Ubuntu matrix leg stays on ubuntu-latest.
-# This workflow has no windows leg. publish.yml still uses windows-latest for
-# Build native (x86_64-pc-windows-msvc).
-#
-# actions/setup-python stays on every github-hosted runner, including
-# ubuntu-latest, macos-latest, and fork / pull_request_target. The self-hosted
-# Mac (runner.environment == 'self-hosted' and runner.os == 'macOS') cannot run
-# that action: it mkdir's /Users/runner and its darwin installer runs
-# `sudo installer -pkg`. Those legs use /opt/homebrew/bin/python3.12 (3.12.x)
-# and a per-run venv under RUNNER_TEMP. A self-hosted Linux leg keeps
-# setup-python; /opt/homebrew is the Mac interpreter.
+# WHY: MAC_RUNNER_LABELS and LINUX_RUNNER_LABELS must be unset or a JSON array
+# of non-empty strings; invalid values fail runs-on at schedule time, and fork
+# PRs / pull_request_target stay on GitHub-hosted runners.
+# WHY: self-hosted macOS cannot run actions/setup-python (it mkdirs
+# /Users/runner and runs sudo installer -pkg), so those legs use
+# /opt/homebrew/bin/python3.12 with a per-run venv under RUNNER_TEMP.
 
 jobs:
   bindings-changed:
     name: Binding path filter
-    # Unset MAC_RUNNER_LABELS, and every fork, stay on ubuntu-latest.
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.MAC_RUNNER_LABELS == '') && 'ubuntu-latest' || (startsWith(vars.MAC_RUNNER_LABELS, '[') && endsWith(vars.MAC_RUNNER_LABELS, ']') && !contains(fromJSON(vars.MAC_RUNNER_LABELS), '') && fromJSON(vars.MAC_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.MAC_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.MAC_RUNNER_LABELS), '","')))) && fromJSON(vars.MAC_RUNNER_LABELS)) || fromJSON(format('MAC_RUNNER_LABELS must be a JSON array of non-empty strings, for example ["self-hosted","macOS","ARM64"]. Got {0}', vars.MAC_RUNNER_LABELS)) }}
     timeout-minutes: 20
     outputs:
@@ -711,3 +697,25 @@ jobs:
             "${RUNNER_TEMP}/cargo-target" \
             "${RUNNER_TEMP}/swift-build" \
             "${RUNNER_TEMP}/python3.12-venv"
+
+  msrv:
+    name: MSRV check (1.89)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.89.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: msrv-1.89.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: cargo +1.89.0 check --workspace --lib
+        env:
+          PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python

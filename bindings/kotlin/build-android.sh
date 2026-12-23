@@ -24,7 +24,7 @@ export ANDROID_NDK_HOME
 cargo ndk -t arm64-v8a -t x86_64 --platform 29 -o "$DIST/jniLibs" \
   build --release -p syntax-workout-uniffi
 
-# UniFFI reads interface metadata directly from the packaged Android ELF.
+# WHY: UniFFI reads interface metadata directly from the packaged Android ELF.
 cargo run --manifest-path bindings/swift/Cargo.toml --features cli --bin uniffi-bindgen -- \
   generate --library "$DIST/jniLibs/arm64-v8a/libsyntax_workout_uniffi.so" \
   --language kotlin --config "$HERE/uniffi.toml" --out-dir "$DIST/kotlin" --no-format

@@ -2,10 +2,10 @@ import contextlib
 import copy
 import io
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 from catalog import localize
 
@@ -45,7 +45,6 @@ class CatalogLocaleTests(unittest.TestCase):
 
     def test_legacy_aliases_are_checked_even_on_untranslated_rows(self):
         rows = self.rows.copy()
-        # Extra alias in the existing mobile catalog, absent from the SDK source.
         key = "machine-shoulder-press"
         rows[key] = {**rows[key], "aliases": [*rows[key]["aliases"], "器械肩推"]}
         collisions = localize.validate(self.chinese, "zh-Hans", rows)
@@ -146,7 +145,6 @@ class CatalogLocaleTests(unittest.TestCase):
             pin = app / "sdk/syntax-workout-sdk.rev"
             pin.write_bytes(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=localize.ROOT))
             mobile = dest / self.source.name
-            # Different serialization and row order are valid.
             rows = list(reversed(self.rows.values()))
             mobile.write_bytes(localize.compact({"exercises": rows}))
             localize.export(app, "zh-Hans", False)

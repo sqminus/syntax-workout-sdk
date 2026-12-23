@@ -50,7 +50,7 @@ mod sha1_via_command {
     }
 
     fn sha1_digest(bytes: &[u8]) -> [u8; 20] {
-        // SHA-1 here only checks the pinned fixture bytes. The importer itself uses SHA-256.
+        // WHY: SHA-1 only checks pinned fixture bytes; the importer itself uses SHA-256.
         const H0: [u32; 5] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
         fn rot(value: u32, bits: u32) -> u32 {
             value.rotate_left(bits)

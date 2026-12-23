@@ -18,8 +18,7 @@ ulid = { workspace = true }
 ts-rs = { version = "12", features = ["serde-json-impl"], optional = true }
 
 [features]
-# Derives `ts_rs::TS` for every public type; crate tests verify
-# `bindings/napi/generated/` matches. Enabled by the napi binding.
+# WHY: derives `ts_rs::TS` for bindings/napi and verifies generated TS types.
 ts = ["dep:ts-rs"]
 
 [package.metadata.docs.rs]

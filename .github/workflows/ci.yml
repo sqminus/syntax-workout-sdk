@@ -259,6 +259,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: python3 -m unittest catalog/test_sync_catalog.py catalog/test_localize.py
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
         env:

@@ -38,9 +38,9 @@ ci-lints:
     python3 .github/scripts/check-ci-lints.py
     python3 .github/scripts/check-artifact-manifest.py --self-test
 
-# python3 -m unittest catalog/test_sync_catalog.py
+# python3 -m unittest catalog/test_sync_catalog.py catalog/test_localize.py
 catalog-test:
-    python3 -m unittest catalog/test_sync_catalog.py
+    python3 -m unittest catalog/test_sync_catalog.py catalog/test_localize.py
 
 # cd bindings/napi && npm install && npm run build && npm test
 bindings-napi:

@@ -31,3 +31,74 @@ and use `--base-exercise NAME` to name the base exercise. MCP takes
 `instructions` as an array and `base_exercise` as a string. Duplicate
 errors include the canonical `matched` name. Use `--force` to override
 a standard name or alias match and `--update` to edit a stored custom row.
+
+## Offline translations
+
+Edit `catalog/locales/<tag>.json` in this repository. The `zh-Hans` pack
+covers 350 names, 61 terms and 13 sets of instructions. The Chinese cues
+adapt the English guidance on push-up hand spacing, plank duration and
+squat depth to individual control and posture. The source hashes track
+the original steps. They do not certify safety. Have a qualified coach
+review these adaptations before distribution.
+
+Keep the base catalog and every stored name in
+English. A localized label or alias helps with display and search only.
+After a selection, return the original exercise and retain its ID and
+canonical name. Leave custom names and user text alone.
+
+Schema 1 uses a language tag matching the file stem, an `exercises` object
+keyed by stable catalog IDs and a `terms` object keyed by the original
+`group.`, `equipment.` or `muscle.` token. Omit missing entries to keep the
+English fallback. A minimal pack looks like this.
+
+```json
+{
+  "schema": 1,
+  "locale": "zh-Hans",
+  "exercises": {
+    "bench-press": {"name": "卧推", "aliases": ["平板卧推"]}
+  },
+  "terms": {"group.chest": "胸部", "equipment.barbell": "杠铃"}
+}
+```
+
+- Use a nonempty name. Omit `aliases` when there are no alternatives.
+  Multiple IDs may share a label. Show all candidates with distinguishing
+  details, such as equipment and the original name. Export checks labels
+  against both SDK and mobile names and aliases. For an intentional
+  ambiguity, record the normalized label and sorted IDs in
+  `REVIEWED_AMBIGUITIES` in `catalog/localize.py` and test both choices.
+- Translate instructions as a complete ordered list after reviewing every
+  source step. Include `sourceInstructionsSha256` with the SHA-256 of the
+  compact UTF-8 JSON array of English steps, without ASCII escaping or a
+  trailing newline. When the source changes, review the translation again
+  or omit both fields to use English. Have a fluent reviewer check safety
+  and exercise terminology before distribution.
+- Keep app interface copy in the client. Existing CLI, SDK and binding
+  behavior does not depend on the device locale.
+
+Run the following commands from the SDK root. Substitute the path to the
+mobile client for `../syntax`. The SDK checkout must include the Git commit
+recorded in the client's `sdk/syntax-workout-sdk.rev`. The current English
+catalog must match that commit byte for byte. Translation changes alone
+can use a newer SDK checkout.
+
+```sh
+python3 -m unittest catalog/test_sync_catalog.py catalog/test_localize.py
+python3 catalog/localize.py ../syntax --locale zh-Hans
+python3 catalog/localize.py ../syntax --locale zh-Hans --check
+```
+
+The exporter compares IDs, English names, instructions and classification
+tokens with the mobile catalog. It reports name and step coverage,
+ambiguous search labels and changed IDs. It writes a pack and a sibling
+manifest beneath `ios/Syntax/Catalog/`. Android copies the same files.
+Run with `--check` to compare both files byte for byte without writing.
+
+The manifest records the binary SDK pin, the SHA-256 of the raw mobile
+catalog and the SHA-256 of the exported pack including its final newline.
+The mapping digest covers the compact UTF-8 JSON array of
+`[id, English name]` pairs sorted by ID with no trailing newline.
+Include the translation source revision and pack digest in the review.
+Update a client's independent pack checksum only after verifying the
+export. Never edit generated copies by hand.

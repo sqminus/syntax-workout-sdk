@@ -1,5 +1,6 @@
 //! Every JSON example in `examples/` parses, validates, and round-trips.
 
+#![expect(clippy::unwrap_used, reason = "integration test helpers")]
 use std::fs;
 use std::path::PathBuf;
 use syntax_workout_core::{

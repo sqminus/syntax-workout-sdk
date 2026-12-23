@@ -1,5 +1,6 @@
 //! Library tests: layout detection, normalization, planning, dedup, and projection.
 
+#![expect(clippy::unwrap_used, reason = "integration test helpers")]
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;

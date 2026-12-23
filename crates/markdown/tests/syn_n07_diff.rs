@@ -13,6 +13,7 @@
 //! unparsed set lines are recorded from the oracle and are not dropped from
 //! the comparison by weakening the expected value.
 
+#![expect(clippy::unwrap_used, reason = "integration test helpers")]
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};

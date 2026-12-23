@@ -265,8 +265,6 @@ pub fn compute_tree_stats(root: &Node) -> TreeStats {
     visitor.into_tree_stats()
 }
 
-// ── helpers ──────────────────────────────────────────────────────────
-
 fn extract_weight_kg(measures: &[Measure]) -> Option<f64> {
     measures.iter().find_map(|m| match m {
         Measure::Weight { amount, unit } => {

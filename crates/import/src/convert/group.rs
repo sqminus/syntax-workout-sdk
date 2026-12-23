@@ -48,9 +48,8 @@ pub(super) fn group_workouts(rows: &[SrcRow], cols: &Cols) -> Vec<Group> {
             name,
             number,
         };
-        let same = groups.last().is_some_and(|group| group.key == key);
-        if same {
-            groups.last_mut().unwrap().rows.push(clone_row(row));
+        if let Some(last) = groups.last_mut().filter(|group| group.key == key) {
+            last.rows.push(clone_row(row));
         } else {
             groups.push(Group {
                 key,

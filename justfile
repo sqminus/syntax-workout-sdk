@@ -7,14 +7,18 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
-# Fast inner loop: cargo fmt --all -- --check, then workspace tests.
-l0: fmt test
+# Fast inner loop: cargo fmt, static hygiene gates, then workspace tests.
+l0: fmt hygiene test
 
-# fmt, lint, doc, test, ci-lints, and catalog-test.
-l1: fmt lint doc test ci-lints catalog-test
+# fmt, lint, doc, test, hygiene, ci-lints, and catalog-test.
+l1: fmt lint doc test hygiene ci-lints catalog-test
 
 # Alias of l1.
 verify: l1
+
+# Static quality gates (comment-hygiene, source-hygiene, size-gate, committed-binaries, code-map).
+hygiene:
+    bash scripts/verify hygiene
 
 # cargo fmt --all -- --check
 fmt:

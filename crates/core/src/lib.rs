@@ -79,6 +79,7 @@ pub use visit::{Visit, walk_node};
 pub use workout::Workout;
 
 #[cfg(all(test, feature = "ts"))]
+#[expect(clippy::unwrap_used, reason = "test-only TS export verification")]
 mod ts_export_tests {
     use std::collections::BTreeMap;
     use std::fs;

@@ -1,5 +1,6 @@
 //! Enforces one source of truth for 1RM (`estimate_1rm`) and lb/kg conversion (`LBS_TO_KG`).
 
+#![expect(clippy::unwrap_used, reason = "integration test helpers")]
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};

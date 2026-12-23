@@ -1,5 +1,6 @@
 //! End-to-end tests for the `syntax` binary against temporary vaults.
 
+#![expect(clippy::unwrap_used, reason = "integration test helpers")]
 mod common;
 
 use std::fs;
@@ -26,8 +27,6 @@ fn fixture_vault() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../markdown/tests/fixtures/syn-n03/syntax-app/fixtures/vault")
 }
-
-// ------------------------------------------------------------- global
 
 #[test]
 fn help_version_and_usage_errors() {
@@ -105,8 +104,6 @@ fn vault_resolution_flag_env_and_cwd() {
     assert_eq!(json["vault"], ".");
 }
 
-// ------------------------------------------------------------- summary
-
 #[test]
 fn summary_all_time() {
     let vault = TempVault::sample();
@@ -164,8 +161,6 @@ fn summary_of_empty_vault_and_next_flag() {
     assert_eq!(json["next_exists"], true);
     assert_eq!(json["coach_exists"], false);
 }
-
-// ------------------------------------------------------------- history
 
 #[test]
 fn history_lists_recent_workouts_newest_first() {
@@ -269,8 +264,6 @@ fn history_of_program_only_exercise_is_empty() {
     assert_eq!(json["sessions"], json!([]));
 }
 
-// ------------------------------------------------------------- pr
-
 #[test]
 fn pr_records_per_exercise() {
     let vault = TempVault::sample();
@@ -327,8 +320,6 @@ fn pr_ignores_warmups_and_filters_by_exercise() {
         "{text}"
     );
 }
-
-// ------------------------------------------------------------- exercises
 
 #[test]
 fn exercises_are_deduplicated_with_counts() {
@@ -392,8 +383,6 @@ fn exercises_follow_custom_aliases() {
     assert_eq!(lat["custom"], true);
     assert_eq!(lat["sessions"], 1);
 }
-
-// ------------------------------------------------------------- validate
 
 #[test]
 fn validate_clean_vault() {
@@ -545,8 +534,6 @@ fn validate_fixture_vault_from_markdown_crate() {
     assert_eq!(streams["warnings"], json!([]));
     assert_eq!(streams["errors"], json!([]));
 }
-
-// ------------------------------------------------------------- next
 
 #[test]
 fn next_set_normalizes_names_and_writes_documented_format() {
@@ -760,8 +747,6 @@ fn next_show_reports_hand_edited_problems() {
     assert_eq!(json["warnings"].as_array().unwrap().len(), 1);
 }
 
-// ------------------------------------------------------------- coach
-
 #[test]
 fn coach_show_reads_coach_preferences_and_body() {
     let vault = TempVault::sample();
@@ -791,8 +776,6 @@ fn stdin_is_ignored_outside_mcp() {
         .unwrap();
     assert_eq!(out.status.code(), Some(0));
 }
-
-// ------------------------------------------------------------- exercises add/rm
 
 #[test]
 fn exercises_add_update_and_remove_round_trip() {
@@ -1182,8 +1165,6 @@ fn legacy_catalog_entries_with_empty_muscles_are_read_and_preserved() {
     assert_eq!(written[1], source[1]);
 }
 
-// ------------------------------------------------------------- routine
-
 #[test]
 fn routine_remove_prefers_exact_slug_and_rejects_ambiguous_titles() {
     let vault = TempVault::empty();
@@ -1311,8 +1292,6 @@ fn routine_list_show_set_and_rm() {
     let missing = run(&vault.root, &["routine", "show", "nope"]);
     assert_eq!(missing.code, 1);
 }
-
-// ------------------------------------------------------------- goals and schedule
 
 #[test]
 fn goal_list_show_set_and_rm() {

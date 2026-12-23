@@ -206,7 +206,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # macOS runners expose Python 3.14. PyO3 0.23 rejects anything newer than 3.13,
       # and `cargo clippy` and `cargo test --workspace` build the Python binding.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: runner.environment != 'self-hosted' || runner.os != 'macOS'
         with:
           python-version: "3.12"
@@ -384,7 +384,7 @@ jobs:
         with:
           toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: runner.environment != 'self-hosted' || runner.os != 'macOS'
         with:
           python-version: "3.12"
@@ -485,7 +485,7 @@ jobs:
         with:
           path: ~/.local/opt/swift-6.3.3-RELEASE-ubuntu24.04
           key: swift-6.3.3-ubuntu24.04-${{ hashFiles('bindings/swift/toolchain.toml') }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: bash bindings/swift/scripts/install-swift.sh
@@ -631,7 +631,7 @@ jobs:
         with:
           toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: runner.environment != 'self-hosted' || runner.os != 'macOS'
         with:
           python-version: "3.12"
@@ -713,7 +713,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: msrv-1.89.0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: cargo +1.89.0 check --workspace --lib

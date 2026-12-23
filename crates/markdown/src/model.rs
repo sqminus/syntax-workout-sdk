@@ -321,6 +321,7 @@ pub(crate) struct Block {
 ///
 /// This is not the SDK workout tree. There is no conversion into `Workout`
 /// or `Node`.
+#[must_use]
 #[derive(Debug, Clone, PartialEq)]
 pub struct MarkdownDocument {
     pub(crate) source: String,

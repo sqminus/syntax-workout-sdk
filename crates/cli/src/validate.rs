@@ -144,7 +144,7 @@ impl Report {
                             file.path, issue.message
                         )),
                         None => {
-                            out.push_str(&format!("{}: {level}: {}\n", file.path, issue.message))
+                            out.push_str(&format!("{}: {level}: {}\n", file.path, issue.message));
                         }
                     }
                 }
@@ -245,7 +245,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
         return;
     };
     let mut entries: Vec<_> = entries.filter_map(Result::ok).collect();
-    entries.sort_by_key(|entry| entry.file_name());
+    entries.sort_by_key(fs::DirEntry::file_name);
     for entry in entries {
         let name = entry.file_name().to_string_lossy().into_owned();
         if name.starts_with('.') || name == "target" || name == "node_modules" {
@@ -436,10 +436,10 @@ fn check_workout(path: &Path, source: &str, report: &mut FileReport) {
         match diagnostic.construct {
             Unpreserved::Streams | Unpreserved::Laps | Unpreserved::OtherFence => {}
             Unpreserved::UnclosedFence | Unpreserved::MixedNewlines | Unpreserved::ExtraHeading => {
-                report.errors.push(issue)
+                report.errors.push(issue);
             }
             Unpreserved::UnparsedSet | Unpreserved::UnattachedList | Unpreserved::UnknownLine => {
-                report.warnings.push(issue)
+                report.warnings.push(issue);
             }
         }
     }

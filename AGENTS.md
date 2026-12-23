@@ -36,7 +36,7 @@ Paths are repo-relative; `scripts/verify_lib/code_map.py` fails if any path here
 - Comments explain why, not what. Prefer a clearer name or smaller function over a comment. `scripts/verify_lib/comment_hygiene.py` enforces both slop bans (banners, numbered steps, commented-out code, bare suppressions) and the comment allowlist (`///`/`//!`, license, issue/URL, rule-named directive, or `WHY:`/`SAFETY:`/`INVARIANT:`/`WORKAROUND:`) repo-wide across all code and config files with zero diff-only exceptions.
 - Production source (`crates/*/src/`, `bindings/*/src/`) must not contain card/checklist IDs (`SYN-Nxx`, `CT-Nxx`, `B-xxx`), hardcoded 40-char commit SHAs, or process wording (`Surveyor`, `Shipwright`, `verifier`, `device gate`, `device result`). Enforced by `scripts/verify_lib/source_hygiene.py`.
 - New production files must be ≤400 lines and functions ≤50 lines (`scripts/verify_lib/size_gate.py`). Grandfathered legacy entries in `scripts/size-gate-allowlist.json` may only shrink, never grow.
-- Workspace Clippy forbids `unsafe`, bare `#[allow(...)]` (use `#[expect(..., reason = "...")]`), `dbg!`, `todo!`, `unimplemented!`, and `.unwrap()` in production code (`clippy.toml` permits `.unwrap()` in `#[cfg(test)]`).
+- Workspace Clippy forbids `unsafe`, bare `#[allow(...)]` (use `#[expect(..., reason = "...")]`), `dbg!`, `todo!`, `unimplemented!`, `.unwrap()`, and `.expect()` in production code (`clippy.toml` permits `.unwrap()` and `.expect()` in `#[cfg(test)]`).
 
 ## Commands (`.github/workflows/ci.yml` is the source of truth)
 

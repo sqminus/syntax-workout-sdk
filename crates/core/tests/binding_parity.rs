@@ -1,6 +1,8 @@
 //! Enforces public function parity across `crates/core`, `bindings/napi`, and `bindings/python`.
 
 #![expect(clippy::unwrap_used, reason = "integration test helpers")]
+#![expect(clippy::expect_used, reason = "integration test helpers")]
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};

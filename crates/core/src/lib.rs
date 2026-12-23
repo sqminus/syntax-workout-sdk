@@ -79,7 +79,11 @@ pub use visit::{Visit, walk_node};
 pub use workout::Workout;
 
 #[cfg(all(test, feature = "ts"))]
-#[expect(clippy::unwrap_used, reason = "test-only TS export verification")]
+#[expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "test-only TS export verification"
+)]
 mod ts_export_tests {
     use std::collections::BTreeMap;
     use std::fs;
@@ -230,5 +234,23 @@ mod ts_export_tests {
             "TypeScript declarations in bindings/napi/generated/ drifted from syntax-workout-core:\n  {}\nRun `{REGENERATE_CMD}` and commit the result.",
             diffs.join("\n  ")
         );
+    }
+}
+
+#[cfg(test)]
+mod send_sync_tests {
+    use super::*;
+
+    #[test]
+    fn public_types_are_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync + 'static>() {}
+        assert_send_sync::<Workout>();
+        assert_send_sync::<Node>();
+        assert_send_sync::<Measure>();
+        assert_send_sync::<Intensity>();
+        assert_send_sync::<ExecutionMode>();
+        assert_send_sync::<BuilderError>();
+        assert_send_sync::<ValidationError>();
+        assert_send_sync::<StreamValidationError>();
     }
 }

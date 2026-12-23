@@ -205,10 +205,9 @@ fn parse_field(
                 line += 1;
                 continue;
             }
-            let ch = text[index..]
-                .chars()
-                .next()
-                .expect("index is on a char boundary");
+            let Some(ch) = text[index..].chars().next() else {
+                break;
+            };
             value.push(ch);
             index += ch.len_utf8();
         }

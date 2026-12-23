@@ -232,7 +232,7 @@ fn index_workouts(out: &Path, index: &mut VaultIndex) -> Result<(), String> {
         .map_err(|err| format!("{}: {err}", workouts.display()))?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|err| format!("{}: {err}", workouts.display()))?;
-    entries.sort_by_key(|entry| entry.file_name());
+    entries.sort_by_key(fs::DirEntry::file_name);
     for entry in entries {
         let file_type = entry
             .file_type()
@@ -277,7 +277,7 @@ fn index_tree(vault: &Path, dir: &Path, index: &mut VaultIndex) -> Result<(), St
         .map_err(|err| format!("{}: {err}", dir.display()))?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|err| format!("{}: {err}", dir.display()))?;
-    entries.sort_by_key(|entry| entry.file_name());
+    entries.sort_by_key(fs::DirEntry::file_name);
     for entry in entries {
         let file_type = entry
             .file_type()

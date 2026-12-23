@@ -107,7 +107,7 @@ fn tree(dir: &Path) -> Vec<(String, Vec<u8>)> {
             .unwrap()
             .map(|entry| entry.unwrap())
             .collect();
-        entries.sort_by_key(|entry| entry.file_name());
+        entries.sort_by_key(fs::DirEntry::file_name);
         for entry in entries {
             let path = entry.path();
             let rel = path

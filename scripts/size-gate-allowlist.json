@@ -60,7 +60,7 @@
       "max_lines": 694
     },
     "crates/markdown/src/edit.rs": {
-      "max_lines": 1032
+      "max_lines": 988
     },
     "crates/markdown/src/goals.rs": {
       "max_lines": 688

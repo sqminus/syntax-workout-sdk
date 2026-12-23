@@ -24,7 +24,7 @@ thread_local! {
 fn document_covers(doc: &MarkdownDocument) -> bool {
     let covered = doc.covers_source();
     #[cfg(test)]
-    if FORCE_UNCOVERED.with(|flag| flag.get()) {
+    if FORCE_UNCOVERED.with(Cell::get) {
         return false;
     }
     covered

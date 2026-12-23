@@ -509,7 +509,7 @@ impl GoalBuilder {
         }
         let mut body: Vec<String> = Vec::new();
         for line in self.body {
-            if line.trim().is_empty() && body.last().is_some_and(|l| l.is_empty()) {
+            if line.trim().is_empty() && body.last().is_some_and(String::is_empty) {
                 continue;
             }
             body.push(if line.trim().is_empty() {

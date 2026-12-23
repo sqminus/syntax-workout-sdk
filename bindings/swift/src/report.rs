@@ -650,7 +650,7 @@ fn push_opt_bits(out: &mut String, value: Option<f64>) {
 }
 
 pub(crate) fn json_string(value: &str) -> String {
-    serde_json::to_string(value).expect("string encoding")
+    Value::String(value.to_owned()).to_string()
 }
 
 #[cfg(test)]

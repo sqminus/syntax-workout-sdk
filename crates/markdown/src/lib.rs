@@ -43,6 +43,7 @@
 
 pub mod date;
 mod edit;
+mod error;
 pub mod goals;
 mod grammar;
 mod model;
@@ -51,7 +52,8 @@ pub mod plan;
 pub mod routine;
 pub mod schedule;
 
-pub use edit::{AddSet, EditError, SetDraft, SetDraftKind};
+pub use edit::{AddSet, SetDraft, SetDraftKind};
+pub use error::EditError;
 pub use model::{
     CardioLoad, Diagnostic, Editability, ExerciseRef, ExerciseView, Heading, MarkdownDocument,
     MassUnit, MetaEntry, ParsedSet, SetBody, SetLabel, SetUnit, SetView, UNPRESERVED, Unpreserved,
@@ -84,5 +86,15 @@ mod tests {
         ] {
             assert!(ids.contains(&required), "missing {required}");
         }
+    }
+
+    #[test]
+    fn public_types_are_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync + 'static>() {}
+        assert_send_sync::<MarkdownDocument>();
+        assert_send_sync::<EditError>();
+        assert_send_sync::<SetDraft>();
+        assert_send_sync::<AddSet>();
+        assert_send_sync::<Diagnostic>();
     }
 }

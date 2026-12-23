@@ -344,12 +344,11 @@ pub fn probe_panic_is_internal() -> Result<(), BoundaryError> {
 }
 
 fn catch_boundary<T>(body: impl FnOnce() -> Result<T, BoundaryError>) -> Result<T, BoundaryError> {
-    // SAFETY: The hook is process-global. Hold a lock so two calls cannot swap it at
-    // once, and put the previous hook back before returning. The empty hook
-    // keeps the panic message out of stderr; the caller receives
-    // `InternalFailure` instead.
-    static HOOK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _guard = HOOK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    // SAFETY: the panic hook is process-global; hold HOOK while swapping it
+    // to an empty hook so panics stay out of stderr and return `InternalFailure`.
+    use std::sync::{Mutex, PoisonError};
+    static HOOK: Mutex<()> = Mutex::new(());
+    let _guard = HOOK.lock().unwrap_or_else(PoisonError::into_inner);
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(body));

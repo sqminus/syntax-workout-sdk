@@ -269,6 +269,7 @@ impl fmt::Display for BuilderError {
 impl std::error::Error for BuilderError {}
 
 /// Builds a [`Workout`] at [`Workout::SCHEMA_VERSION`].
+#[must_use]
 pub struct WorkoutBuilder {
     id: String,
     sport: Option<String>,
@@ -356,10 +357,7 @@ impl WorkoutBuilder {
     /// Panics if [`WorkoutBuilder::root`] was not called. Use
     /// [`WorkoutBuilder::try_build`] to handle that case.
     pub fn build(self) -> Workout {
-        match self.try_build() {
-            Ok(workout) => workout,
-            Err(err) => panic!("{err}"),
-        }
+        self.try_build().unwrap_or_else(|err| panic!("{err}"))
     }
 }
 

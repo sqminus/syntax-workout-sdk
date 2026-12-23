@@ -560,7 +560,7 @@ fn signature(row: &NormRow, with_weight: bool) -> String {
                 }
             };
             let weight = if with_weight {
-                weight.map(|value| value.to_bits()).unwrap_or(0)
+                weight.map(f64::to_bits).unwrap_or(0)
             } else {
                 0
             };
@@ -631,7 +631,7 @@ fn rejected_inputs_produce_no_files() {
                 ));
             }
             "translated" | "extra-column" => {
-                assert!(matches!(err, ImportError::UnknownLayout { .. }))
+                assert!(matches!(err, ImportError::UnknownLayout { .. }));
             }
             "comma-decimal" | "bad-set-order" | "t-date" => match err {
                 ImportError::InvalidFields { faults } => {
@@ -1231,4 +1231,12 @@ fn cross_source_duplicate_is_skipped_unless_requested() {
             .any(|file| file.kind == FileKind::Workout),
         "a start 120 seconds away is not a cross-source duplicate"
     );
+}
+
+#[test]
+fn public_types_are_send_and_sync() {
+    fn assert_send_sync<T: Send + Sync + 'static>() {}
+    assert_send_sync::<ImportError>();
+    assert_send_sync::<syntax_workout_import::ImportPlan>();
+    assert_send_sync::<ImportOptions>();
 }

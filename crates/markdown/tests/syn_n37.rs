@@ -4,6 +4,8 @@
 //! differs by the target line, or by one inserted line. Failures leave the
 //! source untouched. The vendored 1.0.5 parser is run on the candidates.
 
+#![expect(clippy::expect_used, reason = "integration test helpers")]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;

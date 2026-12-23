@@ -21,15 +21,15 @@ pub const VALID_TYPES: &[&str] = &["compound", "isolation", "cardio", "timed"];
 
 static STANDARD: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../catalog/exercise-catalog.json"))
-        .expect("embedded exercise catalog must be valid JSON")
+        .unwrap_or(Value::Null)
 });
 
 static STANDARD_NAMES: LazyLock<HashMap<String, &'static str>> = LazyLock::new(|| {
     let mut names = HashMap::new();
     for row in standard_exercises() {
-        let name = row["name"]
-            .as_str()
-            .expect("standard exercise must have a name");
+        let Some(name) = row["name"].as_str() else {
+            continue;
+        };
         names.insert(match_key(name), name);
         if let Some(aliases) = row["aliases"].as_array() {
             for alias in aliases.iter().filter_map(Value::as_str) {
@@ -42,9 +42,7 @@ static STANDARD_NAMES: LazyLock<HashMap<String, &'static str>> = LazyLock::new(|
 
 /// Rows of the embedded standard catalog (`catalog/exercise-catalog.json`).
 pub fn standard_exercises() -> &'static [Value] {
-    STANDARD["exercises"]
-        .as_array()
-        .expect("embedded exercise catalog must contain an exercises array")
+    STANDARD["exercises"].as_array().map_or(&[], Vec::as_slice)
 }
 
 /// Lowercase alphanumerics only; used for duplicate detection.

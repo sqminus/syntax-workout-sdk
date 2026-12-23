@@ -23,6 +23,7 @@ pub const LBS_TO_KG: f64 = 0.453_592_37;
 ///
 /// assert!((lbs_to_kg(1.0) - 0.453_592_37).abs() < 1e-12);
 /// ```
+#[must_use]
 pub fn lbs_to_kg(lbs: f64) -> f64 {
     lbs * LBS_TO_KG
 }
@@ -34,6 +35,7 @@ pub fn lbs_to_kg(lbs: f64) -> f64 {
 ///
 /// assert!((kg_to_lbs(lbs_to_kg(135.0)) - 135.0).abs() < 1e-12);
 /// ```
+#[must_use]
 pub fn kg_to_lbs(kg: f64) -> f64 {
     kg / LBS_TO_KG
 }
@@ -48,6 +50,7 @@ pub fn kg_to_lbs(kg: f64) -> f64 {
 /// assert_eq!(estimate_1rm(100.0, 1), 100.0);
 /// assert_eq!(estimate_1rm(60.0, 15), 90.0);
 /// ```
+#[must_use]
 pub fn estimate_1rm(weight: f64, reps: u32) -> f64 {
     if reps <= 1 {
         weight
@@ -198,7 +201,6 @@ impl AllStatsVisitor {
                 })
             })
             .collect();
-
         TreeStats {
             total_sets: self.total_sets,
             total_reps: self.total_reps,
@@ -207,7 +209,6 @@ impl AllStatsVisitor {
         }
     }
 }
-
 impl Visit for AllStatsVisitor {
     fn visit_leaf(
         &mut self,
@@ -216,7 +217,6 @@ impl Visit for AllStatsVisitor {
         ancestors: &[&Node],
     ) {
         self.total_sets += 1;
-
         let reps = extract_reps(measures);
         let weight_kg = extract_weight_kg(measures);
 

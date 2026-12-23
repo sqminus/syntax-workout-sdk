@@ -717,3 +717,33 @@ jobs:
       - run: cargo +1.89.0 check --workspace --lib
         env:
           PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python
+
+  deny:
+    name: Supply chain (cargo-deny)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  semver:
+    name: Semver check (syntax-workout-core)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          clean: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: obi1kenobi/cargo-semver-checks-action@v2
+        with:
+          package: syntax-workout-core
+          baseline-rev: ${{ github.event.pull_request.base.sha }}

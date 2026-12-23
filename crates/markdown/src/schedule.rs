@@ -562,7 +562,7 @@ impl EntryBuilder {
             "start" => doc.errors.push(Issue::new(Some(line_no), START_ERROR)),
             "duration" => match value.parse::<u32>() {
                 Ok(minutes @ 1..=1440) if value.bytes().all(|b| b.is_ascii_digit()) => {
-                    self.entry.duration = Some(minutes)
+                    self.entry.duration = Some(minutes);
                 }
                 _ => doc.errors.push(Issue::new(Some(line_no), DURATION_ERROR)),
             },

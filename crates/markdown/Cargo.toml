@@ -11,7 +11,12 @@ description = "Source-preserving Syntax .workout.md parse, format, and edit prot
 [dependencies]
 
 [dev-dependencies]
+proptest = "1"
 serde_json.workspace = true
+
+[[bench]]
+name = "parse_bench"
+harness = false
 
 [lints]
 workspace = true

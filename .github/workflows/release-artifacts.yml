@@ -238,12 +238,12 @@ jobs:
           persist-credentials: false
           clean: true
       - name: Download iOS XCFramework
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: SyntaxWorkoutFFI-xcframework
           path: ${{ runner.temp }}/ios-artifact
       - name: Download Android dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: syntax-workout-android-dist
           path: ${{ runner.temp }}/android-artifact
@@ -297,7 +297,7 @@ jobs:
           persist-credentials: false
           clean: true
       - name: Download release files
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: syntax-workout-sdk-release
           path: ${{ runner.temp }}/sdk-release

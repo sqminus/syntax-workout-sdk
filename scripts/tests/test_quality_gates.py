@@ -30,9 +30,9 @@ class CommentHygieneTests(unittest.TestCase):
             "    s\n"
             "}\n"
         )
-        self.assertEqual(scan_file("crates/core/src/lib.rs", src, added_lines={1, 2, 3, 4}), [])
+        self.assertEqual(scan_file("crates/core/src/lib.rs", src), [])
 
-    def test_diff_tier_allows_doc_and_why_but_blocks_narration(self) -> None:
+    def test_allows_doc_and_why_but_blocks_narration_repo_wide(self) -> None:
         src = (
             "/// Public API doc.\n"
             "pub fn f() {\n"
@@ -41,12 +41,12 @@ class CommentHygieneTests(unittest.TestCase):
             "    // Add one to x.\n"
             "}\n"
         )
-        findings = scan_file("crates/core/src/lib.rs", src, added_lines={1, 2, 3, 4, 5, 6})
-        self.assertEqual([(f.line, f.rule) for f in findings], [(5, "diff-comment")])
+        findings = scan_file("crates/core/src/lib.rs", src)
+        self.assertEqual([(f.line, f.rule) for f in findings], [(5, "unallowlisted-comment")])
 
     def test_bare_suppression_in_python(self) -> None:
         src = "x = 1  # noqa\ny = 2  # noqa: E501\n"
-        findings = scan_file("scripts/foo.py", src, added_lines={1, 2})
+        findings = scan_file("scripts/foo.py", src)
         self.assertEqual([(f.line, f.rule) for f in findings], [(1, "slop-bare-suppression")])
 
 

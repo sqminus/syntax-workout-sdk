@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
-# Ambiguous labels are safe when clients present every candidate for selection.
+# WHY: ambiguous labels are safe when clients present every candidate for selection.
 REVIEWED_AMBIGUITIES = {
     "zh-Hans": {"俯身划船": ["barbell-row", "dumbbell-row"]},
 }
@@ -105,7 +105,7 @@ def validate(pack, tag, rows):
                     f"{key}: review all steps against source")
         for label in [entry["name"], *entry.get("aliases", [])]:
             lookup.setdefault(search_key(label), set()).add(key)
-    # The mobile export can have extra aliases, including for untranslated rows.
+    # WHY: mobile export can carry extra aliases, including for untranslated rows.
     for key, row in rows.items():
         for label in [row["name"], *row.get("aliases", [])]:
             term = search_key(label)
@@ -118,7 +118,7 @@ def export(app, tag, check):
     check_tag(tag)
     pin = (app / "sdk/syntax-workout-sdk.rev").read_text().strip()
     require(re.fullmatch("[0-9a-f]{40}", pin), "invalid SDK pin")
-    # Translation-only changes may postdate the app's binary SDK pin.
+    # WHY: translation-only changes may postdate the app's binary SDK pin.
     ref = f"{pin}:catalog/exercise-catalog.json"
     pinned = subprocess.run(["git", "show", ref], cwd=ROOT, capture_output=True)
     require(pinned.returncode == 0, f"SDK checkout must contain {pin}")

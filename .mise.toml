@@ -1,16 +1,6 @@
-# Versions follow .github/workflows/ci.yml.
-#
-# Rust is not installed here. rustup reads rust-toolchain.toml (channel
-# 1.100.0, profile minimal, targets aarch64-apple-ios and
-# aarch64-apple-ios-sim). The Rust CI job also installs the rustfmt and
-# clippy components. Swift 6.3.3 and UniFFI 0.32.2 stay in
-# bindings/swift/toolchain.toml.
-#
-# node 22 matches the Rust CI job. `cargo test` runs the TypeScript oracle
-# in crates/markdown/tests/syn_n07_diff.rs with `node`. The napi CI job and
-# publish.yml install Node 20 for npm only.
-# python 3.12 matches every CI job that runs Python. PyO3 0.23 rejects
-# CPython newer than 3.13.
+# WHY: versions follow .github/workflows/ci.yml; rustup reads rust-toolchain.toml,
+# Swift/UniFFI stay in bindings/swift/toolchain.toml, node 22 runs the TS oracle
+# in cargo test, and Python 3.12 avoids PyO3 0.23 rejecting CPython > 3.13.
 
 [tools]
 just = "1.59.0"

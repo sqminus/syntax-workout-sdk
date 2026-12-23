@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Regenerate the Swift bindings with the pinned toolchain and diff the
-# Rust and Swift comparison reports.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)

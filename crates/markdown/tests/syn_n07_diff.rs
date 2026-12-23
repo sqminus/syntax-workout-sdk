@@ -585,9 +585,8 @@ fn project_set(parsed: &ParsedSet) -> Value {
         SetBody::Cardio {
             distance, duration, ..
         } => {
-            // The 1.0.5 oracle drops @load on distance × time. Projecting it
-            // would disagree with parseAndValidate. evidence/SYN-N29/compat.md
-            // records that gap; this differential stays on the shared fields.
+            // WHY: the 1.0.5 oracle drops @load on distance × time, so this
+            // differential test compares only the shared fields.
             set.insert("distance".into(), json!(distance));
             set.insert("duration".into(), json!(duration));
         }
@@ -822,7 +821,6 @@ fn hashes_in(dir: &Path) -> Vec<(String, String)> {
 }
 
 fn sha256(bytes: &[u8]) -> String {
-    // Compact SHA-256. The manifest pins are compared against this output.
     fn rotr(value: u32, bits: u32) -> u32 {
         value.rotate_right(bits)
     }

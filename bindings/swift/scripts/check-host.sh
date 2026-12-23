@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Host-side binding checks that do not need the Linux .so toolchain.
-# Regenerates Swift from the host dynamic library and diffs it against
-# bindings/swift/generated, then compares the Rust and Swift boundary reports.
-# macOS uses libsyntax_workout_uniffi.dylib and DYLD_LIBRARY_PATH.
 set -euo pipefail
 
 if [[ "$(uname -s)" != "Darwin" ]]; then

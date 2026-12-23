@@ -1,7 +1,7 @@
 name: Release artifacts
 
-# workflow_dispatch can run on master. github.run_id keeps that run out of a
-# shared group. cancel-in-progress stays false.
+# WHY: workflow_dispatch can run on master; github.run_id keeps it out of a
+# shared group and cancel-in-progress stays false.
 on:
   push:
     tags:
@@ -48,8 +48,8 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           clean: true
-      # runner.temp is not available in job env. Export RUSTFLAGS here so
-      # later cargo steps remap the workspace, the cargo target directory, and HOME.
+      # WHY: runner.temp is unavailable in job env; export RUSTFLAGS here so
+      # later cargo steps remap the workspace, cargo target directory, and HOME.
       - name: Use per-run build directories
         env:
           RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}/=. --remap-path-prefix=${{ runner.temp }}/cargo-target/=.
@@ -117,7 +117,7 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           clean: true
-      # runner.temp is not available in job env. Export RUSTFLAGS here so
+      # WHY: runner.temp is unavailable in job env; export RUSTFLAGS here so
       # later cargo steps remap the workspace, cargo target, NDK, cargo-ndk, and HOME.
       - name: Use per-run build directories
         env:
@@ -185,8 +185,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: syntax-workout-android-dist
-          # These three paths share bindings/kotlin/dist, so the artifact root
-          # is that directory. artifact.sha256 stays out of the upload.
+          # WHY: these paths share bindings/kotlin/dist as the artifact root;
+          # artifact.sha256 stays out of the upload.
           path: |
             bindings/kotlin/dist/jniLibs/arm64-v8a/libsyntax_workout_uniffi.so
             bindings/kotlin/dist/jniLibs/x86_64/libsyntax_workout_uniffi.so

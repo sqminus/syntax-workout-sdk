@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Two-tier comment and slop gate for syntax-workout-sdk source files."""
+"""Repo-wide zero-exception comment and slop gate for syntax-workout-sdk."""
 
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import subprocess
 import sys
@@ -41,7 +40,6 @@ CODE_EXTS = frozenset(
         ".h",
     }
 )
-CODE_NAMES = frozenset({"justfile"})
 EXCLUDED_PARTS = frozenset(
     {
         ".git",
@@ -103,8 +101,6 @@ _MARKER_RE = re.compile(
     r"^(?:(?:WHY|SAFETY|INVARIANT|WORKAROUND):\s+\S+|"
     r"(?:TODO|FIXME)\(#\d+\):\s+\S+|HACK\([^)]+\):\s+\S+)"
 )
-_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
-_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 _FIXES = {
     "slop-banner": "delete banner/divider comment; use structure or blank lines instead.",
     "slop-step": "delete numbered step narration comment; extract a named helper instead.",
@@ -112,7 +108,7 @@ _FIXES = {
     "slop-bare-suppression": (
         "fix the underlying issue or name the exact lint rule instead of a bare suppression."
     ),
-    "diff-comment": (
+    "unallowlisted-comment": (
         "remove narration comment, reshape code so it is self-explanatory, or prefix an "
         "unavoidable external constraint with 'WHY:' / 'SAFETY:' / 'INVARIANT:' or an issue/URL."
     ),
@@ -136,8 +132,7 @@ def _is_excluded(rel: str) -> bool:
 
 
 def _is_code_file(rel: str) -> bool:
-    path = Path(rel)
-    return path.suffix in CODE_EXTS or path.name in CODE_NAMES
+    return Path(rel).suffix in CODE_EXTS
 
 
 def _list_code_files(repo: Path) -> list[str]:
@@ -218,9 +213,7 @@ def _allowlist_kind(c: CommentInfo) -> str | None:
     return None
 
 
-def _tier2_findings(
-    rel: str, comments: list[CommentInfo], added: set[int], tier1: set[int]
-) -> list[Finding]:
+def _allowlist_findings(rel: str, comments: list[CommentInfo], tier1: set[int]) -> list[Finding]:
     allowed_blocks = {
         c.block_id for c in comments if c.block_id > 0 and _allowlist_kind(c) is not None
     }
@@ -240,134 +233,36 @@ def _tier2_findings(
             and c.indent == prev_cont.indent
         )
         prev_cont = c if (kind in {"license", "link", "marker"} and c.full_line) or is_cont else None
-        if c.line in added and c.line not in tier1 and kind is None and not in_ok_block and not is_cont:
-            findings.append(Finding(rel, c.line, "diff-comment", c.raw[:60]))
+        if c.line not in tier1 and kind is None and not in_ok_block and not is_cont:
+            findings.append(Finding(rel, c.line, "unallowlisted-comment", c.raw[:60]))
     return findings
 
 
-def _git_ok(repo: Path, *args: str) -> str | None:
-    proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
-    return proc.stdout.strip() if proc.returncode == 0 else None
-
-
-def _is_ci_repo(repo: Path) -> bool:
-    ws = os.environ.get("GITHUB_WORKSPACE", "").strip()
-    return not ws or repo.resolve() == Path(ws).resolve()
-
-
-def _resolve_diff_base(repo: Path, explicit: str | None) -> tuple[str | None, str | None]:
-    if explicit is not None:
-        ok = _git_ok(repo, "rev-parse", "--verify", explicit)
-        return (explicit, None) if ok else (None, f"invalid --diff-base ref: {explicit}")
-    if (val := os.environ.get("COMMENT_LINT_BASE", "").strip()) and _git_ok(repo, "rev-parse", "--verify", val):
-        return _git_ok(repo, "merge-base", val, "HEAD") or val, None
-    if _is_ci_repo(repo):
-        if (val := os.environ.get("PR_BASE_SHA", "").strip()) and _git_ok(repo, "rev-parse", "--verify", val):
-            return _git_ok(repo, "merge-base", val, "HEAD") or val, None
-        if base_ref := os.environ.get("GITHUB_BASE_REF", "").strip():
-            for cand in (f"origin/{base_ref}", base_ref):
-                if _git_ok(repo, "rev-parse", "--verify", cand):
-                    return _git_ok(repo, "merge-base", cand, "HEAD") or cand, None
-            return ("HEAD^1", None) if _git_ok(repo, "rev-parse", "--verify", "HEAD^1") else (None, None)
-        if os.environ.get("GITHUB_EVENT_NAME") == "push":
-            before = os.environ.get("GITHUB_EVENT_BEFORE", "").strip()
-            valid = _HEX40_RE.match(before) and before != "0" * 40 and _git_ok(repo, "rev-parse", "--verify", before)
-            return (before, None) if valid else (None, None)
-    if _git_ok(repo, "rev-parse", "--verify", "HEAD") is None:
-        return None, None
-    branch = _git_ok(repo, "symbolic-ref", "--short", "-q", "HEAD") or ""
-    if branch and branch not in {"main", "master"}:
-        for cand in ("origin/master", "master", "origin/main", "main"):
-            if _git_ok(repo, "rev-parse", "--verify", cand):
-                return _git_ok(repo, "merge-base", cand, "HEAD") or cand, None
-        return "HEAD", None
-    remote = f"origin/{branch}" if branch else ""
-    if (
-        remote
-        and _git_ok(repo, "rev-parse", "--verify", remote)
-        and _git_ok(repo, "merge-base", "--is-ancestor", remote, "HEAD") is not None
-        and _git_ok(repo, "rev-parse", remote) != _git_ok(repo, "rev-parse", "HEAD")
-    ):
-        return remote, None
-    return "HEAD", None
-
-
-def _collect_added_lines(repo: Path, base: str) -> dict[str, set[int]]:
-    added: dict[str, set[int]] = {}
-    diff = subprocess.run(
-        [
-            "git", "-C", str(repo), "-c", "core.quotepath=false", "-c", "diff.noprefix=false",
-            "-c", "diff.mnemonicPrefix=false", "diff", "-U0", "--no-color", "--diff-filter=AMR", base,
-        ],
-        capture_output=True,
-        text=True,
-    )
-    current, in_header = None, False
-    for line in diff.stdout.splitlines():
-        if line.startswith("diff --git "):
-            current, in_header = None, True
-        elif in_header and line.startswith("+++ b/"):
-            current = line[6:]
-        elif line.startswith("@@ ") and current is not None and (match := _HUNK_RE.match(line)):
-            in_header = False
-            start = int(match.group(1))
-            count = int(match.group(2)) if match.group(2) is not None else 1
-            if count > 0:
-                added.setdefault(current, set()).update(range(start, start + count))
-    untracked = subprocess.run(
-        ["git", "-C", str(repo), "ls-files", "-z", "--others", "--exclude-standard"],
-        capture_output=True,
-    )
-    for rel in untracked.stdout.decode("utf-8", errors="replace").split("\0"):
-        if rel and not _is_excluded(rel) and _is_code_file(rel) and (repo / rel).is_file():
-            total = len((repo / rel).read_text(encoding="utf-8", errors="replace").splitlines())
-            added.setdefault(rel, set()).update(range(1, total + 1))
-    return added
-
-
-def scan_file(rel: str, text: str, added_lines: set[int] | None = None) -> list[Finding]:
-    path = Path(rel)
-    suffix = path.suffix
+def scan_file(rel: str, text: str) -> list[Finding]:
+    suffix = Path(rel).suffix
     if suffix in {".py", ".pyi"}:
         comments = scan_python_lines(text)
-    elif suffix in {".sh", ".yml", ".yaml", ".toml"} or path.name in CODE_NAMES:
+    elif suffix in {".sh", ".yml", ".yaml", ".toml"}:
         comments = scan_shell_lines(text)
     else:
         comments = scan_slash_lines(text, suffix)
     tier1, tier1_lines = _tier1_findings(rel, comments)
-    if added_lines is None:
-        return tier1
-    return tier1 + _tier2_findings(rel, comments, added_lines, tier1_lines)
+    return tier1 + _allowlist_findings(rel, comments, tier1_lines)
 
 
-def evaluate(
-    repo: Path, diff_base: str | None = None, no_diff: bool = False
-) -> tuple[list[Finding], str | None]:
-    resolved_base, added_map = None, {}
-    if not no_diff:
-        resolved_base, error = _resolve_diff_base(repo, diff_base)
-        if error:
-            return [], error
-        if resolved_base is not None:
-            added_map = _collect_added_lines(repo, resolved_base)
+def evaluate(repo: Path) -> list[Finding]:
     findings: list[Finding] = []
     for rel in _list_code_files(repo):
         text = (repo / rel).read_text(encoding="utf-8", errors="replace")
-        added = added_map.get(rel) if resolved_base is not None else None
-        findings.extend(scan_file(rel, text, added))
-    return findings, None
+        findings.extend(scan_file(rel, text))
+    return findings
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="comment-hygiene", description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
-    parser.add_argument("--diff-base", default=None)
-    parser.add_argument("--no-diff", action="store_true")
     args = parser.parse_args(argv)
-    findings, error = evaluate(args.repo, args.diff_base, args.no_diff)
-    if error:
-        print(f"comment-hygiene: ERROR: {error}", file=sys.stderr)
-        return 2
+    findings = evaluate(args.repo)
     if findings:
         print("comment-hygiene: FAIL", file=sys.stderr)
         print("\n".join(f.render() for f in findings), file=sys.stderr)

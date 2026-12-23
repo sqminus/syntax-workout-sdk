@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# Build SyntaxWorkoutFFI.xcframework for iOS device and simulator.
-#
-# The host dylib exists only so uniffi-bindgen can read the interface.
-# The XCFramework contains release static libraries for:
-#   aarch64-apple-ios
-#   aarch64-apple-ios-sim
-# Generated Swift, the header, and the module map must match
-# bindings/swift/generated/ byte for byte (same command as check.sh).
+# INVARIANT: builds SyntaxWorkoutFFI.xcframework (aarch64-apple-ios + sim)
+# and verifies generated Swift/header/modulemap match bindings/swift/generated/.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -69,10 +63,8 @@ find_python() {
   exit 1
 }
 
-# On a pull_request run the checkout is refs/pull/N/merge. git rev-parse HEAD
-# and github.sha are that merge commit. CI stamps pull_request.head.sha
-# instead, and refuses to stamp the merge ref. Local builds stamp HEAD, with
-# -dirty when the worktree is not clean.
+# INVARIANT: CI stamps pull_request.head.sha and refuses the refs/pull/N/merge
+# ref; local builds stamp HEAD (with -dirty when worktree is dirty).
 checkout_sha=$(git rev-parse HEAD)
 if [[ -n "$(git status --porcelain)" ]]; then
   if [[ -n "${CI:-}" ]]; then
@@ -97,8 +89,7 @@ fi
 echo "artifact head sha: $SOURCE_COMMIT"
 echo "toolchain: rust $rust_pin, uniffi $uniffi_pin"
 
-# Same generation path as scripts/check.sh, against the host dynamic library.
-# SDKROOT would force both Apple targets onto one SDK, so drop it for cargo.
+# WHY: SDKROOT would force both Apple targets onto one SDK, so drop it for cargo.
 env -u SDKROOT cargo build -p syntax-workout-uniffi
 env -u SDKROOT cargo build -p syntax-workout-uniffi --features cli --bin uniffi-bindgen
 
@@ -135,7 +126,7 @@ OUT="$ROOT/target/xcframework"
 rm -rf "$OUT"
 mkdir -p "$OUT/headers"
 cp "$generated/syntax_workout_uniffiFFI.h" "$OUT/headers/syntax_workout_uniffiFFI.h"
-# xcodebuild recognizes the module map only under this name.
+# WHY: xcodebuild recognizes the module map only under this name.
 cp "$generated/syntax_workout_uniffiFFI.modulemap" "$OUT/headers/module.modulemap"
 cp "$generated/syntax_workout_uniffi.swift" "$OUT/syntax_workout_uniffi.swift"
 
@@ -201,13 +192,11 @@ grep -E -q '^[0-9a-f]{64}  syntax_workout_uniffi\.swift$' "$OUT/SHA256SUMS"
   grep -E '^[0-9a-f]{64}  ' SHA256SUMS | shasum -a 256 -c -
 )
 
-# Refuse to publish an artifact whose head_sha is missing, wrong, or the
-# pull_request merge ref. The upload step runs only after this succeeds.
+# SAFETY: refuse to publish an artifact with missing, wrong, or merge-ref head_sha.
 if [[ -n "${CI:-}" ]]; then
   "$PY" "$ROOT/.github/scripts/check-artifact-manifest.py" publish --manifest "$OUT/SHA256SUMS"
 fi
 
-# The zip must carry both slices, the header, the module map, and the Swift file.
 verify=$(mktemp -d)
 trap 'rm -rf "$generated" "$staging" "$verify"' EXIT
 unzip -q "$OUT/SyntaxWorkoutFFI.xcframework.zip" -d "$verify"

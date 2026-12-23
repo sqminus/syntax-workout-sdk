@@ -15,8 +15,8 @@ version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/sqminus/syntax-workout-sdk"
-# MSRV, checked with `cargo +1.89.0 check --workspace --all-targets`. The
-# `cli` feature of bindings/swift (uniffi-bindgen tooling) needs Rust 1.91.
+# WHY: MSRV checked in CI (`msrv` job); bindings/swift's `cli` feature
+# (uniffi-bindgen tooling) requires Rust 1.91.
 rust-version = "1.89"
 
 [workspace.dependencies]

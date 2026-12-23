@@ -239,7 +239,7 @@ pub fn pr(vault: &Vault, exercise: Option<&str>) -> CommandResult {
         None => None,
     };
     let mut records: BTreeMap<String, Records> = BTreeMap::new();
-    // Oldest first with strict `>`, so a tie keeps the first date it was set.
+    // INVARIANT: Oldest first with strict `>`, so a tie keeps the first date it was set.
     for workout in &workouts {
         let date = workout.date.clone().unwrap_or_default();
         for ex in &workout.exercises {

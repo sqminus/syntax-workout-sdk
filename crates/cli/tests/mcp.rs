@@ -136,7 +136,6 @@ fn initialize_negotiates_version_and_declares_capabilities() {
     let ping = client.request("ping", json!({}));
     assert_eq!(ping["result"], json!({}));
 
-    // Notifications produce no output: the next line answers the ping.
     client.notify("notifications/initialized");
     client.notify("notifications/cancelled");
     let ping = client.request("ping", Value::Null);
@@ -477,7 +476,6 @@ fn json_rpc_errors() {
     let no_uri = client.request("resources/read", json!({}));
     assert_eq!(no_uri["error"]["code"], -32602);
 
-    // Unknown notifications and client responses are ignored silently.
     client.send_raw(r#"{"jsonrpc":"2.0","method":"notifications/whatever"}"#);
     client.send_raw(r#"{"jsonrpc":"2.0","id":99,"result":{}}"#);
     client.send_raw("");
@@ -511,7 +509,6 @@ fn batches_are_answered_as_arrays() {
     client.send_raw("[]");
     assert_eq!(client.read()["error"]["code"], -32600);
 
-    // A batch of only notifications has no response at all.
     client.send_raw(r#"[{"jsonrpc":"2.0","method":"notifications/initialized"}]"#);
     let (rest, _) = client.finish();
     assert!(rest.is_empty(), "{rest:?}");
@@ -537,7 +534,6 @@ fn piped_session_processes_every_line_then_exits() {
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
-    // No trailing newline on the last message.
     child
         .stdin
         .take()
@@ -588,7 +584,6 @@ fn exercises_and_routine_tools_round_trip() {
     let mut client = Client::start(&vault.root);
     client.initialize();
 
-    // Add custom exercise via MCP.
     let added = structured(&client.call(
         "syntax_exercises_add",
         json!({
@@ -609,7 +604,6 @@ fn exercises_and_routine_tools_round_trip() {
     );
     assert_eq!(added["updated"], false);
 
-    // Duplicate without update returns tool error.
     let duplicate = client.call(
         "syntax_exercises_add",
         json!({
@@ -621,7 +615,6 @@ fn exercises_and_routine_tools_round_trip() {
     assert!(tool_error(&duplicate).contains("Cable Woodchop"));
     assert_eq!(duplicate["structuredContent"]["matched"], "Cable Woodchop");
 
-    // Update with update: true succeeds.
     let updated = structured(&client.call(
         "syntax_exercises_add",
         json!({
@@ -637,7 +630,6 @@ fn exercises_and_routine_tools_round_trip() {
     assert_eq!(updated["updated"], true);
     assert_eq!(updated["exercise"]["type"], "compound");
 
-    // Listed in syntax_exercises with metadata.
     let ex_list = structured(&client.call("syntax_exercises", json!({})));
     let woodchop = ex_list["exercises"]
         .as_array()
@@ -649,7 +641,6 @@ fn exercises_and_routine_tools_round_trip() {
     assert_eq!(woodchop["id"], "cable-woodchop");
     assert_eq!(woodchop["primary_muscles"], json!(["core"]));
 
-    // Routine set, list, show, remove via MCP.
     let r_set = structured(&client.call(
         "syntax_routine_set",
         json!({
@@ -676,7 +667,6 @@ fn exercises_and_routine_tools_round_trip() {
     assert_eq!(r_rm["removed"], true);
     assert!(!vault.exists("programs/core-push.md"));
 
-    // Remove custom exercise via MCP.
     let ex_rm = structured(&client.call(
         "syntax_exercises_remove",
         json!({ "name": "cable-woodchop" }),
@@ -727,7 +717,6 @@ fn goal_and_schedule_tools_round_trip_and_match_cli_json() {
     assert_eq!(entry["exercises"][0]["name"], "Bench Press");
     assert_eq!(entry["exercises"][1]["target"], "3x10");
 
-    // Partial update keeps the exercises and routine.
     let updated = structured(&client.call(
         "syntax_schedule_set",
         json!({ "date": "2026-12-02", "title": "Push", "status": "completed" }),

@@ -10,7 +10,6 @@ FAIL=0
 for example in $(find examples -name '*.json' | sort); do
     name=$(basename "$example" .json)
 
-    # Node.js round-trip via napi binding
     rust_json=$(cd bindings/napi && node -e "
         const { parseWorkout } = require('./index.js');
         const fs = require('fs');
@@ -18,7 +17,6 @@ for example in $(find examples -name '*.json' | sort); do
         console.log(parseWorkout(json));
     " 2>/dev/null)
 
-    # Python round-trip via PyO3 binding
     python_json=$(python3 -c "
 import syntax_workout_sdk
 data = open('${example}').read()

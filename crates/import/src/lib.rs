@@ -118,7 +118,7 @@ pub fn plan(
     let mut used: HashSet<String> = existing.workout_paths.iter().cloned().collect();
     let mut files = Vec::new();
     let mut manifest_workouts = Vec::new();
-    // Sidecar JSON keeps the warnings from parsing. Dedup warnings stay on the
+    // INVARIANT: Sidecar JSON keeps the warnings from parsing. Dedup warnings stay on the
     // report, so a second plan of the same file can reproduce the first manifest.
     let manifest_warnings = outcome.warnings.clone();
     let mut warnings = outcome.warnings.clone();

@@ -209,14 +209,12 @@ pub fn validate_path_with_catalog(
     if target.is_dir() {
         let mut found = Vec::new();
         walk(target, target, &mut found);
-        // `syntax validate programs/` checks the files in that folder too.
         let in_programs = target
             .canonicalize()
             .ok()
             .and_then(|path| path.file_name().map(|name| name == "programs"))
             .unwrap_or(false);
         for (rel, path) in found {
-            // goals.md and schedule.md count only at the vault root.
             let kind = classify(Path::new(&rel))
                 .filter(|kind| {
                     !matches!(kind, FileKind::Goals | FileKind::Schedule) || !rel.contains('/')
@@ -227,8 +225,6 @@ pub fn validate_path_with_catalog(
             }
         }
     } else {
-        // An explicit Markdown file that is not a workout or next.md is
-        // checked as a program.
         let kind = classify(target).unwrap_or(FileKind::Program);
         files.push(validate_file_with_catalog(
             target,
@@ -347,8 +343,6 @@ fn validate_file_with_catalog(
                 known,
                 &mut report,
             );
-            // The workout parser still catches structural problems that a
-            // plan shares with a workout file.
             let doc = MarkdownDocument::parse(&source);
             for diagnostic in doc.diagnostics() {
                 if matches!(

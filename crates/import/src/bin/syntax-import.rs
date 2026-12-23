@@ -172,7 +172,6 @@ fn main() -> ExitCode {
                     return ExitCode::from(1);
                 }
             };
-            // Roundtrip compares a fresh plan with normalize. It does not write a vault.
             let planned = match plan(&bytes, &opts, &VaultIndex::default()) {
                 Ok(planned) => planned,
                 Err(err) => {

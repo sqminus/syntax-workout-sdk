@@ -27,11 +27,9 @@ fn load_workout(path: &str) -> Workout {
 
 #[test]
 fn estimate_1rm_known_values() {
-    // 80kg x 5 reps -> 80 * (1 + 5/30) = 80 * 7/6 = 93.333...
     let result = stats::estimate_1rm(80.0, 5);
     assert!((result - 93.333).abs() < 0.01);
 
-    // single rep = weight itself
     assert_eq!(stats::estimate_1rm(100.0, 1), 100.0);
 }
 
@@ -40,10 +38,9 @@ fn straight_sets_stats() {
     let w = load_workout("examples/strength/straight-sets.json");
     let stats = compute_tree_stats(&w.root);
 
-    // 3 sets of Bench Press: 80kg x 5, 80kg x 5, 80kg x 4
     assert_eq!(stats.total_sets, 3);
     assert_eq!(stats.total_reps, 14);
-    assert!((stats.total_volume_kg - 1120.0).abs() < 0.01); // 400 + 400 + 320
+    assert!((stats.total_volume_kg - 1120.0).abs() < 0.01);
 
     assert_eq!(stats.exercises.len(), 1);
     let bench = &stats.exercises[0];
@@ -52,7 +49,6 @@ fn straight_sets_stats() {
     assert_eq!(bench.reps, 14);
     assert!((bench.volume_kg - 1120.0).abs() < 0.01);
     assert!(bench.estimated_1rm.is_some());
-    // best 1RM from 80x5 = 93.33
     assert!((bench.estimated_1rm.unwrap() - 93.333).abs() < 0.01);
 }
 
@@ -61,9 +57,8 @@ fn supersets_counts_parallel_blocks() {
     let w = load_workout("examples/strength/supersets.json");
     let stats = compute_tree_stats(&w.root);
 
-    // 2 exercises x 2 sets each = 4 total sets
     assert_eq!(stats.total_sets, 4);
-    assert_eq!(stats.total_reps, 44); // 10+10+12+12
+    assert_eq!(stats.total_reps, 44);
     assert!((stats.total_volume_kg - 1200.0).abs() < 0.01);
 
     assert_eq!(stats.exercises.len(), 2);

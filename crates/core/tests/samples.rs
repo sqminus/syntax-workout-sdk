@@ -26,7 +26,6 @@ fn load_and_validate(path: &str) -> Workout {
     let errors = validate(&workout.root);
     assert!(errors.is_empty(), "validation errors in {path}: {errors:?}");
 
-    // Round-trip: serialize back and compare
     let json = serde_json::to_string_pretty(&workout).unwrap();
     let back: Workout =
         serde_json::from_str(&json).unwrap_or_else(|e| panic!("round-trip failed for {path}: {e}"));
@@ -113,7 +112,6 @@ fn warmup_then_strength() {
 #[test]
 fn ppl_week() {
     let w = load_and_validate("examples/mixed/ppl-week.json");
-    // Program -> Week -> 3 Days
     let week = &w.root.children[0];
     assert_eq!(week.children.len(), 3, "expected 3 days in the week");
 }
@@ -125,7 +123,6 @@ fn easy_run_with_streams() {
     assert_eq!(w.sport, Some("running".into()));
     assert_eq!(w.version, "1.1.0");
 
-    // Streams present with 4 channels
     let streams = w.streams.as_ref().expect("expected streams");
     assert_eq!(streams.timestamps.len(), 6);
     assert_eq!(streams.channels.len(), 4);
@@ -140,7 +137,6 @@ fn easy_run_with_streams() {
     assert!(matches!(streams.channels[3].metric, StreamMetric::Position));
     assert!(matches!(streams.channels[3].data, StreamData::Position(_)));
 
-    // Laps present
     assert_eq!(w.laps.len(), 2);
     assert_eq!(w.laps[0].name, Some("km 1".into()));
     assert_eq!(w.laps[0].start_index, Some(0));

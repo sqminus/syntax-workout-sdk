@@ -663,7 +663,6 @@ fn normalize_date(date: Option<String>) -> Result<Option<String>, EditError> {
     if date.is_empty() {
         return Ok(None);
     }
-    // Same 10-character pattern as the heading parser, not a calendar check.
     if !is_date(date) {
         return Err(EditError::InvalidHeading {
             reason: "date must be YYYY-MM-DD".into(),

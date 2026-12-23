@@ -390,7 +390,7 @@ pub fn validate_source(source: &str) -> Vec<Issue> {
         } else {
             format!("entry {index} ({name})")
         };
-        // Legacy entries can have no muscle metadata. New drafts still
+        // WHY: Legacy entries can have no muscle metadata. New drafts still
         // require at least one primary muscle.
         if let Some(muscles) = map.get("primaryMuscles")
             && !muscles.as_array().is_some_and(|items| {

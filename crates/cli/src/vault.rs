@@ -299,7 +299,6 @@ pub fn workout_from_source(path: String, file: &Path, source: &str) -> WorkoutRe
                         SetBody::Cardio {
                             load: Some(load), ..
                         } => {
-                            // Loaded carries/sled pushes: mass but no reps.
                             let kg = match load.unit {
                                 MassUnit::Kg => load.weight,
                                 MassUnit::Lbs => lbs_to_kg(load.weight),
@@ -471,7 +470,6 @@ impl ExerciseIndex {
         }
         for entry in index.entries.values_mut() {
             if entry.canonical.is_empty() {
-                // Most used spelling, then most recent, then alphabetical.
                 entry.canonical = entry
                     .spellings
                     .iter()

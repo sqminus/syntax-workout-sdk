@@ -159,7 +159,6 @@ fn cli_and_core_agree_on_1rm_and_lb_kg_table() {
         );
     }
 
-    // Ranking parity: 90kg x 4 (e1RM = 102.0) must beat 100kg x 1 (e1RM = 100.0) in both core and CLI.
     let ranking_workout = WorkoutBuilder::new("rank")
         .root(session("Rank", |s| {
             s.block(ExecutionMode::Sequential, |b| {

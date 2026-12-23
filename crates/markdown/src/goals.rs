@@ -507,7 +507,6 @@ impl GoalBuilder {
         while self.body.last().is_some_and(|line| line.trim().is_empty()) {
             self.body.pop();
         }
-        // Collapse runs of blank lines so rendering is stable.
         let mut body: Vec<String> = Vec::new();
         for line in self.body {
             if line.trim().is_empty() && body.last().is_some_and(|l| l.is_empty()) {

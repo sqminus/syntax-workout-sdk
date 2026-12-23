@@ -141,7 +141,6 @@ impl Server {
                 .map(|id| error(id, INVALID_REQUEST, "jsonrpc must be \"2.0\""));
         }
         let Some(method) = object.get("method").and_then(Value::as_str) else {
-            // A response from the client (we never send requests) or junk.
             if object.contains_key("result") || object.contains_key("error") {
                 return None;
             }
@@ -156,7 +155,6 @@ impl Server {
             return id.map(|id| error(id, INVALID_REQUEST, "params must be an object or array"));
         }
         let Some(id) = id else {
-            // Notifications never get a response.
             if method == "notifications/initialized" {
                 self.initialized = true;
             }

@@ -191,7 +191,7 @@ mod tests {
                     lng: -0.1278,
                     altitude: Some(45.0),
                 }),
-                None, // GPS signal loss
+                None,
                 Some(Position {
                     lat: 51.5075,
                     lng: -0.1277,
@@ -285,7 +285,7 @@ mod tests {
             timestamps: vec![0.0, 5.0, 10.0],
             channels: vec![Stream {
                 metric: StreamMetric::HeartRate,
-                data: StreamData::Scalar(vec![85.0, 125.0]), // wrong length
+                data: StreamData::Scalar(vec![85.0, 125.0]),
             }],
         };
         let err = streams.validate().unwrap_err();
@@ -307,7 +307,7 @@ mod tests {
                     }),
                     None,
                     None,
-                    None, // extra entry
+                    None,
                 ]),
             }],
         };

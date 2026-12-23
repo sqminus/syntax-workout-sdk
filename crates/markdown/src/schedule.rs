@@ -147,8 +147,6 @@ impl Schedule {
     /// `warnings`.
     pub fn parse(source: &str) -> Self {
         let mut doc = Schedule::default();
-        // `None` before the first entry heading; `Some(None)` inside a
-        // heading that could not be read (its lines are skipped).
         let mut current: Option<Option<EntryBuilder>> = None;
         let mut saw_title = false;
         for (index, raw) in source.lines().enumerate() {

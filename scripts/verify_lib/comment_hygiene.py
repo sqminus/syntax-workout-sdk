@@ -71,7 +71,8 @@ _DIRECTIVE_RE = re.compile(
     r"shellcheck\s+(?:disable=SC\d+(?:,SC\d+)*|source=\S+)|"
     r"swiftlint:(?:disable|enable)(?::(?:next|this|previous))?\s+(?!all\b)\S+|"
     r"prettier-ignore|clang-format\s+(?:on|off)|rustfmt::skip|"
-    r"eslint-disable(?:-next-line|-line)?\s+\S+|nolint:\S+|@ts-expect-error\s+\S+)",
+    r"eslint-disable(?:-next-line|-line)?\s+\S+|nolint:\S+|@ts-expect-error\s+\S+|"
+    r"swift-tools-version:\s*\S+)",
     re.IGNORECASE,
 )
 _LINK_RE = re.compile(

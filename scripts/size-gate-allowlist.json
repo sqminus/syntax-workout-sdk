@@ -18,22 +18,22 @@
       "max_lines": 535
     },
     "crates/cli/src/mcp.rs": {
-      "max_lines": 979
+      "max_lines": 977
     },
     "crates/cli/src/validate.rs": {
-      "max_lines": 554
+      "max_lines": 548
     },
     "crates/cli/src/vault.rs": {
-      "max_lines": 602
+      "max_lines": 600
     },
     "crates/core/src/builder.rs": {
       "max_lines": 477
     },
     "crates/core/src/stats.rs": {
-      "max_lines": 633
+      "max_lines": 628
     },
     "crates/import/src/bin/syntax-import.rs": {
-      "max_lines": 594
+      "max_lines": 593
     },
     "crates/import/src/convert/assemble.rs": {
       "max_lines": 575
@@ -51,10 +51,10 @@
       "max_lines": 694
     },
     "crates/markdown/src/edit.rs": {
-      "max_lines": 1070
+      "max_lines": 1069
     },
     "crates/markdown/src/goals.rs": {
-      "max_lines": 689
+      "max_lines": 688
     },
     "crates/markdown/src/grammar.rs": {
       "max_lines": 534
@@ -63,7 +63,7 @@
       "max_lines": 478
     },
     "crates/markdown/src/schedule.rs": {
-      "max_lines": 816
+      "max_lines": 814
     }
   },
   "functions": {
@@ -128,7 +128,7 @@
       "max_lines": 65
     },
     "crates/cli/src/mcp.rs:handle": {
-      "max_lines": 54
+      "max_lines": 52
     },
     "crates/cli/src/mcp.rs:tool_definitions": {
       "max_lines": 246
@@ -137,13 +137,13 @@
       "max_lines": 65
     },
     "crates/cli/src/validate.rs:validate_file_with_catalog": {
-      "max_lines": 81
+      "max_lines": 79
     },
     "crates/cli/src/vault.rs:build": {
-      "max_lines": 60
+      "max_lines": 59
     },
     "crates/cli/src/vault.rs:workout_from_source": {
-      "max_lines": 66
+      "max_lines": 65
     },
     "crates/core/src/lib.rs:generated_ts_bindings_are_up_to_date": {
       "max_lines": 55
@@ -152,10 +152,10 @@
       "max_lines": 64
     },
     "crates/import/src/bin/syntax-import.rs:main": {
-      "max_lines": 158
+      "max_lines": 157
     },
     "crates/import/src/convert/group.rs:group_workouts": {
-      "max_lines": 75
+      "max_lines": 74
     },
     "crates/import/src/convert/mod.rs:prepare": {
       "max_lines": 132
@@ -194,7 +194,7 @@
       "max_lines": 107
     },
     "crates/markdown/src/plan.rs:parse": {
-      "max_lines": 94
+      "max_lines": 92
     },
     "crates/markdown/src/schedule.rs:check_entry": {
       "max_lines": 51
@@ -203,7 +203,7 @@
       "max_lines": 56
     },
     "crates/markdown/src/schedule.rs:parse#2": {
-      "max_lines": 73
+      "max_lines": 71
     }
   }
 }

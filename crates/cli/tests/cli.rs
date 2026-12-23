@@ -83,7 +83,6 @@ fn vault_resolution_flag_env_and_cwd() {
     let json: serde_json::Value = serde_json::from_slice(&from_env.stdout).unwrap();
     assert_eq!(json["workout_count"], 3);
 
-    // --vault wins over SYNTAX_VAULT.
     let flag = bin()
         .args(["summary", "--json", "--vault"])
         .arg(&other.root)
@@ -93,7 +92,6 @@ fn vault_resolution_flag_env_and_cwd() {
     let json: serde_json::Value = serde_json::from_slice(&flag.stdout).unwrap();
     assert_eq!(json["workout_count"], 0);
 
-    // Default is the current directory.
     let cwd = bin()
         .args(["summary", "--json"])
         .current_dir(&vault.root)
@@ -111,7 +109,6 @@ fn summary_all_time() {
     assert_eq!(out.code, 0, "{}", out.stderr);
     let json = out.json();
     assert_eq!(json["workout_count"], 3);
-    // Warmups excluded: 80×5, 85×3, BW×10, 80×8, 135lbs×5, 85×3.
     assert_eq!(json["total_sets"], 6);
     let expected =
         400.0 + 255.0 + 640.0 + syntax_workout_core::stats::lbs_to_kg(135.0) * 5.0 + 255.0;
@@ -203,7 +200,6 @@ fn history_for_exercise_is_case_insensitive_with_epley() {
     let sessions = json["sessions"].as_array().unwrap();
     assert_eq!(sessions.len(), 3);
     assert_eq!(sessions[0]["date"], "2026-11-27");
-    // 80 × (1 + 8/30)
     assert!(close(sessions[0]["best_e1rm_kg"].as_f64().unwrap(), 101.33));
     let push_a = &sessions[1]["sets"];
     assert_eq!(push_a.as_array().unwrap().len(), 3);
@@ -212,7 +208,6 @@ fn history_for_exercise_is_case_insensitive_with_epley() {
     assert_eq!(push_a[1]["reps"], 5);
     assert!(close(push_a[1]["e1rm_kg"].as_f64().unwrap(), 93.33));
     assert_eq!(push_a[2]["rpe"].as_f64(), Some(9.0));
-    // Warmups are excluded from the session best.
     assert!(close(sessions[1]["best_e1rm_kg"].as_f64().unwrap(), 93.5));
 
     let json = run(
@@ -276,7 +271,6 @@ fn pr_records_per_exercise() {
     assert_eq!(names, ["Bench Press", "Overhead Press", "Pull-ups"]);
 
     let bench = &records[0];
-    // 85 × 3 appears on 2026-10-01 and 2026-11-20; the first date wins.
     assert_eq!(bench["best_weight"]["weight_kg"].as_f64(), Some(85.0));
     assert_eq!(bench["best_weight"]["reps"], 3);
     assert_eq!(bench["best_weight"]["date"], "2026-10-01");
@@ -353,7 +347,6 @@ fn exercises_are_deduplicated_with_counts() {
     assert_eq!(list[0]["custom"], false);
     assert_eq!(list[1]["sessions"], 0);
     assert_eq!(list[1]["last_performed"], serde_json::Value::Null);
-    // Custom catalog entry from exercises.json is merged with metadata.
     assert_eq!(list[2]["custom"], true);
     assert_eq!(list[2]["id"], "x");
     assert_eq!(list[2]["type"], "compound");
@@ -410,7 +403,6 @@ fn validate_clean_vault() {
         "workouts/old/2026-10-01_090000.workout.md".into(),
         "workout".into()
     )));
-    // coach.md is not a validated document.
     assert!(!kinds.iter().any(|(path, _)| path == "coach.md"));
 }
 
@@ -524,7 +516,6 @@ fn validate_fixture_vault_from_markdown_crate() {
             "workouts/whitespace-only.workout.md",
         ]
     );
-    // Streams and laps are preserved data, not findings.
     let streams = json["files"]
         .as_array()
         .unwrap()
@@ -581,7 +572,6 @@ fn next_set_normalizes_names_and_writes_documented_format() {
         json["exercises"][0],
         json!({ "name": "Bench Press", "target": "5x5 @ 82.5kg" })
     );
-    // No temp file is left next to next.md.
     assert!(
         !root_entries(&vault)
             .iter()
@@ -678,7 +668,6 @@ fn next_set_rejects_bad_input_without_touching_next_md() {
 #[test]
 fn next_set_reports_write_failure() {
     let vault = TempVault::empty();
-    // A non-empty directory named next.md makes the final rename fail.
     vault.write("next.md/keep", "x");
     let out = run(
         &vault.root,
@@ -781,7 +770,6 @@ fn stdin_is_ignored_outside_mcp() {
 fn exercises_add_update_and_remove_round_trip() {
     let vault = TempVault::sample();
 
-    // Add a new custom exercise.
     let out = run(
         &vault.root,
         &[
@@ -824,7 +812,6 @@ fn exercises_add_update_and_remove_round_trip() {
             .any(|name| name.ends_with(".tmp"))
     );
 
-    // Duplicate against exercises.json (case + whitespace insensitive) is rejected without --update.
     let dup = run(
         &vault.root,
         &[
@@ -845,7 +832,6 @@ fn exercises_add_update_and_remove_round_trip() {
         dup.stderr
     );
 
-    // Duplicate against workout history is also rejected without --update.
     let dup_hist = run(
         &vault.root,
         &[
@@ -866,7 +852,6 @@ fn exercises_add_update_and_remove_round_trip() {
         dup_hist.stderr
     );
 
-    // --update merges into existing entry and preserves unknown keys (like `aliases`).
     let upd = run(
         &vault.root,
         &[
@@ -896,11 +881,9 @@ fn exercises_add_update_and_remove_round_trip() {
         json!(["lats", "back"])
     );
 
-    // Validation passes on the updated exercises.json.
     let val = run(&vault.root, &["validate", "--json"]);
     assert_eq!(val.code, 0, "{}", val.stdout);
 
-    // Remove by id keeps other entries and their unknown keys intact.
     let rm_by_id = run(
         &vault.root,
         &[
@@ -919,7 +902,6 @@ fn exercises_add_update_and_remove_round_trip() {
     assert_eq!(arr[0]["name"], "Lat Pulldown");
     assert_eq!(arr[0]["aliases"], json!(["Pulldown"]));
 
-    // Remove by name (case-insensitive).
     let rm_by_name = run(
         &vault.root,
         &["exercises", "rm", "--name", "lat pulldown", "--json"],
@@ -927,7 +909,6 @@ fn exercises_add_update_and_remove_round_trip() {
     assert_eq!(rm_by_name.code, 0);
     assert_eq!(rm_by_name.json()["removed"], true);
 
-    // Removing again is idempotent.
     let rm_again = run(
         &vault.root,
         &["exercises", "rm", "--name", "lat pulldown", "--json"],
@@ -1197,7 +1178,6 @@ fn routine_remove_prefers_exact_slug_and_rejects_ambiguous_titles() {
 fn routine_list_show_set_and_rm() {
     let vault = TempVault::sample();
 
-    // List existing sample routine.
     let listed = run(&vault.root, &["routine", "list", "--json"]).json();
     assert_eq!(listed["count"], 1);
     assert_eq!(listed["routines"][0]["slug"], "push");
@@ -1211,7 +1191,6 @@ fn routine_list_show_set_and_rm() {
         json!([{ "muscle": "chest", "percent": 100 }])
     );
 
-    // Create a new routine with targets, normalization, and a new exercise warning.
     let created = run(
         &vault.root,
         &[
@@ -1245,11 +1224,9 @@ fn routine_list_show_set_and_rm() {
     let expected_md = "# Upper Body (A)\n\n## Exercises\n- Bench Press\n- Lat Pulldown\n- Face Pull\n\n## Targets\n- chest: 60\n- back: 40\n";
     assert_eq!(vault.read("programs/upper-body-a.md"), expected_md);
 
-    // Vault validates cleanly after writing the routine.
     let val = run(&vault.root, &["validate", "--json"]);
     assert_eq!(val.code, 0, "{}", val.stdout);
 
-    // Show by slug and by title.
     let shown_slug = run(&vault.root, &["routine", "show", "upper-body-a", "--json"]).json();
     assert_eq!(shown_slug["title"], "Upper Body (A)");
     assert_eq!(shown_slug["markdown"], expected_md);
@@ -1260,7 +1237,6 @@ fn routine_list_show_set_and_rm() {
     .json();
     assert_eq!(shown_title["slug"], "upper-body-a");
 
-    // Routine without targets matches RoutineFile.swift format exactly.
     let simple = run(
         &vault.root,
         &[
@@ -1278,7 +1254,6 @@ fn routine_list_show_set_and_rm() {
         "# Quick Legs\n\n## Exercises\n- Back Squat\n"
     );
 
-    // Remove by title and verify idempotency.
     let rm = run(&vault.root, &["routine", "rm", "Upper Body (A)", "--json"]);
     assert_eq!(rm.code, 0, "{}", rm.stderr);
     assert_eq!(rm.json()["removed"], true);
@@ -1288,7 +1263,6 @@ fn routine_list_show_set_and_rm() {
     assert_eq!(rm_again.code, 0);
     assert_eq!(rm_again.json()["removed"], false);
 
-    // Show missing routine returns error.
     let missing = run(&vault.root, &["routine", "show", "nope"]);
     assert_eq!(missing.code, 1);
 }
@@ -1327,7 +1301,6 @@ fn goal_list_show_set_and_rm() {
     );
     assert_eq!(chinese.code, 0, "{}", chinese.stderr);
 
-    // Partial update: only `current` changes, other fields stay.
     let updated = run(
         &vault.root,
         &[
@@ -1358,7 +1331,6 @@ fn goal_list_show_set_and_rm() {
     let shown = run(&vault.root, &["goal", "show", "卧推 100KG", "--json"]).json();
     assert_eq!(shown["title"], "卧推 100kg");
 
-    // Clearing a field with an empty value.
     let cleared = run(
         &vault.root,
         &[
@@ -1460,7 +1432,6 @@ fn schedule_list_show_set_and_rm() {
         "# Schedule\n\n## 2026-12-01 长距离慢跑\nroutine: nope\ngoal: missing\nstatus: planned\n\n## 2026-12-03 Push\nroutine: Push Program\ngoal: bench-100kg\nstatus: planned\nnote: go heavy\n\n- Bench Press | 5x5 @ 85kg\n- Sled Zig Zag\n"
     );
 
-    // Range and status filters; SYNTAX_TODAY is 2026-11-30.
     let listed = run(&vault.root, &["schedule", "list", "--json"]).json();
     assert_eq!(listed["count"], 2);
     assert_eq!(listed["today"], "2026-11-30");
@@ -1516,7 +1487,6 @@ fn schedule_list_show_set_and_rm() {
         "{text}"
     );
 
-    // Validate: unknown exercise is a warning; clean otherwise.
     let validated = run(&vault.root, &["validate", "--json"]).json();
     assert_eq!(validated["ok"], true);
     let schedule = validated["files"]
@@ -1614,7 +1584,6 @@ fn hand_edited_goals_and_schedule_are_validated_and_protected() {
         [("goals.md".to_string(), 1), ("schedule.md".to_string(), 2)]
     );
 
-    // A file with errors is never rewritten.
     let before = vault.read("schedule.md");
     let out = run(
         &vault.root,
@@ -1630,10 +1599,8 @@ fn hand_edited_goals_and_schedule_are_validated_and_protected() {
     let out = run(&vault.root, &["goal", "set", "--title", "B"]);
     assert_eq!(out.code, 1);
 
-    // Reads still work and report the problems.
     let listed = run(&vault.root, &["schedule", "list", "--json"]).json();
     assert_eq!(listed["errors"].as_array().unwrap().len(), 2);
 
-    // next.md is untouched by schedule commands.
     assert!(!vault.exists("next.md"));
 }

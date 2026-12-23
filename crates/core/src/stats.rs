@@ -303,7 +303,6 @@ mod tests {
     #[test]
     fn epley_formula_basic() {
         let result = estimate_1rm(80.0, 5);
-        // 80 * (1 + 5/30) = 80 * 7/6 = 93.333...
         assert!((result - 93.333).abs() < 0.01);
     }
 
@@ -497,8 +496,7 @@ mod tests {
         let stats = compute_tree_stats(&root);
 
         assert_eq!(stats.total_sets, 3);
-        assert_eq!(stats.total_reps, 14); // 5+5+4
-        // volume: 80*5 + 80*5 + 80*4 = 400+400+320 = 1120
+        assert_eq!(stats.total_reps, 14);
         assert!((stats.total_volume_kg - 1120.0).abs() < 0.01);
 
         assert_eq!(stats.exercises.len(), 1);
@@ -507,7 +505,6 @@ mod tests {
         assert_eq!(bench.sets, 3);
         assert_eq!(bench.reps, 14);
         assert!((bench.volume_kg - 1120.0).abs() < 0.01);
-        // best 1RM from 80kg x 5 reps = 93.33
         assert!(bench.estimated_1rm.is_some());
         assert!((bench.estimated_1rm.unwrap() - 93.333).abs() < 0.01);
     }
@@ -518,8 +515,7 @@ mod tests {
         let stats = compute_tree_stats(&root);
 
         assert_eq!(stats.total_sets, 4);
-        assert_eq!(stats.total_reps, 44); // 10+10+12+12
-        // volume: 30*10 + 30*10 + 25*12 + 25*12 = 300+300+300+300 = 1200
+        assert_eq!(stats.total_reps, 44);
         assert!((stats.total_volume_kg - 1200.0).abs() < 0.01);
 
         assert_eq!(stats.exercises.len(), 2);
@@ -621,7 +617,6 @@ mod tests {
         };
 
         let stats = compute_tree_stats(&root);
-        // 135 lbs * 0.45359237 = 61.23496995 kg, * 5 reps = 306.17484975
         assert!((LBS_TO_KG - 0.453_592_37).abs() < 1e-12);
         assert!((lbs_to_kg(1.0) - 0.453_592_37).abs() < 1e-12);
         let expected_kg = lbs_to_kg(135.0);

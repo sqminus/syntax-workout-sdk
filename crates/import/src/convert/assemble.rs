@@ -15,7 +15,7 @@ use super::layout::source_name;
 use super::render::{note_lines, sanitize_heading, strip_numbering};
 use super::rows::{format_span, parse_human_duration, whole_u64};
 
-// Test hook: makes `document_covers` fail so the rejection path in `assemble`
+// WHY: Test hook making `document_covers` fail so the rejection path in `assemble`
 // can be exercised without crafting unparseable markdown.
 thread_local! {
     static FORCE_UNCOVERED: Cell<bool> = const { Cell::new(false) };

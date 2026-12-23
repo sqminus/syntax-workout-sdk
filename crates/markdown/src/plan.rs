@@ -68,7 +68,6 @@ impl Plan {
     /// Parses a plan. Never fails; problems go to `errors` and `warnings`.
     pub fn parse(source: &str) -> Self {
         let mut plan = Plan::default();
-        // None: before any `##`; Some(true): inside `## Exercises`.
         let mut section: Option<bool> = None;
         for (index, raw) in source.lines().enumerate() {
             let line_no = index + 1;
@@ -113,7 +112,6 @@ impl Plan {
                             "note" => plan.note = non_empty(value),
                             "scheduled" => {
                                 if value.is_empty() {
-                                    // An empty value is the same as no date.
                                 } else if parse_date(value).is_none() {
                                     plan.errors.push(Issue::new(
                                         Some(line_no),

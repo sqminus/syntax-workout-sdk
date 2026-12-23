@@ -188,8 +188,6 @@ fn core_node_and_python_bindings_have_function_parity() {
         "bindings/python/syntax_workout_sdk.pyi does not match registered #[pyfunction] exports in bindings/python/src/lib.rs"
     );
 
-    // Every non-builder core free function must either map to the cross-language
-    // binding surface or be explicitly listed in RUST_ONLY_CORE_FNS.
     let mapped_core: BTreeSet<&str> = CORE_TO_BINDING.iter().map(|(c, _)| *c).collect();
     let rust_only: BTreeSet<&str> = RUST_ONLY_CORE_FNS.iter().copied().collect();
     for func in &core_fns {
@@ -199,7 +197,6 @@ fn core_node_and_python_bindings_have_function_parity() {
         );
     }
 
-    // Every core function mapped to bindings must exist in both Node and Python.
     for &(core_name, binding_name) in CORE_TO_BINDING {
         assert!(
             core_fns.contains(core_name),
@@ -215,7 +212,6 @@ fn core_node_and_python_bindings_have_function_parity() {
         );
     }
 
-    // Node and Python must expose the same binding surface (modulo explicit allowlists).
     let node_only: BTreeSet<&str> = NODE_ONLY_FNS.iter().copied().collect();
     let python_only: BTreeSet<&str> = PYTHON_ONLY_FNS.iter().copied().collect();
 

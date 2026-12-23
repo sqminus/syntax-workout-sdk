@@ -87,7 +87,7 @@ pub type CommandResult = Result<Output, CommandError>;
 
 /// Rounds to two decimals.
 pub fn round2(value: f64) -> f64 {
-    // `+ 0.0` turns the -0.0 that an empty float sum yields into 0.0.
+    // WHY: `+ 0.0` turns the -0.0 that an empty float sum yields into 0.0.
     (value * 100.0).round() / 100.0 + 0.0
 }
 
@@ -193,7 +193,7 @@ fn normalize_exercises(
                 canonical
             }
             None => {
-                // A new name repeated in one request keeps its first spelling.
+                // INVARIANT: A new name repeated in one request keeps its first spelling.
                 let key = exercise_key(&parsed.name);
                 match new_names.iter().find(|name| exercise_key(name) == key) {
                     Some(first) => first.clone(),
@@ -261,7 +261,7 @@ mod tests {
     #[test]
     fn write_atomic_failure_keeps_target_and_cleans_temp() {
         let dir = scratch("atomic-fail");
-        // rename(file, non-empty dir) fails on every platform.
+        // WHY: rename(file, non-empty dir) fails on every platform.
         let target = dir.join("next.md");
         fs::create_dir(&target).unwrap();
         fs::write(target.join("keep"), "x").unwrap();

@@ -341,7 +341,7 @@ pub fn probe_panic_is_internal() -> Result<(), BoundaryError> {
 }
 
 fn catch_boundary<T>(body: impl FnOnce() -> Result<T, BoundaryError>) -> Result<T, BoundaryError> {
-    // The hook is process-global. Hold a lock so two calls cannot swap it at
+    // SAFETY: The hook is process-global. Hold a lock so two calls cannot swap it at
     // once, and put the previous hook back before returning. The empty hook
     // keeps the panic message out of stderr; the caller receives
     // `InternalFailure` instead.

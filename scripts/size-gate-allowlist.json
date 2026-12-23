@@ -12,7 +12,7 @@
       "max_lines": 1321
     },
     "bindings/swift/src/lib.rs": {
-      "max_lines": 842
+      "max_lines": 839
     },
     "bindings/swift/src/planning.rs": {
       "max_lines": 439
@@ -57,7 +57,7 @@
       "max_lines": 694
     },
     "crates/markdown/src/edit.rs": {
-      "max_lines": 1069
+      "max_lines": 1032
     },
     "crates/markdown/src/goals.rs": {
       "max_lines": 688
@@ -193,8 +193,8 @@
     "crates/import/src/read.rs:parse_field": {
       "max_lines": 88
     },
-    "crates/markdown/src/edit.rs:format_set": {
-      "max_lines": 121
+    "crates/markdown/src/edit.rs:body_matches": {
+      "max_lines": 59
     },
     "crates/markdown/src/goals.rs:meta": {
       "max_lines": 63

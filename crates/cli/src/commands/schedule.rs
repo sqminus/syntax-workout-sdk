@@ -13,10 +13,7 @@ use crate::vault::Vault;
 
 use super::goals::{ensure_writable, extra_json, load_goals};
 use super::routines::routine_names;
-use super::{
-    CommandError, CommandResult, NormalizedExercises, Output, normalize_exercises, single_line,
-    write_atomic,
-};
+use super::{CommandError, CommandResult, Output, normalize_exercises, single_line, write_atomic};
 
 /// File name of the schedule document at the vault root.
 pub const SCHEDULE_FILE: &str = "schedule.md";
@@ -225,30 +222,16 @@ fn optional_line(
     }
 }
 
-/// Creates or updates the entry on one date in `schedule.md`.
-pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
-    let date = date_arg("date", &request.date)?;
-    let status = request
-        .status
-        .as_deref()
-        .map(parse_schedule_status)
-        .transpose()?;
-
-    let mut schedule = load_schedule(vault)?;
-    ensure_writable(SCHEDULE_FILE, &schedule.errors)?;
-    schedule
-        .check_edit_warnings()
-        .map_err(CommandError::input)?;
-    let index = schedule.position(&date);
-    let created = index.is_none();
-    let existing = index
-        .map(|i| schedule.entries[i].clone())
-        .unwrap_or_default();
-
-    let title = single_line("title", request.title.as_deref().unwrap_or(&existing.title))?;
-    let mut id = existing.id;
-    if let Some(token) = request.id {
-        if id.as_ref().is_some_and(|old| old != &token) {
+fn resolve_schedule_id(
+    schedule: &Schedule,
+    date: &str,
+    created: bool,
+    existing_id: Option<String>,
+    requested_id: Option<String>,
+    generate_id: bool,
+) -> Result<Option<String>, CommandError> {
+    if let Some(token) = requested_id {
+        if existing_id.as_ref().is_some_and(|old| old != &token) {
             return Err(CommandError::input("cannot replace a schedule id"));
         }
         if schedule
@@ -260,49 +243,26 @@ pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
                 "duplicate schedule id; use syntax_schedule_move",
             ));
         }
-        id = Some(token);
-    } else if created && request.generate_id {
-        id = std::iter::repeat_with(|| syntax_workout_core::NodeId::new().0).find(|token| {
-            !schedule
-                .entries
-                .iter()
-                .any(|e| e.id.as_ref() == Some(token))
-        });
+        return Ok(Some(token));
     }
-
-    let (exercises, normalized, new_names, mut warnings) = if request.exercises.is_empty() {
-        (
-            existing.exercises.clone(),
-            Vec::new(),
-            Vec::new(),
-            Vec::new(),
-        )
-    } else {
-        let NormalizedExercises {
-            exercises,
-            normalized,
-            new_names,
-            warnings,
-        } = normalize_exercises(vault, &request.exercises)?;
-        (exercises, normalized, new_names, warnings)
-    };
-    let entry = ScheduleEntry {
-        date: date.clone(),
-        id,
-        start: request.start.or(existing.start),
-        duration: request.duration.or(existing.duration),
-        title,
-        routine: optional_line("routine", request.routine.as_deref(), &existing.routine)?,
-        goal: optional_line("goal", request.goal.as_deref(), &existing.goal)?,
-        status: status.unwrap_or(existing.status),
-        note: optional_line("note", request.note.as_deref(), &existing.note)?,
-        exercises,
-        extra: existing.extra,
-    };
-    if let Some(problem) = check_entry(&entry).first() {
-        return Err(CommandError::input(problem.clone()));
+    if created && generate_id {
+        return Ok(
+            std::iter::repeat_with(|| syntax_workout_core::NodeId::new().0).find(|token| {
+                !schedule
+                    .entries
+                    .iter()
+                    .any(|e| e.id.as_ref() == Some(token))
+            }),
+        );
     }
+    Ok(existing_id)
+}
 
+fn check_schedule_refs(
+    vault: &Vault,
+    entry: &ScheduleEntry,
+    warnings: &mut Vec<String>,
+) -> Result<(), CommandError> {
     if let Some(routine) = &entry.routine
         && !routine_names(vault)?
             .iter()
@@ -322,7 +282,64 @@ pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
             "goal `{goal}` is not in goals.md; create it with `syntax goal set`"
         ));
     }
+    Ok(())
+}
 
+/// Creates or updates the entry on one date in `schedule.md`.
+pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
+    let date = date_arg("date", &request.date)?;
+    let status = request
+        .status
+        .as_deref()
+        .map(parse_schedule_status)
+        .transpose()?;
+    let mut schedule = load_schedule(vault)?;
+    ensure_writable(SCHEDULE_FILE, &schedule.errors)?;
+    schedule
+        .check_edit_warnings()
+        .map_err(CommandError::input)?;
+    let index = schedule.position(&date);
+    let created = index.is_none();
+    let existing = index
+        .map(|i| schedule.entries[i].clone())
+        .unwrap_or_default();
+    let title = single_line("title", request.title.as_deref().unwrap_or(&existing.title))?;
+    let id = resolve_schedule_id(
+        &schedule,
+        &date,
+        created,
+        existing.id,
+        request.id,
+        request.generate_id,
+    )?;
+    let (exercises, normalized, new_names, mut warnings) = if request.exercises.is_empty() {
+        (
+            existing.exercises.clone(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        )
+    } else {
+        let n = normalize_exercises(vault, &request.exercises)?;
+        (n.exercises, n.normalized, n.new_names, n.warnings)
+    };
+    let entry = ScheduleEntry {
+        date: date.clone(),
+        id,
+        start: request.start.or(existing.start),
+        duration: request.duration.or(existing.duration),
+        title,
+        routine: optional_line("routine", request.routine.as_deref(), &existing.routine)?,
+        goal: optional_line("goal", request.goal.as_deref(), &existing.goal)?,
+        status: status.unwrap_or(existing.status),
+        note: optional_line("note", request.note.as_deref(), &existing.note)?,
+        exercises,
+        extra: existing.extra,
+    };
+    if let Some(problem) = check_entry(&entry).first() {
+        return Err(CommandError::input(problem.clone()));
+    }
+    check_schedule_refs(vault, &entry, &mut warnings)?;
     match index {
         Some(i) => schedule.entries[i] = entry.clone(),
         None => schedule.entries.push(entry.clone()),
@@ -331,7 +348,6 @@ pub fn schedule_set(vault: &Vault, request: ScheduleSet) -> CommandResult {
     let path = vault.path(SCHEDULE_FILE);
     write_atomic(&path, markdown.as_bytes())
         .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
-
     let mut json = entry_json(&entry);
     json["path"] = json!(SCHEDULE_FILE);
     json["written"] = json!(true);

@@ -4,101 +4,100 @@ use crate::model::{
     SetView, Span, Unpreserved,
 };
 
+fn parse_fenced_block(
+    lines: &[RawLine<'_>],
+    index: usize,
+    info: &str,
+) -> (Block, Diagnostic, usize) {
+    let start = lines[index].start;
+    let start_line = lines[index].number;
+    let mut cursor = index + 1;
+    let mut closed = false;
+    while cursor < lines.len() {
+        if lines[cursor].text.trim() == "```" {
+            closed = true;
+            break;
+        }
+        cursor += 1;
+    }
+    let end_index = if closed { cursor } else { lines.len() - 1 };
+    let end = lines[end_index].end;
+    let (construct, message) = if !closed {
+        (
+            Unpreserved::UnclosedFence,
+            format!("unclosed fence `{info}` stays read-only through the end of the file"),
+        )
+    } else if info == "laps" {
+        (
+            Unpreserved::Laps,
+            "fenced laps table is kept verbatim and is not editable".into(),
+        )
+    } else if info.starts_with("streams:") {
+        (
+            Unpreserved::Streams,
+            format!("fenced `{info}` block is kept verbatim and is not editable"),
+        )
+    } else {
+        (
+            Unpreserved::OtherFence,
+            format!("fenced `{info}` block is kept verbatim and is not editable"),
+        )
+    };
+    let diagnostic = Diagnostic {
+        line: start_line,
+        construct,
+        message: message.clone(),
+    };
+    let block = Block {
+        span: Span { start, end },
+        kind: BlockKind::Opaque { construct, message },
+    };
+    (block, diagnostic, end_index + 1)
+}
+
 impl MarkdownDocument {
     /// Parses `source`. Never fails: constructs that are not preserved make
     /// the document [`Editability::ReadOnly`] and are reported as diagnostics.
     pub fn parse(source: &str) -> Self {
-        let newline = newline_style(source);
         let lines = split_lines(source);
         let mut blocks = Vec::new();
         let mut diagnostics = Vec::new();
-        if newline.is_err() {
+        if newline_style(source).is_err() {
             diagnostics.push(Diagnostic {
                 line: 1,
                 construct: Unpreserved::MixedNewlines,
                 message: "mixed newline styles stay read-only so an edit cannot normalize unrelated lines".into(),
             });
         }
-
-        let mut index = 0;
-        let mut seen_heading = false;
-        let mut seen_exercise = false;
+        let (mut index, mut seen_heading, mut seen_exercise) = (0, false, false);
         while index < lines.len() {
             let trimmed = lines[index].text.trim();
             if let Some(info) = open_fence(trimmed) {
-                let start = lines[index].start;
-                let start_line = lines[index].number;
-                let mut cursor = index + 1;
-                let mut closed = false;
-                while cursor < lines.len() {
-                    if lines[cursor].text.trim() == "```" {
-                        closed = true;
-                        break;
-                    }
-                    cursor += 1;
-                }
-                let end_index = if closed { cursor } else { lines.len() - 1 };
-                let end = lines[end_index].end;
-                let (construct, message) = if !closed {
-                    (
-                        Unpreserved::UnclosedFence,
-                        format!(
-                            "unclosed fence `{info}` stays read-only through the end of the file"
-                        ),
-                    )
-                } else if info == "laps" {
-                    (
-                        Unpreserved::Laps,
-                        "fenced laps table is kept verbatim and is not editable".into(),
-                    )
-                } else if info.starts_with("streams:") {
-                    (
-                        Unpreserved::Streams,
-                        format!("fenced `{info}` block is kept verbatim and is not editable"),
-                    )
-                } else {
-                    (
-                        Unpreserved::OtherFence,
-                        format!("fenced `{info}` block is kept verbatim and is not editable"),
-                    )
-                };
-                diagnostics.push(Diagnostic {
-                    line: start_line,
-                    construct,
-                    message: message.clone(),
-                });
-                blocks.push(Block {
-                    span: Span { start, end },
-                    kind: BlockKind::Opaque { construct, message },
-                });
-                index = end_index + 1;
+                let (block, diag, next) = parse_fenced_block(&lines, index, info);
+                diagnostics.push(diag);
+                blocks.push(block);
+                index = next;
                 continue;
             }
-
-            let start = lines[index].start;
-            let end = lines[index].end;
-            let line_number = lines[index].number;
             let kind = classify_line(trimmed, seen_heading, seen_exercise);
-            if let BlockKind::Heading { .. } = &kind {
-                seen_heading = true;
-            }
-            if let BlockKind::Exercise { .. } = &kind {
-                seen_exercise = true;
-            }
+            seen_heading |= matches!(kind, BlockKind::Heading { .. });
+            seen_exercise |= matches!(kind, BlockKind::Exercise { .. });
             if let BlockKind::Opaque { construct, message } = &kind {
                 diagnostics.push(Diagnostic {
-                    line: line_number,
+                    line: lines[index].number,
                     construct: *construct,
                     message: message.clone(),
                 });
             }
             blocks.push(Block {
-                span: Span { start, end },
+                span: Span {
+                    start: lines[index].start,
+                    end: lines[index].end,
+                },
                 kind,
             });
             index += 1;
         }
-
         debug_assert!(spans_cover(source, &blocks));
         let editability = if diagnostics.is_empty() {
             Editability::Editable

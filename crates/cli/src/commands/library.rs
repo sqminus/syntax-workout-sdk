@@ -122,8 +122,7 @@ fn clean_tokens(field: &str, values: &[String]) -> Result<Vec<String>, CommandEr
     Ok(out)
 }
 
-/// Adds (or with `update`, replaces) a custom exercise in `exercises.json`.
-pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
+fn parse_catalog_draft(request: &ExerciseAdd) -> Result<CatalogDraft, CommandError> {
     let name = single_line("name", &request.name)?;
     if name.is_empty() {
         return Err(CommandError::input("name must not be empty"));
@@ -147,14 +146,11 @@ pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
             "at least one primary muscle is required",
         ));
     }
-    let secondary_muscles = clean_tokens("secondary", &request.secondary_muscles)?;
-    let equipment = clean_tokens("equipment", &request.equipment)?;
-
-    let instructions = request
+    let instructions: Vec<String> = request
         .instructions
         .iter()
-        .map(|step| single_line("instructions", step))
-        .collect::<Result<Vec<_>, _>>()?;
+        .map(|s| single_line("instructions", s))
+        .collect::<Result<_, _>>()?;
     if instructions.iter().any(String::is_empty) {
         return Err(CommandError::input(
             "instructions must not contain empty steps",
@@ -163,65 +159,74 @@ pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
     let base_exercise = request
         .base_exercise
         .as_deref()
-        .map(|base| single_line("base-exercise", base))
+        .map(|b| single_line("base-exercise", b))
         .transpose()?;
     if base_exercise.as_deref() == Some("") {
         return Err(CommandError::input("base-exercise must not be empty"));
     }
+    Ok(CatalogDraft {
+        name,
+        exercise_type,
+        primary_muscles,
+        secondary_muscles: clean_tokens("secondary", &request.secondary_muscles)?,
+        equipment: clean_tokens("equipment", &request.equipment)?,
+        instructions,
+        base_exercise,
+    })
+}
 
-    if !request.force
-        && let Some(matched) = catalog::standard_match(&name)
-    {
-        return Err(CommandError::duplicate(&name, matched, "--force"));
-    }
-
-    let path = vault.exercises_path();
-    let _lock = lock_exercises(vault)?;
-    let mut rows = catalog::load_rows(&path).map_err(CommandError::runtime)?;
-    let key = catalog::match_key(&name);
-    for row in &rows {
-        let identity = catalog::custom_identity(row, &name);
-        let option = if identity && !request.update {
+fn check_exercise_duplicates(
+    vault: &Vault,
+    rows: &[serde_json::Map<String, Value>],
+    name: &str,
+    update: bool,
+    force: bool,
+) -> Result<(), CommandError> {
+    let key = catalog::match_key(name);
+    for row in rows {
+        let identity = catalog::custom_identity(row, name);
+        let option = if identity && !update {
             "--update"
-        } else if !identity
-            && !request.force
-            && catalog::custom_match_keys(row).any(|alias| alias == key)
-        {
+        } else if !identity && !force && catalog::custom_match_keys(row).any(|alias| alias == key) {
             "--force"
         } else {
             continue;
         };
         let matched = catalog::row_name(row).unwrap_or_else(|| catalog::row_identifier(row));
-        return Err(CommandError::duplicate(&name, &matched, option));
+        return Err(CommandError::duplicate(name, &matched, option));
     }
-    if !request.force
-        && !request.update
-        && let Some(existing) = vault.exercise_index().canonical(&name)
+    if !force
+        && !update
+        && let Some(existing) = vault.exercise_index().canonical(name)
     {
         return Err(CommandError::duplicate(
-            &name,
+            name,
             &existing,
             "--update or --force",
         ));
     }
+    Ok(())
+}
 
-    let draft = CatalogDraft {
-        name: name.clone(),
-        exercise_type,
-        primary_muscles,
-        secondary_muscles,
-        equipment,
-        instructions,
-        base_exercise,
-    };
+/// Adds (or with `update`, replaces) a custom exercise in `exercises.json`.
+pub fn exercises_add(vault: &Vault, request: ExerciseAdd) -> CommandResult {
+    let draft = parse_catalog_draft(&request)?;
+    if !request.force
+        && let Some(matched) = catalog::standard_match(&draft.name)
+    {
+        return Err(CommandError::duplicate(&draft.name, matched, "--force"));
+    }
+    let path = vault.exercises_path();
+    let _lock = lock_exercises(vault)?;
+    let mut rows = catalog::load_rows(&path).map_err(CommandError::runtime)?;
+    check_exercise_duplicates(vault, &rows, &draft.name, request.update, request.force)?;
     let (stored, updated) = catalog::upsert_row(&mut rows, &draft);
     let rendered = catalog::format_rows(&rows).map_err(CommandError::runtime)?;
     write_atomic(&path, rendered.as_bytes())
         .map_err(|err| CommandError::runtime(format!("write {}: {err}", path.display())))?;
-
     let verb = if updated { "Updated" } else { "Added" };
     let id = catalog::row_identifier(&stored);
-    let text = format!("{verb} {name} ({id}) in {}\n", path.display());
+    let text = format!("{verb} {} ({id}) in {}\n", draft.name, path.display());
     Ok(Output::ok(
         json!({
             "path": "exercises.json",

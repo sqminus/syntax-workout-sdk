@@ -82,6 +82,10 @@ jobs:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: bash scripts/verify hygiene
+      - name: Lint Python scripts (ruff)
+        uses: astral-sh/ruff-action@v3
+        with:
+          args: "check scripts/ catalog/ .github/scripts/"
       - name: Secret scan (gitleaks)
         uses: gitleaks/gitleaks-action@v2
         env:

@@ -15,7 +15,7 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parents[1])
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from verify_lib.comment_scanners import (
+from verify_lib.comment_scanners import (  # noqa: E402
     CommentInfo,
     scan_python_lines,
     scan_shell_lines,
@@ -282,9 +282,13 @@ def _resolve_diff_base(repo: Path, explicit: str | None) -> tuple[str | None, st
                 return _git_ok(repo, "merge-base", cand, "HEAD") or cand, None
         return "HEAD", None
     remote = f"origin/{branch}" if branch else ""
-    if remote and _git_ok(repo, "rev-parse", "--verify", remote) and _git_ok(repo, "merge-base", "--is-ancestor", remote, "HEAD") is not None:
-        if _git_ok(repo, "rev-parse", remote) != _git_ok(repo, "rev-parse", "HEAD"):
-            return remote, None
+    if (
+        remote
+        and _git_ok(repo, "rev-parse", "--verify", remote)
+        and _git_ok(repo, "merge-base", "--is-ancestor", remote, "HEAD") is not None
+        and _git_ok(repo, "rev-parse", remote) != _git_ok(repo, "rev-parse", "HEAD")
+    ):
+        return remote, None
     return "HEAD", None
 
 

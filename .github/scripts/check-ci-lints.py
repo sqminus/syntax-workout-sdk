@@ -175,7 +175,7 @@ def glob_match(pattern: str, branch: str) -> bool:
 
 
 def filter_matches(patterns: list[str], branch: str) -> bool:
-    positives = [pattern[1:] if pattern.startswith("!") else pattern for pattern in patterns if not pattern.startswith("!")]
+    positives = [pattern for pattern in patterns if not pattern.startswith("!")]
     negatives = [pattern[1:] for pattern in patterns if pattern.startswith("!")]
     # A filter with only negations is invalid in GitHub. Fail closed: treat
     # the branch as included so the run_id rule still applies.
@@ -1266,7 +1266,8 @@ class LintTests(unittest.TestCase):
         self.assertEqual(result.findings, [])
 
     def test_shared_group_message_names_the_pending_cancel(self) -> None:
-        found = lint_workflow_text("bad-shared-group.yml", (FIXTURES / "bad-shared-group.yml").read_text(encoding="utf-8"))
+        text = (FIXTURES / "bad-shared-group.yml").read_text(encoding="utf-8")
+        found = lint_workflow_text("bad-shared-group.yml", text)
         self.assertEqual([item.rule for item in found], ["shared-group"])
         self.assertIn("push", found[0].message)
         self.assertIn("cancel-in-progress is false", found[0].message)

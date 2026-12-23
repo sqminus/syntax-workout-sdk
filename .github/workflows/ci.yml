@@ -710,3 +710,25 @@ jobs:
             "${RUNNER_TEMP}/cargo-target" \
             "${RUNNER_TEMP}/swift-build" \
             "${RUNNER_TEMP}/python3.12-venv"
+
+  msrv:
+    name: MSRV check (1.89)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.89.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: msrv-1.89.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: cargo +1.89.0 check --workspace --lib
+        env:
+          PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python

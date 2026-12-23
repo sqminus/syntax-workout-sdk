@@ -14,12 +14,6 @@
     "crates/cli/src/catalog.rs": {
       "max_lines": 504
     },
-    "crates/cli/src/lib.rs": {
-      "max_lines": 535
-    },
-    "crates/cli/src/mcp.rs": {
-      "max_lines": 977
-    },
     "crates/cli/src/validate.rs": {
       "max_lines": 548
     },
@@ -118,20 +112,11 @@
     "crates/cli/src/commands/schedule.rs:schedule_set": {
       "max_lines": 121
     },
-    "crates/cli/src/lib.rs:dispatch": {
-      "max_lines": 338
-    },
-    "crates/cli/src/mcp.rs:call_tool": {
-      "max_lines": 262
-    },
     "crates/cli/src/mcp.rs:dispatch": {
       "max_lines": 65
     },
     "crates/cli/src/mcp.rs:handle": {
       "max_lines": 52
-    },
-    "crates/cli/src/mcp.rs:tool_definitions": {
-      "max_lines": 246
     },
     "crates/cli/src/validate.rs:check_workout": {
       "max_lines": 65

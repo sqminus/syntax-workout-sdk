@@ -31,6 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
           clean: true
       - name: Install pinned PyYAML
@@ -76,6 +77,18 @@ jobs:
           "$py" .github/scripts/check-ci-lints.py
           "$py" .github/scripts/check-artifact-manifest.py --self-test
           "$py" .github/scripts/assemble-release-artifacts.py --self-test
+      - name: Run static quality gates
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        run: bash scripts/verify hygiene
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Summarize failure
         if: failure()
         env:

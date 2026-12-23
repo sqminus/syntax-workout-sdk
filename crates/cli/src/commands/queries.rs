@@ -87,8 +87,6 @@ fn yes_no(value: bool) -> &'static str {
     if value { "yes" } else { "no" }
 }
 
-// ---------------------------------------------------------------- history
-
 fn set_json(set: &SetRecord) -> Value {
     json!({
         "index": set.index,
@@ -218,8 +216,6 @@ pub fn history(vault: &Vault, exercise: Option<&str>, limit: Option<usize>) -> C
         text,
     ))
 }
-
-// ---------------------------------------------------------------- pr
 
 #[derive(Default)]
 struct Records {

@@ -12,8 +12,7 @@
 //!
 //! A document containing a construct listed in [`UNPRESERVED`] is
 //! [`Editability::ReadOnly`]: every command is rejected and the text stays
-//! byte-identical (the list is also in
-//! `evidence/SYN-N05/unpreserved-constructs.md`). [`plan`] and [`routine`]
+//! byte-identical. [`plan`] and [`routine`]
 //! read and render `next.md` and `programs/*.md`; [`goals`] and [`schedule`]
 //! read, render, and query `goals.md` and `schedule.md`.
 //!

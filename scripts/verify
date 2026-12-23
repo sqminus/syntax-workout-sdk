@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+tier="${1:-l0}"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+
+run_hygiene() {
+    PYTHONPATH="$root/scripts" python3 "$root/scripts/verify_lib/comment_hygiene.py"
+    PYTHONPATH="$root/scripts" python3 "$root/scripts/verify_lib/source_hygiene.py"
+    PYTHONPATH="$root/scripts" python3 "$root/scripts/verify_lib/size_gate.py"
+    PYTHONPATH="$root/scripts" python3 "$root/scripts/verify_lib/committed_binaries.py"
+    PYTHONPATH="$root/scripts" python3 "$root/scripts/verify_lib/code_map.py"
+    PYTHONPATH="$root/scripts" python3 -m unittest discover -s "$root/scripts/tests" -q
+}
+
+case "$tier" in
+    hygiene)
+        run_hygiene
+        ;;
+    l0|fast)
+        cargo fmt --all -- --check
+        run_hygiene
+        cargo test --workspace --all-features
+        ;;
+    l1|pr|verify)
+        cargo fmt --all -- --check
+        cargo clippy --workspace --all-targets --all-features -- -D warnings
+        RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+        cargo test --workspace --all-features
+        run_hygiene
+        python3 .github/scripts/check-ci-lints.py --self-test
+        python3 .github/scripts/check-ci-lints.py
+        python3 .github/scripts/check-artifact-manifest.py --self-test
+        python3 -m unittest catalog/test_sync_catalog.py
+        ;;
+    *)
+        echo "usage: scripts/verify [hygiene|l0|fast|l1|pr|verify]" >&2
+        exit 2
+        ;;
+esac

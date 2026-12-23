@@ -1,5 +1,6 @@
 //! JSON-RPC tests for `syntax mcp` over stdio.
 
+#![expect(clippy::unwrap_used, reason = "integration test helpers")]
 mod common;
 
 use std::io::{BufRead, BufReader, Write};
@@ -115,8 +116,6 @@ fn tool_error(result: &Value) -> String {
     result["content"][0]["text"].as_str().unwrap().to_string()
 }
 
-// ------------------------------------------------------------- lifecycle
-
 #[test]
 fn initialize_negotiates_version_and_declares_capabilities() {
     let vault = TempVault::sample();
@@ -218,8 +217,6 @@ fn tools_and_resources_are_listed() {
         ]
     );
 }
-
-// ------------------------------------------------------------- tools
 
 #[test]
 fn read_tools_match_cli_json() {
@@ -432,8 +429,6 @@ fn coach_resource_includes_body_and_preferences() {
     let missing = client.request("resources/read", json!({ "uri": "syntax://vault/coach" }));
     assert_eq!(missing["error"]["code"], -32002);
 }
-
-// ------------------------------------------------------------- protocol errors
 
 #[test]
 fn json_rpc_errors() {
@@ -692,8 +687,6 @@ fn exercises_and_routine_tools_round_trip() {
     assert!(rest.is_empty(), "{rest:?}");
     assert_eq!(code, 0);
 }
-
-// ------------------------------------------------------------- goals and schedule
 
 #[test]
 fn goal_and_schedule_tools_round_trip_and_match_cli_json() {

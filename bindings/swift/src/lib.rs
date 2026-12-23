@@ -16,8 +16,7 @@
 //!
 //! `StartWorkout`, `AddSet`, `EditSet`, `DeleteSet`, and `FinishWorkout` are
 //! implemented. A read-only document returns `unsupported_syntax`. A command
-//! that does not apply returns `validation`. Semantics are in
-//! `evidence/SYN-N37/commands.md`.
+//! that does not apply returns `validation`.
 
 #![expect(
     missing_docs,

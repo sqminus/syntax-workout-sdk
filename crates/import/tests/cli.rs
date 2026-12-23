@@ -1,5 +1,6 @@
 //! End-to-end tests for the `syntax-import` binary.
 
+#![expect(clippy::unwrap_used, reason = "integration test helpers")]
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;

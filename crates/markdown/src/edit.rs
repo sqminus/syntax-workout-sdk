@@ -842,9 +842,12 @@ fn format_set(draft: &SetDraft) -> Result<String, EditError> {
 
     let mut parts = Vec::new();
     if draft.bodyweight {
+        let reps = draft
+            .reps
+            .ok_or_else(|| invalid("bodyweight set requires reps"))?;
         parts.push("BW".to_string());
         parts.push("×".to_string());
-        parts.push(draft.reps.unwrap().to_string());
+        parts.push(reps.to_string());
     } else if let (Some(distance), Some(duration)) = (distance, duration) {
         let distance = canonical_distance(distance)
             .ok_or_else(|| invalid("distance must be a number plus km, mi, or m"))?;
@@ -864,13 +867,16 @@ fn format_set(draft: &SetDraft) -> Result<String, EditError> {
             parts.push(format!("{distance} × {duration}"));
         }
     } else if let (Some(weight), Some(unit)) = (draft.weight, draft.unit) {
+        let reps = draft
+            .reps
+            .ok_or_else(|| invalid("loaded set requires reps"))?;
         let unit = match unit {
             MassUnit::Kg => "kg",
             MassUnit::Lbs => "lbs",
         };
         parts.push(format!("{}{unit}", format_num(weight)));
         parts.push("×".to_string());
-        parts.push(draft.reps.unwrap().to_string());
+        parts.push(reps.to_string());
     } else if let Some(distance) = distance {
         let distance = canonical_distance(distance)
             .ok_or_else(|| invalid("distance must be a number plus km, mi, or m"))?;

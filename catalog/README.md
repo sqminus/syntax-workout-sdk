@@ -35,9 +35,13 @@ a standard name or alias match and `--update` to edit a stored custom row.
 ## Offline translations
 
 Edit `catalog/locales/<tag>.json` in this repository. The `zh-Hans` pack
-is a draft with 350 names, 61 terms and 13 sets of instructions.
-Names and terms need language review. Exercise instructions also need
-a safety review before distribution. Keep the base catalog and every stored name in
+covers 350 names, 61 terms and 13 sets of instructions. The Chinese cues
+adapt the English guidance on push-up hand spacing, plank duration and
+squat depth to individual control and posture. The source hashes track
+the original steps. They do not certify safety. Have a qualified coach
+review these adaptations before distribution.
+
+Keep the base catalog and every stored name in
 English. A localized label or alias helps with display and search only.
 After a selection, return the original exercise and retain its ID and
 canonical name. Leave custom names and user text alone.

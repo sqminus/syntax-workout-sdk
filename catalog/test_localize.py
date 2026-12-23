@@ -29,6 +29,20 @@ class CatalogLocaleTests(unittest.TestCase):
         self.assertEqual(bench["name"], "卧推")
         self.assertIn("平板卧推", bench["aliases"])
 
+    def test_variants_keep_search_terms_and_identify_equipment_or_position(self):
+        entries = self.chinese["exercises"]
+        for key, cue, alias in [
+            ("reverse-barbell-curl", "掌心向下", "反握杠铃弯举"),
+            ("muscle-up", "吊环", "双力臂"),
+            ("physioball-hip-bridge", "上背靠球", "健身球臀桥"),
+            ("kettlebell-thruster", "双壶铃", "壶铃深蹲推举"),
+            ("cable-chest-press", "坐姿", "绳索推胸"),
+            ("dumbbell-row", "单臂", "哑铃划船"),
+        ]:
+            with self.subTest(key=key):
+                self.assertIn(cue, entries[key]["name"])
+                self.assertIn(alias, entries[key]["aliases"])
+
     def test_legacy_aliases_are_checked_even_on_untranslated_rows(self):
         rows = self.rows.copy()
         # Extra alias in the existing mobile catalog, absent from the SDK source.

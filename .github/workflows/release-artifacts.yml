@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -43,7 +43,7 @@ jobs:
       ARTIFACT_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -112,7 +112,7 @@ jobs:
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-24.04' || vars.LINUX_RUNNER_LABELS == '' && 'ubuntu-24.04' || (startsWith(vars.LINUX_RUNNER_LABELS, '[') && endsWith(vars.LINUX_RUNNER_LABELS, ']') && !contains(fromJSON(vars.LINUX_RUNNER_LABELS), '') && fromJSON(vars.LINUX_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.LINUX_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.LINUX_RUNNER_LABELS), '","')))) && fromJSON(vars.LINUX_RUNNER_LABELS)) || fromJSON(format('LINUX_RUNNER_LABELS must be a JSON array of non-empty strings. Got {0}', vars.LINUX_RUNNER_LABELS)) }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -232,7 +232,7 @@ jobs:
       ARTIFACT_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -291,7 +291,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false

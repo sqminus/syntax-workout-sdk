@@ -2,4 +2,4 @@ target-version = "py312"
 line-length = 120
 
 [lint]
-select = ["E", "F", "W", "I", "UP", "B"]
+select = ["E", "F", "W", "I", "UP", "B", "ERA001", "PGH003", "PGH004", "RUF100"]

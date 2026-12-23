@@ -4,8 +4,7 @@ Every function takes a workout as a JSON string in the ``syntax-workout-core``
 schema. Malformed JSON raises ``ValueError``.
 """
 
-from typing import Any, Optional, TypedDict
-
+from typing import Any, TypedDict
 
 class ExerciseStats(TypedDict):
     """Aggregated stats for all sets under one exercise name."""
@@ -14,7 +13,7 @@ class ExerciseStats(TypedDict):
     sets: int
     reps: int
     volume_kg: float
-    estimated_1rm: Optional[float]
+    estimated_1rm: float | None
 
 
 class TreeStats(TypedDict):

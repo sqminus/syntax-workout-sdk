@@ -13,7 +13,7 @@ run_hygiene() {
     PYTHONPATH="$root/scripts" python3 "$root/scripts/verify_lib/code_map.py"
     PYTHONPATH="$root/scripts" python3 -m unittest discover -s "$root/scripts/tests" -q
     if command -v ruff >/dev/null 2>&1; then
-        ruff check scripts/ catalog/ .github/scripts/
+        ruff check .
     fi
 }
 

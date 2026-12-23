@@ -97,11 +97,14 @@ _LINK_RE = re.compile(
     r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#\d+",
     re.IGNORECASE,
 )
+_UNFINISHED_RE = re.compile(r"^(?:(?:WHY|SAFETY|INVARIANT|WORKAROUND):\s*)?(?:TODO|FIXME)\b")
+_ISSUE_RE = re.compile(r"(?:#\d+\b|/issues/\d+\b)")
 _MARKER_RE = re.compile(
     r"^(?:(?:WHY|SAFETY|INVARIANT|WORKAROUND):\s+\S+|"
     r"(?:TODO|FIXME)\(#\d+\):\s+\S+|HACK\([^)]+\):\s+\S+)"
 )
 _FIXES = {
+    "unfinished-work": "resolve the marker or reference its issue, e.g. FIXME(#123): reason.",
     "slop-banner": "delete banner/divider comment; use structure or blank lines instead.",
     "slop-step": "delete numbered step narration comment; extract a named helper instead.",
     "slop-commented-code": "delete commented-out dead code; git history keeps old code.",
@@ -175,6 +178,9 @@ def _tier1_findings(rel: str, comments: list[CommentInfo]) -> tuple[list[Finding
         run.clear()
 
     for c in comments:
+        if _UNFINISHED_RE.match(c.body) and not _ISSUE_RE.search(c.body):
+            findings.append(Finding(rel, c.line, "unfinished-work", c.raw[:60]))
+            flagged.add(c.line)
         if c.is_doc or c.is_directive:
             flush()
             prev = c.line

@@ -13,6 +13,17 @@ from verify_lib.source_hygiene import scan_source_text
 
 
 class CommentHygieneTests(unittest.TestCase):
+    def test_unfinished_markers_need_issues_even_in_allowed_comments(self) -> None:
+        src = (
+            'let message = "FIXME: example";\n'
+            "// WHY: FIXME: handle empty sets\n"
+            "/// TODO: handle empty sets\n"
+            "// FIXME(#123): handle empty sets\n"
+            "// TODO: handle empty sets https://github.com/example/sdk/issues/123\n"
+        )
+        findings = scan_file("crates/core/src/lib.rs", src)
+        self.assertEqual([(f.line, f.rule) for f in findings], [(2, "unfinished-work"), (3, "unfinished-work")])
+
     def test_catches_ascii_and_unicode_banners(self) -> None:
         src = "// ---- section ----\nfn a() {}\n// ── helpers ──\nfn b() {}\n"
         rules = [f.rule for f in scan_file("crates/core/src/lib.rs", src)]

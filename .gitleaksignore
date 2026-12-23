@@ -1,0 +1,4 @@
+# WHY: The workflow cache key is the public cargo-ndk version.
+968e64e2842d78e94272c4f7ed3ccbee1786ad95:.github/workflows/release-artifacts.yml:generic-api-key:164
+# WHY: SECRET_MARKERS contains literal header strings for rejecting private keys in archives.
+968e64e2842d78e94272c4f7ed3ccbee1786ad95:.github/scripts/assemble-release-artifacts.py:private-key:40

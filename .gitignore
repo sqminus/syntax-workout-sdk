@@ -12,3 +12,4 @@ __pycache__/
 /bindings/kotlin/dist/
 .gstack/
 docs/
+/.verification/

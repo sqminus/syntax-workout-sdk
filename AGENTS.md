@@ -61,3 +61,12 @@ Paths are repo-relative; `scripts/verify_lib/code_map.py` fails if any path here
 - Never commit compiled libraries or archives (`.xcframework`, `.so`, `.a`, `.dylib`, `.dll`, `.node`, `.whl`); enforced by `scripts/verify_lib/committed_binaries.py`.
 - Do not edit `publish.yml`, secrets or branch protection. Do not publish.
 - Binary release assets come from `.github/workflows/release-artifacts.yml` and must not be added to `publish.yml`.
+
+## verify-syntax-workout-sdk
+
+Run `bash .agents/skills/verify-syntax-workout-sdk/scripts/verify-syntax-workout-sdk.sh`
+for the scratch-vault and bindings journeys. Claude and Cursor link to the same skill.
+Use `just l1` or `bash scripts/verify l1` for the local gate.
+When SDK behaviour, CLI flags, formats or bindings change, run
+`/maintain-verification-skill` and update the skill’s feature maps and drive
+scripts in the same PR.

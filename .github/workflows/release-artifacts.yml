@@ -67,7 +67,7 @@ jobs:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
       - run: bash bindings/swift/scripts/build-xcframework.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SyntaxWorkoutFFI-xcframework
           path: |
@@ -92,7 +92,7 @@ jobs:
           bash "$script"
       - name: Upload failure logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
@@ -182,7 +182,7 @@ jobs:
           command -v file >/dev/null
       - run: bash bindings/kotlin/check.sh
       - name: Upload Android libraries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: syntax-workout-android-dist
           # WHY: these paths share bindings/kotlin/dist as the artifact root;
@@ -209,7 +209,7 @@ jobs:
           bash "$script"
       - name: Upload failure logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
@@ -271,7 +271,7 @@ jobs:
           fi
           args+=(--forbid-text "/Users/" --forbid-text "/home/")
           python3 .github/scripts/assemble-release-artifacts.py "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: syntax-workout-sdk-release
           path: |

@@ -18,7 +18,7 @@ pub struct NodeId(pub String);
 impl NodeId {
     /// Creates a fresh, time-sortable ULID identifier.
     pub fn new() -> Self {
-        Self(Ulid::new().to_string())
+        Self(Ulid::generate().to_string())
     }
 
     /// Wraps an existing identifier string without validating it.

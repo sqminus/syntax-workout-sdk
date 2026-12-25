@@ -449,9 +449,9 @@ class ManifestTests(unittest.TestCase):
             "github.event.pull_request.head.sha || github.sha"
         )
         self.assertIn(expression, workflow)
-        gate = workflow.index("check-artifact-manifest.py publish")
-        upload = workflow.index("actions/upload-artifact@v4", workflow.index("ios-xcframework:"))
-        self.assertLess(gate, upload)
+        ios = workflow.index("ios-xcframework:")
+        upload = ios + re.search(r"actions/upload-artifact@v\d+", workflow[ios:]).start()
+        self.assertLess(workflow.index("check-artifact-manifest.py publish"), upload)
         publish = (root / ".github/workflows/publish.yml").read_text(encoding="utf-8")
         self.assertNotIn("check-artifact-manifest.py", publish)
         self.assertNotIn("ARTIFACT_HEAD_SHA", publish)

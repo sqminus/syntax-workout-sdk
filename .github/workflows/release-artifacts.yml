@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -43,7 +43,7 @@ jobs:
       ARTIFACT_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -67,7 +67,7 @@ jobs:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
       - run: bash bindings/swift/scripts/build-xcframework.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SyntaxWorkoutFFI-xcframework
           path: |
@@ -92,7 +92,7 @@ jobs:
           bash "$script"
       - name: Upload failure logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
@@ -112,7 +112,7 @@ jobs:
     runs-on: ${{ (github.event_name == 'pull_request_target' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-24.04' || vars.LINUX_RUNNER_LABELS == '' && 'ubuntu-24.04' || (startsWith(vars.LINUX_RUNNER_LABELS, '[') && endsWith(vars.LINUX_RUNNER_LABELS, ']') && !contains(fromJSON(vars.LINUX_RUNNER_LABELS), '') && fromJSON(vars.LINUX_RUNNER_LABELS)[0] && toJSON(fromJSON(vars.LINUX_RUNNER_LABELS)) == toJSON(fromJSON(format('["{0}"]', join(fromJSON(vars.LINUX_RUNNER_LABELS), '","')))) && fromJSON(vars.LINUX_RUNNER_LABELS)) || fromJSON(format('LINUX_RUNNER_LABELS must be a JSON array of non-empty strings. Got {0}', vars.LINUX_RUNNER_LABELS)) }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -137,7 +137,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Cache Android NDK r27c
         id: ndk-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/android-ndk-r27c
           key: android-ndk-r27c-59c2f6dc96743b5daf5d1626684640b20a6bd2b1d85b13156b90333741bad5cc
@@ -159,7 +159,7 @@ jobs:
           fi
           echo "ANDROID_NDK_HOME=${RUNNER_TEMP}/android-ndk-r27c" >> "$GITHUB_ENV"
       - name: Cache cargo-ndk 4.1.2
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/cargo-ndk
           key: cargo-ndk-4.1.2
@@ -182,7 +182,7 @@ jobs:
           command -v file >/dev/null
       - run: bash bindings/kotlin/check.sh
       - name: Upload Android libraries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: syntax-workout-android-dist
           # WHY: these paths share bindings/kotlin/dist as the artifact root;
@@ -209,7 +209,7 @@ jobs:
           bash "$script"
       - name: Upload failure logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-failure-logs-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: ${{ runner.temp }}/ci-failure-logs/
@@ -232,18 +232,18 @@ jobs:
       ARTIFACT_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           clean: true
       - name: Download iOS XCFramework
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: SyntaxWorkoutFFI-xcframework
           path: ${{ runner.temp }}/ios-artifact
       - name: Download Android dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: syntax-workout-android-dist
           path: ${{ runner.temp }}/android-artifact
@@ -271,7 +271,7 @@ jobs:
           fi
           args+=(--forbid-text "/Users/" --forbid-text "/home/")
           python3 .github/scripts/assemble-release-artifacts.py "${args[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: syntax-workout-sdk-release
           path: |
@@ -291,13 +291,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           clean: true
       - name: Download release files
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: syntax-workout-sdk-release
           path: ${{ runner.temp }}/sdk-release

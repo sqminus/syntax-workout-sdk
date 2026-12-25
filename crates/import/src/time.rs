@@ -1,4 +1,4 @@
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use jiff::civil::DateTime;
 use jiff::tz::{Disambiguation, TimeZone};
 
@@ -111,7 +111,7 @@ pub(crate) fn resolve(wall: &str, zone: &TimeZone) -> Result<ResolvedTime, Impor
     let civil = parse_wall(wall).ok_or_else(|| ImportError::Inconsistent {
         message: format!("wall time {wall} is not YYYY-MM-DD HH:MM:SS"),
     })?;
-    let ambiguous = zone.to_ambiguous_zoned(civil);
+    let ambiguous = zone.to_ambiguous_zoned_datetime(civil);
     let zoned = ambiguous
         .clone()
         .disambiguate(Disambiguation::Compatible)
@@ -134,11 +134,11 @@ pub(crate) fn resolve(wall: &str, zone: &TimeZone) -> Result<ResolvedTime, Impor
     })
 }
 
-fn format_local(zoned: &Zoned) -> String {
+fn format_local(zoned: &ZonedDateTime) -> String {
     zoned.strftime("%Y-%m-%dT%H:%M:%S%:z").to_string()
 }
 
-fn offset_of(zoned: &Zoned) -> String {
+fn offset_of(zoned: &ZonedDateTime) -> String {
     let local = format_local(zoned);
     local[local.len() - 6..].to_string()
 }

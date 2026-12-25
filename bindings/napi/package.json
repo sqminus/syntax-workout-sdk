@@ -18,7 +18,7 @@
   "keywords": ["workout", "fitness", "tree", "exercise", "training", "napi", "native"],
   "files": ["index.js", "index.d.ts", "*.node"],
   "devDependencies": {
-    "@napi-rs/cli": "^2"
+    "@napi-rs/cli": "^3"
   },
   "scripts": {
     "build": "napi build --release --platform",
